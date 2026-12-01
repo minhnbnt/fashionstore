@@ -73,7 +73,9 @@ class ImageSearchRepositoryTest {
     void ordersByDistanceAndKeepsBestImagePerProduct() {
         var near = product("near", "ACTIVE", "APPROVED", unit(0));
         image(near, unit(1));
-        var far = product("far", "ACTIVE", "APPROVED", unit(256));
+        // far phải xa tuyệt đối (cosine distance = 2): vector trực giao thì hoà ảnh 2 của
+        // near (distance 1), tie bị ORDER BY p.id phá theo UUID random -> test thành đồng xu 50/50.
+        var far = product("far", "ACTIVE", "APPROVED", opposite());
 
         var ids = repository.search(unit(0), 50).stream()
             .map(ImageSearchRepository.Scored::productId)
@@ -107,6 +109,13 @@ class ImageSearchRepositoryTest {
     private static float[] unit(int shift) {
         var vector = new float[512];
         vector[shift] = 1f;
+        return vector;
+    }
+
+    /** Vector đối của unit(0): hướng ngược query, cosine distance = 2. */
+    private static float[] opposite() {
+        var vector = new float[512];
+        vector[0] = -1f;
         return vector;
     }
 }
