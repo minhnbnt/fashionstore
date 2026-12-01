@@ -190,6 +190,19 @@ class ShopStatsRepositoryTest {
     }
 
     @Test
+    void revenueByCategoryInRangeOnlyCountsOrdersPlacedInRange() {
+        var from = Instant.now().minus(1, ChronoUnit.HOURS);
+        var to = Instant.now().plus(1, ChronoUnit.HOURS);
+
+        var categories = statsRepository.revenueByCategory(shopId, from, to);
+
+        // Hôm nay chưa hủy: 200k + 400k + 500k; đơn hôm qua 200k và đơn hủy 300k không tính.
+        assertThat(categories).hasSize(1);
+        assertThat(categories.getFirst().revenue()).isEqualTo(1100000L);
+        assertThat(categories.getFirst().quantity()).isEqualTo(4L);
+    }
+
+    @Test
     void customerOverviewCountsCorrectly() {
         var overview = statsRepository.customerOverview(shopId);
 

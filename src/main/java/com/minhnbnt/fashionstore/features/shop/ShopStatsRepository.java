@@ -253,6 +253,41 @@ public class ShopStatsRepository {
             .list();
     }
 
+    /**
+     * Doanh thu theo danh mục trên đơn chưa hủy đặt trong [{@code from}, {@code to}).
+     */
+    public List<RevenueByCategoryRow> revenueByCategory(UUID shopId, Instant from, Instant to) {
+        var sql = """
+            SELECT
+                c.id AS category_id,
+                c.name AS category_name,
+                COALESCE(SUM(oi.line_total), 0) AS revenue,
+                COALESCE(SUM(oi.quantity), 0) AS quantity
+            FROM order_item oi
+            JOIN orders o ON oi.order_id = o.id
+            JOIN product p ON oi.product_id = p.id
+            JOIN category c ON p.category_id = c.id
+            WHERE o.shop_id = :shopId
+              AND o.status != 'CANCELLED'
+              AND o.created_at >= :from
+              AND o.created_at < :to
+            GROUP BY c.id, c.name
+            ORDER BY revenue DESC
+            """;
+
+        return jdbc.sql(sql)
+            .param("shopId", shopId)
+            .param("from", java.sql.Timestamp.from(from))
+            .param("to", java.sql.Timestamp.from(to))
+            .query((rs, rowNum) -> new RevenueByCategoryRow(
+                rs.getObject("category_id", UUID.class),
+                rs.getString("category_name"),
+                rs.getLong("revenue"),
+                rs.getLong("quantity")
+            ))
+            .list();
+    }
+
     public List<RevenueByPaymentRow> revenueByPayment(UUID shopId) {
         var sql = """
             SELECT
