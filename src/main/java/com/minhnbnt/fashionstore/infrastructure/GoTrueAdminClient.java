@@ -21,6 +21,10 @@ import java.util.UUID;
  * Gọi GoTrue Admin API (/admin/users) bằng service role key.
  * Key trống (dev chưa cấu hình) thì bỏ qua + log cảnh báo: backend vẫn chặn tài khoản khóa qua AccountFilter,
  * chỉ mất lớp chặn đăng nhập/refresh token ở GoTrue.
+ *
+ * <p>Gửi cả hai header {@code apikey} và {@code Authorization: Bearer}: GoTrue tự host xác thực
+ * bằng JWT trên Bearer và bỏ qua apikey, còn gateway Supabase cloud bắt buộc apikey (key mới
+ * {@code sb_secret_...} không phải JWT nên không gửi qua Bearer được).
  */
 @Component
 @Slf4j
@@ -64,6 +68,7 @@ public class GoTrueAdminClient {
         try {
             page = rest.get()
                 .uri("/admin/users?filter={email}&per_page={size}", email, SEARCH_PAGE_SIZE)
+                .header("apikey", serviceRoleKey)
                 .header("Authorization", "Bearer " + serviceRoleKey)
                 .retrieve()
                 .body(GoTrueUserPage.class);
@@ -102,6 +107,7 @@ public class GoTrueAdminClient {
         try {
             created = rest.post()
                 .uri("/admin/users")
+                .header("apikey", serviceRoleKey)
                 .header("Authorization", "Bearer " + serviceRoleKey)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
@@ -158,6 +164,7 @@ public class GoTrueAdminClient {
 
             rest.put()
                 .uri("/admin/users/{id}", userId)
+                .header("apikey", serviceRoleKey)
                 .header("Authorization", "Bearer " + serviceRoleKey)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
