@@ -1,6 +1,13 @@
 # syntax=docker/dockerfile:1.7
 
-FROM eclipse-temurin:21-jdk-alpine AS builder
+FROM eclipse-temurin:21-jdk-alpine AS jdk
+
+FROM jdk AS jre
+
+RUN jlink --add-modules ALL-MODULE-PATH --output /jre --strip-debug --no-header-files --no-man-pages
+
+
+FROM jdk AS builder
 
 RUN --mount=type=cache,id=apk-cache,target=/var/cache/apk apk add gcompat
 
