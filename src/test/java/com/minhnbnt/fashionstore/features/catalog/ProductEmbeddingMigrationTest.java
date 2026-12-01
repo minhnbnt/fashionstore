@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Migration V46: extension vectorscale, bảng product_embedding, queue embed_jobs và trigger
+ * Migration V46: extension pgvector, bảng product_embedding, queue embed_jobs và trigger
  * producer trên product_image. Backfill ảnh cũ, cascade khi xoá ảnh, SET NULL khi xoá upload.
  */
 class ProductEmbeddingMigrationTest {
@@ -82,10 +82,9 @@ class ProductEmbeddingMigrationTest {
     @Test
     void extensionsQueueTableAndIndexExist() throws SQLException {
 
-        assertThat(scalar("SELECT count(*) FROM pg_extension WHERE extname = 'vectorscale'")).isEqualTo(1L);
         assertThat(scalar("SELECT count(*) FROM pg_extension WHERE extname = 'vector'")).isEqualTo(1L);
         assertThat(scalar("SELECT count(*) FROM pgmq.meta WHERE queue_name = 'embed_jobs'")).isEqualTo(1L);
-        assertThat(scalar("SELECT count(*) FROM pg_indexes WHERE indexname = 'product_embedding_diskann'"))
+        assertThat(scalar("SELECT count(*) FROM pg_indexes WHERE indexname = 'product_embedding_hnsw'"))
             .isEqualTo(1L);
         assertThat(scalar("""
             SELECT count(*) FROM information_schema.tables

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.UUID;
 
-/** ANN top-N trên diskann. Không lọc bên trong index: lấy dư rồi service dedupe/cắt. */
+/** ANN top-N trên hnsw. Không lọc bên trong index: lấy dư rồi service dedupe/cắt. */
 @Repository
 @RequiredArgsConstructor
 public class ImageSearchRepository {
