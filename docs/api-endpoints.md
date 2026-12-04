@@ -88,7 +88,7 @@ Chi tiết luồng này xem `docs/catalog.md`.
 
 | Xong | # | Method | Path | Mô tả |
 |------|---|--------|------|-------|
-| [x] | 24 | GET | `/api/admin/stats` | Dashboard: tài khoản theo trạng thái/role, shop + đơn theo trạng thái, GMV, COD đã thu, xu hướng 14 ngày (giờ VN) |
+| [x] | 24 | GET | `/api/admin/stats` | Dashboard: tài khoản theo trạng thái/role, shop + đơn theo trạng thái, GMV, COD đã thu, xu hướng 60 ngày (giờ VN) |
 | [x] | 25 | GET | `/api/admin/users?status=&role=&q=&page=&size=` | Tìm/lọc tài khoản phân trang |
 | [x] | 26 | GET | `/api/admin/users/{id}` | Chi tiết + shop tham gia + số đơn + audit trail |
 | [x] | 27 | PATCH | `/api/admin/users/{id}/lock` | Khóa kèm lý do; tạm khóa shop mà user làm OWNER |
@@ -311,3 +311,4 @@ Chi tiết luồng này xem `docs/wishlist.md`.
 | [x] | 111 | GET | `/api/seller/shops/{shopId}/stats/customers/overview` | Tổng quan khách hàng: mới, quay lại, retention rate, AOV |
 | [x] | 112 | GET | `/api/seller/shops/{shopId}/stats/customers/top` | Top khách hàng chi tiêu nhiều nhất |
 | [x] | 113 | GET | `/api/seller/shops/{shopId}/stats/customers/follower-trend` | Tăng trưởng người theo dõi shop |
+| [x] | 114 | GET | `/api/seller/shops/{shopId}/stats/overview` | Trang tổng quan shop: đơn theo trạng thái, tốc độ xử lý, người mua lại, đánh giá, sản phẩm + tồn kho, top sản phẩm/danh mục/người mua 30 ngày, số liệu theo ngày 60 ngày (giờ VN) |

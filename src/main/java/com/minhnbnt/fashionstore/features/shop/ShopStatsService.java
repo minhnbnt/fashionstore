@@ -184,6 +184,31 @@ public class ShopStatsService {
             .toList();
     }
 
+    /**
+     * Doanh thu theo danh mục trong khoảng ngày (giờ Việt Nam, tính cả hai đầu). Không truyền ngày nào
+     * thì giữ tổng từ trước tới nay như {@link #getRevenueByCategory(UUID, UUID)}.
+     */
+    @Transactional(readOnly = true)
+    public List<RevenueByCategoryResponse> getRevenueByCategory(
+        @NonNull UUID userId,
+        @NonNull UUID shopId,
+        @Nullable LocalDate fromDate,
+        @Nullable LocalDate toDate
+    ) {
+        if (fromDate == null && toDate == null) {
+            return getRevenueByCategory(userId, shopId);
+        }
+
+        access.requireShopPermission(userId, shopId, ShopPermission.REVENUE_READ);
+
+        var from = calculateFromInstant(fromDate);
+        var to = calculateToInstant(toDate);
+
+        return repository.revenueByCategory(shopId, from, to).stream()
+            .map(r -> new RevenueByCategoryResponse(r.categoryId(), r.categoryName(), r.revenue(), r.quantity()))
+            .toList();
+    }
+
     @Transactional(readOnly = true)
     public List<RevenueByPaymentResponse> getRevenueByPayment(@NonNull UUID userId, @NonNull UUID shopId) {
         access.requireShopPermission(userId, shopId, ShopPermission.REVENUE_READ);

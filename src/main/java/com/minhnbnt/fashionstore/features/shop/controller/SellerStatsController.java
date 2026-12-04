@@ -10,8 +10,10 @@ import com.minhnbnt.fashionstore.dto.shop.RevenueByCategoryResponse;
 import com.minhnbnt.fashionstore.dto.shop.RevenueByPaymentResponse;
 import com.minhnbnt.fashionstore.dto.shop.RevenueDetailResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopDashboardResponse;
+import com.minhnbnt.fashionstore.dto.shop.ShopOverviewStatsResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopPerformanceResponse;
 import com.minhnbnt.fashionstore.dto.shop.TopCustomerResponse;
+import com.minhnbnt.fashionstore.features.shop.ShopOverviewStatsService;
 import com.minhnbnt.fashionstore.features.shop.ShopStatsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -45,6 +47,29 @@ import java.util.UUID;
 public class SellerStatsController {
 
     private final ShopStatsService stats;
+
+    private final ShopOverviewStatsService overviewStats;
+
+    @GetMapping("/overview")
+    @Operation(
+        operationId = "getShopOverviewStats",
+        summary = "Số liệu trang tổng quan shop",
+        description = "Đơn theo trạng thái, tốc độ xử lý đơn, người mua lại, đánh giá, sản phẩm theo trạng thái "
+                + "và tồn kho, top sản phẩm/danh mục/người mua 30 ngày, và số liệu theo ngày 60 ngày gần nhất "
+                + "(giờ Việt Nam) để so sánh kỳ này với kỳ trước."
+    )
+    @ApiResponse(responseCode = "200", description = "Số liệu tổng quan shop")
+    @ApiResponse(responseCode = "401", description = "Thiếu hoặc sai JWT")
+    @ApiResponse(responseCode = "403", description = "Không có quyền xem doanh thu của shop")
+    @SecurityRequirement(name = "bearerAuth")
+    public ShopOverviewStatsResponse overview(
+        @AuthenticationPrincipal Jwt jwt,
+        @Parameter(description = "ID shop") @PathVariable UUID shopId
+    ) {
+        var subject = Objects.requireNonNull(jwt.getSubject());
+        var userId = UUID.fromString(subject);
+        return overviewStats.getOverview(userId, shopId);
+    }
 
     @GetMapping("/dashboard")
     @Operation(
@@ -135,7 +160,8 @@ public class SellerStatsController {
     @Operation(
         operationId = "getRevenueByCategory",
         summary = "Doanh thu theo danh mục",
-        description = "Doanh thu và số lượng bán phân bổ theo từng danh mục sản phẩm."
+        description = "Doanh thu và số lượng bán phân bổ theo từng danh mục sản phẩm. Truyền from/to "
+                + "để chỉ tính đơn đặt trong khoảng đó; bỏ trống cả hai là từ trước tới nay."
     )
     @ApiResponse(responseCode = "200", description = "Danh sách doanh thu theo danh mục")
     @ApiResponse(responseCode = "401", description = "Thiếu hoặc sai JWT")
@@ -143,11 +169,13 @@ public class SellerStatsController {
     @SecurityRequirement(name = "bearerAuth")
     public List<RevenueByCategoryResponse> revenueByCategory(
         @AuthenticationPrincipal Jwt jwt,
-        @Parameter(description = "ID shop") @PathVariable UUID shopId
+        @Parameter(description = "ID shop") @PathVariable UUID shopId,
+        @Parameter(description = "Từ ngày (YYYY-MM-DD)") @RequestParam(required = false) LocalDate from,
+        @Parameter(description = "Đến ngày (YYYY-MM-DD)") @RequestParam(required = false) LocalDate to
     ) {
         var subject = Objects.requireNonNull(jwt.getSubject());
         var userId = UUID.fromString(subject);
-        return stats.getRevenueByCategory(userId, shopId);
+        return stats.getRevenueByCategory(userId, shopId, from, to);
     }
 
     @GetMapping("/revenue/by-payment")

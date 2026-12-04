@@ -4,7 +4,11 @@ import com.minhnbnt.fashionstore.config.SecurityConfig;
 import com.minhnbnt.fashionstore.dto.shop.AlertResponse;
 import com.minhnbnt.fashionstore.dto.shop.ProductStatsResponse;
 import com.minhnbnt.fashionstore.dto.shop.RevenueDetailResponse;
+import com.minhnbnt.fashionstore.dto.shop.ShopDailyStatResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopDashboardResponse;
+import com.minhnbnt.fashionstore.dto.shop.ShopOverviewStatsResponse;
+import com.minhnbnt.fashionstore.dto.shop.ShopTopProductResponse;
+import com.minhnbnt.fashionstore.features.shop.ShopOverviewStatsService;
 import com.minhnbnt.fashionstore.features.shop.ShopStatsService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +21,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -45,8 +50,62 @@ class SellerStatsControllerTest {
     @MockitoBean
     private ShopStatsService stats;
 
+    @MockitoBean
+    private ShopOverviewStatsService overviewStats;
+
     private final UUID shopId = UUID.randomUUID();
     private final UUID userId = UUID.randomUUID();
+
+    @Test
+    void getOverviewReturns200WithStatsOfCallerShop() throws Exception {
+        var day = new ShopDailyStatResponse(LocalDate.of(2026, 11, 27), 3, 450_000, 25, 1);
+        var product = new ShopTopProductResponse(UUID.randomUUID(), "Áo thun", 6, 900_000);
+        var overview = new ShopOverviewStatsResponse(
+            20, 2, 1, 3, 10, 4, 7_500_000,
+            1.5, 50.0, 8, 3,
+            12, 4.5, 3,
+            10, 7, 0, 2, 1,
+            4, 2, 1,
+            40,
+            List.of(product), List.of(), List.of(),
+            List.of(day)
+        );
+        when(overviewStats.getOverview(userId, shopId)).thenReturn(overview);
+
+        mockMvc.perform(get("/api/seller/shops/{shopId}/stats/overview", shopId)
+                .with(jwt().jwt(builder -> builder.subject(userId.toString()))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalOrders").value(20))
+            .andExpect(jsonPath("$.pendingOrders").value(2))
+            .andExpect(jsonPath("$.averageRating").value(4.5))
+            .andExpect(jsonPath("$.lowStockProducts").value(2))
+            .andExpect(jsonPath("$.topProducts[0].name").value("Áo thun"))
+            .andExpect(jsonPath("$.dailyTrend[0].date").value("2026-11-27"))
+            .andExpect(jsonPath("$.dailyTrend[0].visits").value(25));
+    }
+
+    @Test
+    void getOverviewReturns401WithoutJwt() throws Exception {
+        mockMvc.perform(get("/api/seller/shops/{shopId}/stats/overview", shopId))
+            .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(overviewStats);
+    }
+
+    @Test
+    void revenueByCategoryPassesDateRangeToService() throws Exception {
+        var from = LocalDate.of(2026, 11, 1);
+        var to = LocalDate.of(2026, 11, 7);
+        when(stats.getRevenueByCategory(userId, shopId, from, to)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/seller/shops/{shopId}/stats/revenue/by-category", shopId)
+                .param("from", "2026-11-01")
+                .param("to", "2026-11-07")
+                .with(jwt().jwt(builder -> builder.subject(userId.toString()))))
+            .andExpect(status().isOk());
+
+        verify(stats).getRevenueByCategory(userId, shopId, from, to);
+    }
 
     @Test
     void getDashboardReturns200WithValidShopId() throws Exception {

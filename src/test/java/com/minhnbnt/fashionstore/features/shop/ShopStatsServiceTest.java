@@ -9,6 +9,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -106,6 +107,35 @@ class ShopStatsServiceTest {
         assertThat(comparison.currentRevenue()).isEqualTo(120000L);
         assertThat(comparison.previousRevenue()).isEqualTo(100000L);
         assertThat(comparison.changePercent()).isCloseTo(0.20, offset(0.001));
+    }
+
+    @Test
+    void getRevenueByCategoryWithRangeQueriesVietnamDaysInclusive() {
+        var from = LocalDate.of(2026, 11, 1);
+        var to = LocalDate.of(2026, 11, 7);
+        var fromInstant = Instant.parse("2026-10-31T17:00:00Z");
+        var toInstant = Instant.parse("2026-11-07T17:00:00Z");
+        when(repository.revenueByCategory(shopId, fromInstant, toInstant)).thenReturn(List.of(
+            new ShopStatsRepository.RevenueByCategoryRow(UUID.randomUUID(), "Áo", 900000L, 6L)
+        ));
+
+        var result = service.getRevenueByCategory(userId, shopId, from, to);
+
+        verify(access).requireShopPermission(userId, shopId, ShopPermission.REVENUE_READ);
+        assertThat(result).singleElement().satisfies(row -> {
+            assertThat(row.categoryName()).isEqualTo("Áo");
+            assertThat(row.revenue()).isEqualTo(900000L);
+        });
+    }
+
+    @Test
+    void getRevenueByCategoryWithoutRangeKeepsAllTimeTotals() {
+        when(repository.revenueByCategory(shopId)).thenReturn(List.of());
+
+        var result = service.getRevenueByCategory(userId, shopId, null, null);
+
+        assertThat(result).isEmpty();
+        verify(repository).revenueByCategory(shopId);
     }
 
     @Test
