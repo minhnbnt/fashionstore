@@ -174,7 +174,7 @@ class ShopOverviewQueryRepositoryTest {
     void stockLevelsSplitActiveProductsByVariantThreshold() {
         variant(shirtId, 20);
         variant(jacketId, 20);
-        variant(jacketId, 2);
+        variant(jacketId, 2, "L", "Đen");
         var emptyId = product(shopId, "Váy", "ACTIVE", null);
         variant(emptyId, 0);
         var hiddenId = product(shopId, "Quần ẩn", "HIDDEN", null);
@@ -243,15 +243,21 @@ class ShopOverviewQueryRepositoryTest {
     }
 
     private void variant(UUID productId, int stock) {
+        variant(productId, stock, "M", "Đen");
+    }
+
+    private void variant(UUID productId, int stock, String size, String color) {
         var id = UUID.randomUUID();
         jdbc.sql("""
             INSERT INTO product_variant (id, shop_id, product_id, sku, size, color, price, stock_quantity, is_default)
-            VALUES (:id, :shopId, :productId, :sku, 'M', 'Đen', 100000, :stock, false)
+            VALUES (:id, :shopId, :productId, :sku, :size, :color, 100000, :stock, false)
             """)
             .param("id", id)
             .param("shopId", shopId)
             .param("productId", productId)
             .param("sku", "SKU-" + id)
+            .param("size", size)
+            .param("color", color)
             .param("stock", stock)
             .update();
     }

@@ -142,7 +142,6 @@ class AdminStatsServiceTest {
     void trendCoversSixtyDaysEndingTodayInVietnamTime() {
         var result = stats.get();
 
-        assertThat(AdminStatsService.TREND_DAYS).isEqualTo(60);
         assertThat(result.dailyTrend()).hasSize(AdminStatsService.TREND_DAYS);
         assertThat(result.dailyTrend().get(0).date()).isEqualTo(TODAY.minusDays(59));
         assertThat(result.dailyTrend().get(59).date()).isEqualTo(TODAY);
