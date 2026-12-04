@@ -244,6 +244,7 @@ public class DemoSeeder implements ApplicationRunner {
             var key = IMAGE_PREFIX + "decoration-banner-" + i + ".jpg";
             var body = imageFetcher.fetch("https://picsum.photos/seed/net-banner-" + i + "/1500/500");
             if (body.isEmpty()) {
+                log.warn("Demo seed: không tải được banner trang trí {}, bỏ qua.", key);
                 continue;
             }
 
@@ -252,6 +253,9 @@ public class DemoSeeder implements ApplicationRunner {
                 RequestBody.fromBytes(body.get())
             );
             urls.add(s3Urls.publicUrl(key));
+        }
+        if (urls.isEmpty()) {
+            log.warn("Demo seed: không tải được banner nào — block BANNER_SLIDER sẽ được xuất bản rỗng.");
         }
         return urls;
     }
