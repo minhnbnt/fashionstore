@@ -1,9 +1,12 @@
 -- V46__product_embedding.sql
--- Vector Fashion-CLIP theo từng ảnh sản phẩm: extension vectorscale (kéo pgvector),
+-- Vector Fashion-CLIP theo từng ảnh sản phẩm: extension pgvector,
 -- queue pgmq embed_jobs + trigger producer. Worker repo embed-worker tiêu thụ queue.
--- Vector nullable: ảnh lỗi vẫn có row giữ embed_error; diskann bỏ qua NULL.
+-- Vector nullable: ảnh lỗi vẫn có row giữ embed_error; hnsw bỏ qua NULL.
+-- Index HNSW thay vì diskann (pgvectorscale): vectorscale binary build cứng AVX2
+-- (timescale/pgvectorscale#288) nên nổ SIGILL trên CPU không có AVX2; pgvector tự
+-- chọn kernel theo CPU lúc runtime.
 
-CREATE EXTENSION IF NOT EXISTS vectorscale CASCADE;
+CREATE EXTENSION IF NOT EXISTS vector;
 
 SELECT pgmq.create('embed_jobs')
 WHERE NOT EXISTS (SELECT 1 FROM pgmq.meta WHERE queue_name = 'embed_jobs');
@@ -20,8 +23,8 @@ CREATE TABLE product_embedding (
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT product_embedding_has_result CHECK (embedding IS NOT NULL OR embed_error IS NOT NULL)
 );
-CREATE INDEX product_embedding_diskann
-    ON product_embedding USING diskann (embedding vector_cosine_ops);
+CREATE INDEX product_embedding_hnsw
+    ON product_embedding USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX idx_product_embedding_product ON product_embedding (product_id);
 
 CREATE OR REPLACE FUNCTION enqueue_embed_job() RETURNS trigger AS $$

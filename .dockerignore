@@ -1,0 +1,23 @@
+# Build context chỉ cần: gradle/, gradlew, *.gradle.kts, src/ — còn lại loại hết.
+.git
+.gradle
+.idea
+.agents
+.opencode
+.superpowers
+.worktrees
+.github
+build
+data
+docs
+config
+tools
+openspec
+node_modules
+**/*.md
+# .env chứa secret thật — không bao giờ được vào build context
+.env*
+compose.yml
+skills-lock.json
+gradlew.bat
+Dockerfile
