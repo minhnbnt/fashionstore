@@ -20,6 +20,7 @@ import com.minhnbnt.fashionstore.security.ShopAccessChecker;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,6 +48,15 @@ public class RevenueService {
 
     private final ShopAuditService audit;
 
+    /**
+     * Số dư khả dụng = settlement RELEASED trừ đi các withdrawal chưa bị REJECTED
+     * (rút xong số dư giảm ngay, REJECTED hoàn lại). Phải gọi trong transaction;
+     * nơi cần chống đua gọi {@code lockReleasedByShopId} trước để tuần tự hoá theo shop.
+     */
+    private long availableBalance(UUID shopId) {
+        return settlements.sumAvailableBalance(shopId) - withdrawals.sumActiveAmount(shopId);
+    }
+
     @Transactional
     public void createSettlementForOrder(UUID shopId, UUID orderId, long grossAmount) {
         var existing = settlements.findByOrderId(orderId).orElse(null);
@@ -54,7 +64,11 @@ public class RevenueService {
             return;
         }
         var platformFee = 0L;
-        settlements.save(SellerSettlement.create(shopId, orderId, grossAmount, platformFee));
+        try {
+            settlements.save(SellerSettlement.create(shopId, orderId, grossAmount, platformFee));
+        } catch (DataIntegrityViolationException e) {
+            // UNIQUE (order_id): transaction khác vừa tạo settlement cho đơn này — coi như đã xong.
+        }
     }
 
     @Transactional(readOnly = true)
@@ -62,7 +76,7 @@ public class RevenueService {
         access.requireShopPermission(userId, shopId, ShopPermission.REVENUE_READ);
 
         var row = orders.sumDeliveredRevenue(shopId);
-        var walletBalance = settlements.sumAvailableBalance(shopId);
+        var walletBalance = availableBalance(shopId);
         var holdingBalance = settlements.sumHoldingBalance(shopId);
 
         return new RevenueSummaryResponse(
@@ -147,7 +161,10 @@ public class RevenueService {
     ) {
         access.requireShopPermission(userId, request.shopId(), ShopPermission.REVENUE_WITHDRAW);
 
-        var available = settlements.sumAvailableBalance(request.shopId());
+        // FOR UPDATE trên settlement RELEASED: hai withdrawal song song được tuần tự hoá,
+        // cái sau tính số dư sau khi cái trước đã commit (audit 2026-12-05 mục 7).
+        settlements.lockReleasedByShopId(request.shopId());
+        var available = availableBalance(request.shopId());
         if (request.amount() > available) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient available balance");
         }

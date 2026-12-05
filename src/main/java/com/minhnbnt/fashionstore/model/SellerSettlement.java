@@ -63,10 +63,6 @@ public class SellerSettlement implements Persistable<UUID> {
         this.releasedAt = Instant.now();
     }
 
-    public void withdraw() {
-        this.status = SettlementStatus.WITHDRAWN;
-    }
-
     @Override
     public UUID getId() {
         return id;

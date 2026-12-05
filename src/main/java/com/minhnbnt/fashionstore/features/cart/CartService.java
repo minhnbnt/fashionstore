@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -88,13 +89,15 @@ public class CartService {
         cart.touch();
         carts.save(cart);
 
-        var existing = items.findByCartIdAndVariantId(cart.getId(), request.variantId()).orElse(null);
-        if (existing == null) {
-            items.save(CartItem.create(cart.getId(), request.variantId(), request.quantity(), variant.getPrice()));
-        } else {
-            existing.increaseQuantity(request.quantity());
-            items.save(existing);
-        }
+        // Upsert nguyên tử: transaction khác vừa commit dòng trùng sau khi mình đọc cũng không sinh dòng mới.
+        items.upsertAddItem(
+            UUID.randomUUID(),
+            cart.getId(),
+            request.variantId(),
+            request.quantity(),
+            variant.getPrice(),
+            Instant.now()
+        );
 
         return toResponse(items.findByCartIdOrderByCreatedAtAsc(cart.getId()));
     }
