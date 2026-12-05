@@ -54,8 +54,8 @@ public class SellerReviewQueryRepository {
                    r.created_at,
                    r.updated_at,
                    p.name AS product_name
-            FROM review r
-            JOIN product p ON p.id = r.product_id
+            FROM public.review r
+            JOIN public.product p ON p.id = r.product_id
             WHERE p.shop_id = :shopId
             """);
 
@@ -92,8 +92,8 @@ public class SellerReviewQueryRepository {
             SELECT p.id,
                    p.name,
                    COUNT(r.id) AS review_count
-            FROM product p
-            LEFT JOIN review r ON r.product_id = p.id
+            FROM public.product p
+            LEFT JOIN public.review r ON r.product_id = p.id
             WHERE p.shop_id = :shopId
               AND (p.status <> 'DELETED' OR r.id IS NOT NULL)
             GROUP BY p.id, p.name
@@ -131,8 +131,8 @@ public class SellerReviewQueryRepository {
                 AS period_label,
                 COUNT(*) AS review_count,
                 AVG(r.stars)::double precision AS average_rating
-            FROM review r
-            JOIN product p ON p.id = r.product_id
+            FROM public.review r
+            JOIN public.product p ON p.id = r.product_id
             WHERE p.shop_id = :shopId
               AND r.created_at >= :from
               AND r.created_at < :to

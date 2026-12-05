@@ -27,7 +27,7 @@ class DbAuditYellowSchemaTest {
 
     private UUID insertShop(String slug) {
         var id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO shop (id, name, slug) VALUES (:id, :name, :slug)")
+        jdbc.sql("INSERT INTO public.shop (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", id)
             .param("name", "Shop " + slug)
             .param("slug", slug + "-" + id.toString().substring(0, 8))
@@ -37,7 +37,7 @@ class DbAuditYellowSchemaTest {
 
     private UUID insertUser() {
         var id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO user_profile (id, email, display_name) VALUES (:id, :email, 'U')")
+        jdbc.sql("INSERT INTO public.user_profile (id, email, display_name) VALUES (:id, :email, 'U')")
             .param("id", id)
             .param("email", "u-" + id + "@t.local")
             .update();
@@ -63,14 +63,14 @@ class DbAuditYellowSchemaTest {
     @Test
     void cartItemRejectsUnknownVariant() {
         var cartId = UUID.randomUUID();
-        jdbc.sql("INSERT INTO cart (id, buyer_id) VALUES (:id, :buyerId)")
+        jdbc.sql("INSERT INTO public.cart (id, buyer_id) VALUES (:id, :buyerId)")
             .param("id", cartId)
             .param("buyerId", insertUser())
             .update();
 
         // Variant không tồn tại: FK phải chặn, không để row mồ côi nằm mãi trong giỏ.
         assertThatThrownBy(() -> jdbc.sql("""
-                INSERT INTO cart_item (id, cart_id, variant_id, quantity, price_at_added)
+                INSERT INTO public.cart_item (id, cart_id, variant_id, quantity, price_at_added)
                 VALUES (:id, :cartId, :variantId, 1, 0)
                 """)
             .param("id", UUID.randomUUID())
@@ -92,20 +92,20 @@ class DbAuditYellowSchemaTest {
 
         var roleOfShopB = UUID.randomUUID();
         jdbc.sql("""
-                INSERT INTO shop_role (id, shop_id, name, permissions)
+                INSERT INTO public.shop_role (id, shop_id, name, permissions)
                 VALUES (:id, :shopId, 'Role B', ARRAY['PRODUCT_READ'])
                 """)
             .param("id", roleOfShopB)
             .param("shopId", shopB)
             .update();
 
-        jdbc.sql("INSERT INTO shop_member (shop_id, user_id, role) VALUES (:shopId, :userId, 'STAFF')")
+        jdbc.sql("INSERT INTO public.shop_member (shop_id, user_id, role) VALUES (:shopId, :userId, 'STAFF')")
             .param("shopId", shopA)
             .param("userId", userId)
             .update();
 
         // role_id của shop khác: DB phải chặn thay vì để code JOIN lọc lệch rồi mất quyền im lặng.
-        assertThatThrownBy(() -> jdbc.sql("UPDATE shop_member SET role_id = :roleId WHERE shop_id = :shopId")
+        assertThatThrownBy(() -> jdbc.sql("UPDATE public.shop_member SET role_id = :roleId WHERE shop_id = :shopId")
             .param("roleId", roleOfShopB)
             .param("shopId", shopA)
             .update()).isInstanceOf(DataIntegrityViolationException.class);
@@ -120,7 +120,7 @@ class DbAuditYellowSchemaTest {
     void shopVisitLogAllowsNullVisitor() {
         var shopId = insertShop("visit-null");
         // NULL = khách vãng lai — phải vẫn hợp lệ sau khi thêm FK.
-        jdbc.sql("INSERT INTO shop_visit_log (id, shop_id, visitor_id) VALUES (:id, :shopId, NULL)")
+        jdbc.sql("INSERT INTO public.shop_visit_log (id, shop_id, visitor_id) VALUES (:id, :shopId, NULL)")
             .param("id", UUID.randomUUID())
             .param("shopId", shopId)
             .update();
@@ -131,7 +131,7 @@ class DbAuditYellowSchemaTest {
         var shopId = insertShop("visit-fk");
 
         assertThatThrownBy(() -> jdbc.sql("""
-                INSERT INTO shop_visit_log (id, shop_id, visitor_id)
+                INSERT INTO public.shop_visit_log (id, shop_id, visitor_id)
                 VALUES (:id, :shopId, :visitorId)
                 """)
             .param("id", UUID.randomUUID())

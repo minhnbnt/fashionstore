@@ -28,7 +28,7 @@ public class ReviewHelpfulRepository {
             .addValue("userId", userId);
         var inserted = jdbc.update(
             """
-            INSERT INTO review_helpful (review_id, user_id)
+            INSERT INTO public.review_helpful (review_id, user_id)
             VALUES (:reviewId, :userId)
             ON CONFLICT (review_id, user_id) DO NOTHING
             """,
@@ -46,7 +46,7 @@ public class ReviewHelpfulRepository {
             .addValue("userId", userId);
         var deleted = jdbc.update(
             """
-            DELETE FROM review_helpful
+            DELETE FROM public.review_helpful
             WHERE review_id = :reviewId AND user_id = :userId
             """,
             params
@@ -67,7 +67,7 @@ public class ReviewHelpfulRepository {
         var ids = jdbc.queryForList(
             """
             SELECT review_id
-            FROM review_helpful
+            FROM public.review_helpful
             WHERE user_id = :userId
               AND review_id IN (:reviewIds)
             """,

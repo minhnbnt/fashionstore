@@ -31,10 +31,10 @@ public class ProductSearchRepository {
         "array_position(ARRAY['XS','S','M','L','XL','XXL','XXXL']::text[], v.size)";
 
     private static final String BASE_FROM = """
-        FROM product p
-        JOIN shop s ON s.id = p.shop_id
+        FROM public.product p
+        JOIN public.shop s ON s.id = p.shop_id
             AND s.status = 'APPROVED'
-        LEFT JOIN category c ON c.id = p.category_id
+        LEFT JOIN public.category c ON c.id = p.category_id
         """;
 
     public record Hit(
@@ -89,15 +89,15 @@ public class ProductSearchRepository {
                         WHERE compare_at_price IS NOT NULL AND compare_at_price > price
                     ) AS compare_at_price,
                     coalesce(sum(stock_quantity), 0) AS total_stock
-                FROM product_variant
+                FROM public.product_variant
                 GROUP BY product_id
             ),
             covers AS (
                 SELECT DISTINCT ON (pi.product_id)
                     pi.product_id,
                     u.s3_key
-                FROM product_image pi
-                JOIN upload u ON u.id = pi.upload_id
+                FROM public.product_image pi
+                JOIN public.upload u ON u.id = pi.upload_id
                 ORDER BY pi.product_id, pi.sort_order
             ),
             review_stats AS (
@@ -105,15 +105,15 @@ public class ProductSearchRepository {
                     r.product_id,
                     avg(r.stars)::double precision AS average_rating,
                     count(*) AS review_count
-                FROM review r
+                FROM public.review r
                 GROUP BY r.product_id
             ),
             sold_stats AS (
                 SELECT
                     oi.product_id,
                     coalesce(sum(oi.quantity), 0) AS sold_count
-                FROM order_item oi
-                JOIN orders o ON o.id = oi.order_id
+                FROM public.order_item oi
+                JOIN public.orders o ON o.id = oi.order_id
                 WHERE o.status != 'CANCELLED'
                 GROUP BY oi.product_id
             )
@@ -194,7 +194,7 @@ public class ProductSearchRepository {
         var sql = """
             SELECT v.size
             %s
-            JOIN product_variant v ON v.product_id = p.id
+            JOIN public.product_variant v ON v.product_id = p.id
             WHERE %s
             GROUP BY v.size
             ORDER BY %s NULLS LAST, v.size
@@ -212,7 +212,7 @@ public class ProductSearchRepository {
         var sql = """
             SELECT DISTINCT v.color
             %s
-            JOIN product_variant v ON v.product_id = p.id
+            JOIN public.product_variant v ON v.product_id = p.id
             WHERE %s
             ORDER BY v.color
             """.formatted(BASE_FROM, filter.where());
@@ -231,7 +231,7 @@ public class ProductSearchRepository {
                 min(v.price) AS min_price,
                 max(v.price) AS max_price
             %s
-            JOIN product_variant v ON v.product_id = p.id
+            JOIN public.product_variant v ON v.product_id = p.id
             WHERE %s
             """.formatted(BASE_FROM, filter.where());
 
@@ -299,7 +299,7 @@ public class ProductSearchRepository {
             return null;
         }
 
-        return "EXISTS (SELECT 1 FROM product_variant v WHERE v.product_id = p.id AND "
+        return "EXISTS (SELECT 1 FROM public.product_variant v WHERE v.product_id = p.id AND "
             + String.join(" AND ", conditions)
             + ")";
     }

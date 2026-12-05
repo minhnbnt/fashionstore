@@ -13,17 +13,17 @@ import java.util.UUID;
  */
 public interface SiteBannerRepository extends CrudRepository<SiteBanner, UUID> {
 
-    @Query("SELECT * FROM site_banner ORDER BY placement, sort_order, created_at")
+    @Query("SELECT * FROM public.site_banner ORDER BY placement, sort_order, created_at")
     List<SiteBanner> findAllForAdmin();
 
-    @Query("SELECT * FROM site_banner WHERE placement = :placement ORDER BY sort_order, created_at")
+    @Query("SELECT * FROM public.site_banner WHERE placement = :placement ORDER BY sort_order, created_at")
     List<SiteBanner> findByPlacementForAdmin(String placement);
 
     /**
      * Banner đang chạy tại {@code now}: bật + trong khung giờ. Cùng luật với {@code ScheduleState.RUNNING}.
      */
     @Query("""
-        SELECT * FROM site_banner
+        SELECT * FROM public.site_banner
         WHERE placement = :placement
           AND active
           AND (starts_at IS NULL OR starts_at <= :now)

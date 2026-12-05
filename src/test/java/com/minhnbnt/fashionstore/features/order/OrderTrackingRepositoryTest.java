@@ -122,7 +122,7 @@ class OrderTrackingRepositoryTest {
         assertThat(loadedEvents).hasSize(3);
         assertThat(loadedEvents.get(0).getStatusCode()).isEqualTo("SORTING_FACILITY");
 
-        jdbc.sql("UPDATE orders SET delivered_at = ? WHERE id = ?")
+        jdbc.sql("UPDATE public.orders SET delivered_at = ? WHERE id = ?")
             .params(Timestamp.from(now.minus(8, ChronoUnit.DAYS)), created.id())
             .update();
 

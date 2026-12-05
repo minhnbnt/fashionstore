@@ -27,8 +27,8 @@ public class HolidayRepository {
 
     private static final String SELECT = """
         SELECT h.day, h.name, h.kind, h.source, h.enabled, u.email AS updated_by_email, h.updated_at
-        FROM public_holiday h
-        LEFT JOIN user_profile u ON u.id = h.updated_by
+        FROM public.public_holiday h
+        LEFT JOIN public.user_profile u ON u.id = h.updated_by
         """;
 
     private final JdbcClient jdbc;
@@ -52,7 +52,7 @@ public class HolidayRepository {
     }
 
     public List<CalendarRow> enabledBetween(LocalDate from, LocalDate to) {
-        return jdbc.sql("SELECT day, kind FROM public_holiday WHERE enabled AND day BETWEEN :from AND :to")
+        return jdbc.sql("SELECT day, kind FROM public.public_holiday WHERE enabled AND day BETWEEN :from AND :to")
             .param("from", from)
             .param("to", to)
             .query((rs, rowNum) -> new CalendarRow(
@@ -74,7 +74,7 @@ public class HolidayRepository {
     }
 
     public Map<LocalDate, HolidaySource> sourcesOfYear(int year) {
-        var rows = jdbc.sql("SELECT day, source FROM public_holiday WHERE day >= :from AND day < :to")
+        var rows = jdbc.sql("SELECT day, source FROM public.public_holiday WHERE day >= :from AND day < :to")
             .param("from", LocalDate.of(year, 1, 1))
             .param("to", LocalDate.of(year + 1, 1, 1))
             .query((rs, rowNum) -> Map.entry(
@@ -92,7 +92,7 @@ public class HolidayRepository {
 
     public void insertSynced(LocalDate day, String name, HolidayKind kind) {
         jdbc.sql("""
-                INSERT INTO public_holiday (day, name, kind, source)
+                INSERT INTO public.public_holiday (day, name, kind, source)
                 VALUES (:day, :name, :kind, 'CALENDARIFIC')
                 """)
             .param("day", day)
@@ -106,7 +106,7 @@ public class HolidayRepository {
      */
     public void updateSynced(LocalDate day, String name, HolidayKind kind) {
         jdbc.sql("""
-                UPDATE public_holiday
+                UPDATE public.public_holiday
                 SET name = :name, kind = :kind, source = 'CALENDARIFIC', updated_by = NULL, updated_at = now()
                 WHERE day = :day
                 """)
@@ -117,14 +117,14 @@ public class HolidayRepository {
     }
 
     public void delete(LocalDate day) {
-        jdbc.sql("DELETE FROM public_holiday WHERE day = :day")
+        jdbc.sql("DELETE FROM public.public_holiday WHERE day = :day")
             .param("day", day)
             .update();
     }
 
     public void upsertManual(LocalDate day, String name, HolidayKind kind, UUID adminId) {
         jdbc.sql("""
-                INSERT INTO public_holiday (day, name, kind, source, enabled, updated_by)
+                INSERT INTO public.public_holiday (day, name, kind, source, enabled, updated_by)
                 VALUES (:day, :name, :kind, 'MANUAL', TRUE, :admin)
                 ON CONFLICT (day) DO UPDATE
                 SET name = EXCLUDED.name, kind = EXCLUDED.kind, source = 'MANUAL', enabled = TRUE,
@@ -142,7 +142,7 @@ public class HolidayRepository {
      */
     public int disable(LocalDate day, UUID adminId) {
         return jdbc.sql("""
-                UPDATE public_holiday
+                UPDATE public.public_holiday
                 SET enabled = FALSE, source = 'MANUAL', updated_by = :admin, updated_at = now()
                 WHERE day = :day
                 """)
@@ -153,7 +153,7 @@ public class HolidayRepository {
 
     public void recordSync(int year, String status, String message, int holidayCount) {
         jdbc.sql("""
-                INSERT INTO holiday_sync (year, status, message, holiday_count, synced_at)
+                INSERT INTO public.holiday_sync (year, status, message, holiday_count, synced_at)
                 VALUES (:year, :status, :message, :count, now())
                 ON CONFLICT (year) DO UPDATE
                 SET status = EXCLUDED.status, message = EXCLUDED.message,
@@ -167,7 +167,7 @@ public class HolidayRepository {
     }
 
     public Optional<HolidaySyncResponse> lastSync(int year) {
-        return jdbc.sql("SELECT status, message, holiday_count, synced_at FROM holiday_sync WHERE year = :year")
+        return jdbc.sql("SELECT status, message, holiday_count, synced_at FROM public.holiday_sync WHERE year = :year")
             .param("year", year)
             .query((rs, rowNum) -> new HolidaySyncResponse(
                 rs.getString("status"),

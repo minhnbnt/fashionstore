@@ -41,7 +41,7 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
         SELECT COALESCE(SUM(subtotal), 0)::bigint AS total_revenue,
                COUNT(*) AS total_orders,
                COALESCE(SUM(subtotal) / NULLIF(COUNT(*), 0), 0)::bigint AS avg_order_value
-        FROM orders
+        FROM public.orders
         WHERE shop_id = :shopId
           AND status = 'DELIVERED'
         """)
@@ -51,7 +51,7 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
         SELECT (created_at AT TIME ZONE 'UTC')::date AS day,
                SUM(subtotal)::bigint AS revenue,
                COUNT(*) AS orders
-        FROM orders
+        FROM public.orders
         WHERE shop_id = :shopId
           AND status = 'DELIVERED'
         GROUP BY day
@@ -61,14 +61,14 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
 
     @Query("""
         SELECT o.*
-        FROM orders o
+        FROM public.orders o
         WHERE o.status = 'DELIVERED'
           AND o.received_at IS NULL
           AND o.delivered_at IS NOT NULL
           AND o.delivered_at <= :cutoff
           AND NOT EXISTS (
               SELECT 1
-              FROM return_request rr
+              FROM public.return_request rr
               WHERE rr.order_id = o.id
                 AND rr.status IN ('REQUESTED', 'APPROVED', 'COMPLETED')
           )

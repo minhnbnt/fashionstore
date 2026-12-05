@@ -79,7 +79,7 @@ class ShopKycUploadMigrationTest {
         try (var connection = connection(); var statement = connection.createStatement()) {
 
             statement.execute("""
-                INSERT INTO shop (name, slug, logo_key, banner_key, id_doc_key,
+                INSERT INTO public.shop (name, slug, logo_key, banner_key, id_doc_key,
                                   business_cert_key, id_front_key, id_back_key, id_selfie_key)
                 VALUES ('Kyc Legacy Shop', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s'),
                        ('Kyc Plain Shop', '%s', NULL, NULL, NULL, NULL, NULL, NULL, NULL)
@@ -137,7 +137,7 @@ class ShopKycUploadMigrationTest {
             for (var entry : expectedKeys.entrySet()) {
 
                 try (var statement = connection.prepareStatement(
-                    "SELECT u.s3_key FROM shop s JOIN upload u ON u.id = s." + entry.getKey()
+                    "SELECT u.s3_key FROM public.shop s JOIN public.upload u ON u.id = s." + entry.getKey()
                         + " WHERE s.slug = ?")) {
 
                     statement.setString(1, SHOP_SLUG);
@@ -158,7 +158,7 @@ class ShopKycUploadMigrationTest {
         try (var connection = connection(); var statement = connection.prepareStatement("""
             SELECT logo_upload_id, banner_upload_id, id_doc_upload_id, business_cert_upload_id,
                    id_front_upload_id, id_back_upload_id, id_selfie_upload_id
-            FROM shop WHERE slug = ?
+            FROM public.shop WHERE slug = ?
             """)) {
 
             statement.setString(1, PLAIN_SLUG);
@@ -179,7 +179,7 @@ class ShopKycUploadMigrationTest {
         // "Vệ sĩ" (design D5): consumer GC xoá upload đang bị tham chiếu phải nổ constraint.
         assertThatThrownBy(() -> {
             try (var connection = connection(); var statement = connection.createStatement()) {
-                statement.execute("DELETE FROM upload WHERE s3_key = '" + LOGO_KEY + "'");
+                statement.execute("DELETE FROM public.upload WHERE s3_key = '" + LOGO_KEY + "'");
             }
         }).isInstanceOf(SQLException.class);
     }

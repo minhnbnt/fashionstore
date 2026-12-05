@@ -26,7 +26,7 @@ public interface UserProfileRepository extends CrudRepository<UserProfile, UUID>
      */
     @Modifying
     @Query("""
-        INSERT INTO user_profile (id, email, display_name, created_at)
+        INSERT INTO public.user_profile (id, email, display_name, created_at)
         VALUES (:id, :email, :displayName, now())
         ON CONFLICT DO NOTHING
         """)
@@ -40,6 +40,6 @@ public interface UserProfileRepository extends CrudRepository<UserProfile, UUID>
      * Chỉ ghi cột role, không đụng status, để không đè thao tác khóa của admin đang chạy song song.
      */
     @Modifying
-    @Query("UPDATE user_profile SET role = :role WHERE id = :id")
+    @Query("UPDATE public.user_profile SET role = :role WHERE id = :id")
     boolean updateRole(@Param("id") UUID id, @Param("role") String role);
 }

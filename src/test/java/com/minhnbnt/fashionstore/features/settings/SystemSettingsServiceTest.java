@@ -62,8 +62,8 @@ class SystemSettingsServiceTest {
 
     @BeforeEach
     void resetSettings() {
-        jdbc.sql("DELETE FROM admin_config_audit").update();
-        DEFAULT_ROWS.forEach((key, value) -> jdbc.sql("UPDATE system_setting SET value = :v WHERE key = :k")
+        jdbc.sql("DELETE FROM public.admin_config_audit").update();
+        DEFAULT_ROWS.forEach((key, value) -> jdbc.sql("UPDATE public.system_setting SET value = :v WHERE key = :k")
             .param("v", value)
             .param("k", key)
             .update());

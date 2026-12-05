@@ -68,41 +68,41 @@ class ProductUploadMigrationTest {
         try (var connection = connection(); var statement = connection.createStatement()) {
 
             statement.execute("""
-                INSERT INTO shop (name, slug) VALUES ('Product Legacy Shop', '%s'),
+                INSERT INTO public.shop (name, slug) VALUES ('Product Legacy Shop', '%s'),
                                                      ('Product Plain Shop', '%s')
                 """.formatted(SHOP_SLUG, PLAIN_SLUG));
 
             // Shop đầy đủ media: ảnh chung + ảnh variant + video + garment.
             statement.execute("""
-                INSERT INTO product (shop_id, name, slug, status, video_key, garment_key)
-                SELECT id, 'Áo legacy', 'ao-legacy', 'ACTIVE', '%s', '%s' FROM shop WHERE slug = '%s'
+                INSERT INTO public.product (shop_id, name, slug, status, video_key, garment_key)
+                SELECT id, 'Áo legacy', 'ao-legacy', 'ACTIVE', '%s', '%s' FROM public.shop WHERE slug = '%s'
                 """.formatted(VIDEO_KEY, GARMENT_KEY, SHOP_SLUG));
 
             statement.execute("""
-                INSERT INTO product_variant (shop_id, product_id, sku, size, color, price)
+                INSERT INTO public.product_variant (shop_id, product_id, sku, size, color, price)
                 SELECT p.shop_id, p.id, 'SKU-LEGACY', 'M', 'Đen', 100000
-                FROM product p JOIN shop s ON s.id = p.shop_id WHERE s.slug = '%s'
+                FROM public.product p JOIN public.shop s ON s.id = p.shop_id WHERE s.slug = '%s'
                 """.formatted(SHOP_SLUG));
 
             statement.execute("""
-                INSERT INTO product_image (product_id, s3_key, sort_order)
+                INSERT INTO public.product_image (product_id, s3_key, sort_order)
                 SELECT p.id, '%s', 0
-                FROM product p JOIN shop s ON s.id = p.shop_id WHERE s.slug = '%s'
+                FROM public.product p JOIN public.shop s ON s.id = p.shop_id WHERE s.slug = '%s'
                 """.formatted(IMAGE_KEY, SHOP_SLUG));
 
             statement.execute("""
-                INSERT INTO product_image (product_id, variant_id, s3_key, sort_order)
+                INSERT INTO public.product_image (product_id, variant_id, s3_key, sort_order)
                 SELECT p.id, pv.id, '%s', 1
-                FROM product p
-                JOIN shop s ON s.id = p.shop_id
-                JOIN product_variant pv ON pv.product_id = p.id
+                FROM public.product p
+                JOIN public.shop s ON s.id = p.shop_id
+                JOIN public.product_variant pv ON pv.product_id = p.id
                 WHERE s.slug = '%s'
                 """.formatted(VARIANT_IMAGE_KEY, SHOP_SLUG));
 
             // Shop trống media: mọi cột key NULL.
             statement.execute("""
-                INSERT INTO product (shop_id, name, slug, status)
-                SELECT id, 'Áo trống', 'ao-trong', 'ACTIVE' FROM shop WHERE slug = '%s'
+                INSERT INTO public.product (shop_id, name, slug, status)
+                SELECT id, 'Áo trống', 'ao-trong', 'ACTIVE' FROM public.shop WHERE slug = '%s'
                 """.formatted(PLAIN_SLUG));
         }
     }
@@ -160,7 +160,7 @@ class ProductUploadMigrationTest {
             for (var expectedKey : imageKeys) {
 
                 try (var statement = connection.prepareStatement("""
-                    SELECT u.s3_key FROM product_image pi JOIN upload u ON u.id = pi.upload_id
+                    SELECT u.s3_key FROM public.product_image pi JOIN public.upload u ON u.id = pi.upload_id
                     WHERE u.s3_key = ?
                     """)) {
 
@@ -181,7 +181,7 @@ class ProductUploadMigrationTest {
             for (var entry : mediaColumns.entrySet()) {
 
                 try (var statement = connection.prepareStatement(
-                    "SELECT u.s3_key FROM product p JOIN upload u ON u.id = p." + entry.getKey()
+                    "SELECT u.s3_key FROM public.product p JOIN public.upload u ON u.id = p." + entry.getKey()
                         + " WHERE p.slug = 'ao-legacy'")) {
 
                     try (var rs = statement.executeQuery()) {
@@ -198,7 +198,7 @@ class ProductUploadMigrationTest {
     void nullKeysStayNull() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement("""
-            SELECT video_upload_id, garment_upload_id FROM product WHERE slug = 'ao-trong'
+            SELECT video_upload_id, garment_upload_id FROM public.product WHERE slug = 'ao-trong'
             """)) {
 
             try (var rs = statement.executeQuery()) {
@@ -210,8 +210,8 @@ class ProductUploadMigrationTest {
         }
 
         try (var connection = connection(); var statement = connection.prepareStatement("""
-            SELECT pi.upload_id FROM product_image pi
-            JOIN product p ON p.id = pi.product_id WHERE p.slug = 'ao-trong'
+            SELECT pi.upload_id FROM public.product_image pi
+            JOIN public.product p ON p.id = pi.product_id WHERE p.slug = 'ao-trong'
             """)) {
 
             try (var rs = statement.executeQuery()) {
@@ -231,7 +231,7 @@ class ProductUploadMigrationTest {
             var finalKey = key;
             assertThatThrownBy(() -> {
                 try (var connection = connection(); var statement = connection.createStatement()) {
-                    statement.execute("DELETE FROM upload WHERE s3_key = '" + finalKey + "'");
+                    statement.execute("DELETE FROM public.upload WHERE s3_key = '" + finalKey + "'");
                 }
             }).isInstanceOf(SQLException.class);
         }
@@ -243,7 +243,7 @@ class ProductUploadMigrationTest {
         // product_image.s3_key cũ NOT NULL nên mọi row đều backfill được upload_id.
         try (var connection = connection(); var statement = connection.createStatement();
             var rs = statement.executeQuery("""
-                SELECT count(*) FROM product_image WHERE upload_id IS NULL
+                SELECT count(*) FROM public.product_image WHERE upload_id IS NULL
                 """)) {
 
             assertThat(rs.next()).isTrue();

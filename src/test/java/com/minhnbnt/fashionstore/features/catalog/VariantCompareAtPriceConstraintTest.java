@@ -77,7 +77,7 @@ class VariantCompareAtPriceConstraintTest {
     }
 
     private void setCompareAtPrice(UUID variantId, @Nullable Long compareAtPrice) {
-        jdbc.sql("UPDATE product_variant SET compare_at_price = :compareAtPrice WHERE id = :id")
+        jdbc.sql("UPDATE public.product_variant SET compare_at_price = :compareAtPrice WHERE id = :id")
             .param("compareAtPrice", compareAtPrice)
             .param("id", variantId)
             .update();

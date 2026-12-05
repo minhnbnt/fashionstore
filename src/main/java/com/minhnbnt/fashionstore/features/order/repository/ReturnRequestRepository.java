@@ -26,7 +26,7 @@ public interface ReturnRequestRepository extends CrudRepository<ReturnRequest, U
     @Query("""
         SELECT EXISTS (
             SELECT 1
-            FROM return_request rr
+            FROM public.return_request rr
             WHERE rr.order_id = :orderId
               AND rr.status IN ('REQUESTED', 'APPROVED', 'COMPLETED')
         )

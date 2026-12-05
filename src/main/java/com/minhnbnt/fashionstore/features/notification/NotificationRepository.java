@@ -43,7 +43,7 @@ public class NotificationRepository {
         @Nullable UUID refId
     ) {
         return jdbc.sql("""
-            INSERT INTO user_notification (id, user_id, category, type, title, body, link, ref_id)
+            INSERT INTO public.user_notification (id, user_id, category, type, title, body, link, ref_id)
             VALUES (:id, :user, :category, :type, :title, :body, :link, :ref)
             RETURNING id, category, type, title, body, link, read_at, created_at
             """)
@@ -69,7 +69,7 @@ public class NotificationRepository {
         UUID refId
     ) {
         return jdbc.sql("""
-            INSERT INTO user_notification (id, user_id, category, type, title, body, link, ref_id)
+            INSERT INTO public.user_notification (id, user_id, category, type, title, body, link, ref_id)
             VALUES (:id, :user, :category, :type, :title, :body, :link, :ref)
             ON CONFLICT DO NOTHING
             RETURNING id, category, type, title, body, link, read_at, created_at
@@ -98,7 +98,7 @@ public class NotificationRepository {
     ) {
         var sql = new StringBuilder("""
             SELECT id, category, type, title, body, link, read_at, created_at
-            FROM user_notification
+            FROM public.user_notification
             WHERE user_id = :user
             """);
         if (categories != null && !categories.isEmpty()) {
@@ -124,7 +124,7 @@ public class NotificationRepository {
     }
 
     public long countUnread(UUID userId, @Nullable List<String> categories) {
-        var sql = new StringBuilder("SELECT count(*) FROM user_notification WHERE user_id = :user AND read_at IS NULL");
+        var sql = new StringBuilder("SELECT count(*) FROM public.user_notification WHERE user_id = :user AND read_at IS NULL");
         if (categories != null && !categories.isEmpty()) {
             sql.append(" AND category = ANY(:cats)");
         }
@@ -138,7 +138,7 @@ public class NotificationRepository {
     public Map<String, Long> countUnreadByCategory(UUID userId, @Nullable List<String> categories) {
         var sql = new StringBuilder("""
             SELECT category, count(*) AS cnt
-            FROM user_notification
+            FROM public.user_notification
             WHERE user_id = :user AND read_at IS NULL
             """);
         if (categories != null && !categories.isEmpty()) {
@@ -162,7 +162,7 @@ public class NotificationRepository {
     }
 
     public long countByUser(UUID userId, @Nullable List<String> categories) {
-        var sql = new StringBuilder("SELECT count(*) FROM user_notification WHERE user_id = :user");
+        var sql = new StringBuilder("SELECT count(*) FROM public.user_notification WHERE user_id = :user");
         if (categories != null && !categories.isEmpty()) {
             sql.append(" AND category = ANY(:cats)");
         }
@@ -174,7 +174,7 @@ public class NotificationRepository {
     }
 
     public boolean exists(UUID userId, UUID id) {
-        var count = jdbc.sql("SELECT count(*) FROM user_notification WHERE user_id = :user AND id = :id")
+        var count = jdbc.sql("SELECT count(*) FROM public.user_notification WHERE user_id = :user AND id = :id")
             .param("user", userId)
             .param("id", id)
             .query(Long.class)
@@ -184,7 +184,7 @@ public class NotificationRepository {
 
     public void markRead(UUID userId, UUID id) {
         jdbc.sql("""
-            UPDATE user_notification SET read_at = now()
+            UPDATE public.user_notification SET read_at = now()
             WHERE user_id = :user AND id = :id AND read_at IS NULL
             """)
             .param("user", userId)
@@ -198,7 +198,7 @@ public class NotificationRepository {
 
     public void markAllRead(UUID userId, @Nullable List<String> categories) {
         var sql = new StringBuilder(
-            "UPDATE user_notification SET read_at = now() WHERE user_id = :user AND read_at IS NULL"
+            "UPDATE public.user_notification SET read_at = now() WHERE user_id = :user AND read_at IS NULL"
         );
         if (categories != null && !categories.isEmpty()) {
             sql.append(" AND category = ANY(:cats)");
@@ -211,14 +211,14 @@ public class NotificationRepository {
     }
 
     public void delete(UUID userId, UUID id) {
-        jdbc.sql("DELETE FROM user_notification WHERE user_id = :user AND id = :id")
+        jdbc.sql("DELETE FROM public.user_notification WHERE user_id = :user AND id = :id")
             .param("user", userId)
             .param("id", id)
             .update();
     }
 
     public void deleteByRefId(UUID refId) {
-        jdbc.sql("DELETE FROM user_notification WHERE ref_id = :ref")
+        jdbc.sql("DELETE FROM public.user_notification WHERE ref_id = :ref")
             .param("ref", refId)
             .update();
     }

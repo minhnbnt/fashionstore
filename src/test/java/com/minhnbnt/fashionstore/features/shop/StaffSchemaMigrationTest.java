@@ -64,7 +64,7 @@ class StaffSchemaMigrationTest {
 
     @Test
     void seededManagerRoleHasAllPermissions() {
-        // V28's UPDATE shop_role is a no-op on an empty DB; the same list is asserted here via initDefaultRoles.
+        // V28's UPDATE public.shop_role is a no-op on an empty DB; the same list is asserted here via initDefaultRoles.
         var ownerId = owner();
         var shop = shops.register(ownerId, ShopTestFixtures.createRequest(uploads, 
             "Schema Shop",
@@ -74,7 +74,7 @@ class StaffSchemaMigrationTest {
         staff.listRoles(ownerId, shop.id());
 
         var permissions = jdbc.sql("""
-            SELECT permissions FROM shop_role
+            SELECT permissions FROM public.shop_role
             WHERE shop_id = :shop AND is_system = TRUE AND name = 'Quản lý (Manager)'
             """)
             .param("shop", shop.id())

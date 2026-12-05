@@ -59,9 +59,9 @@ class DbAuditOnDeleteSchemaTest {
             FROM pg_constraint
             WHERE contype = 'f'
               AND conrelid IN (
-                  'seller_settlement'::regclass,
-                  'seller_withdrawal'::regclass,
-                  'return_request'::regclass
+                  'public.seller_settlement'::regclass,
+                  'public.seller_withdrawal'::regclass,
+                  'public.return_request'::regclass
               )
               AND pg_get_constraintdef(oid) LIKE '%ON DELETE CASCADE%'
             ORDER BY 1, 2
@@ -80,19 +80,19 @@ class DbAuditOnDeleteSchemaTest {
             ShopTestFixtures.createRequest(uploads, "Shop Withdraw Block", "withdraw-block-" + UUID.randomUUID())
         );
         jdbc.sql("""
-            INSERT INTO seller_withdrawal (id, shop_id, amount, bank_name, bank_account, bank_holder)
+            INSERT INTO public.seller_withdrawal (id, shop_id, amount, bank_name, bank_account, bank_holder)
             VALUES (:id, :shop, 100000, 'Vietcombank', '0123456789', 'NGUYEN VAN A')
             """)
             .param("id", UUID.randomUUID())
             .param("shop", shop.id())
             .update();
 
-        assertThatThrownBy(() -> jdbc.sql("DELETE FROM shop WHERE id = :id")
+        assertThatThrownBy(() -> jdbc.sql("DELETE FROM public.shop WHERE id = :id")
             .param("id", shop.id())
             .update())
             .isInstanceOf(DataIntegrityViolationException.class);
 
-        assertThat(jdbc.sql("SELECT count(*) FROM seller_withdrawal WHERE shop_id = :shop")
+        assertThat(jdbc.sql("SELECT count(*) FROM public.seller_withdrawal WHERE shop_id = :shop")
             .param("shop", shop.id())
             .query((rs, rowNum) -> rs.getLong(1))
             .single()).isEqualTo(1);

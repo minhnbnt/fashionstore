@@ -84,7 +84,7 @@ class DbAuditCleanupSchemaTest {
     }
 
     private OffsetDateTime updatedAtOf(UUID reviewId) {
-        return jdbc.sql("SELECT updated_at FROM review WHERE id = :id")
+        return jdbc.sql("SELECT updated_at FROM public.review WHERE id = :id")
             .param("id", reviewId)
             .query((rs, rowNum) -> rs.getObject("updated_at", OffsetDateTime.class))
             .single();
@@ -118,7 +118,7 @@ class DbAuditCleanupSchemaTest {
         var shop = shops.register(ownerId, ShopTestFixtures.createRequest(uploads, "Shop Cleanup Trigger", "cleanup-trigger-" + UUID.randomUUID()));
         shops.approve(adminId, shop.id());
         var reviewId = reviewFor(shop.id(), ownerId);
-        jdbc.sql("UPDATE review SET updated_at = now() - interval '1 hour' WHERE id = :id")
+        jdbc.sql("UPDATE public.review SET updated_at = now() - interval '1 hour' WHERE id = :id")
             .param("id", reviewId)
             .update();
         var before = updatedAtOf(reviewId);
@@ -146,7 +146,7 @@ class DbAuditCleanupSchemaTest {
         var ownerId = mirroredUser();
         var shop = shops.register(ownerId, ShopTestFixtures.createRequest(uploads, "Shop Cleanup Date", "cleanup-date-" + UUID.randomUUID()));
 
-        var stored = jdbc.sql("SELECT id_issued_date FROM shop WHERE id = :id")
+        var stored = jdbc.sql("SELECT id_issued_date FROM public.shop WHERE id = :id")
             .param("id", shop.id())
             .query((rs, rowNum) -> rs.getObject("id_issued_date", LocalDate.class))
             .single();

@@ -484,7 +484,7 @@ class CartServiceTest {
         var variantId = variantInShop(ownerId, shopId, "ao-cart-race", "SKU-CART-RACE", 10);
 
         carts.addItem(buyerId, new CartItemRequest(otherVariantId, 1));
-        var cartId = jdbc.sql("SELECT id FROM cart WHERE buyer_id = :buyerId")
+        var cartId = jdbc.sql("SELECT id FROM public.cart WHERE buyer_id = :buyerId")
             .param("buyerId", buyerId)
             .query(UUID.class)
             .single();
@@ -498,7 +498,7 @@ class CartServiceTest {
         var txTemplate = new TransactionTemplate(transactionManager);
         var holder = Thread.ofVirtual().name("cart-holder").start(() -> txTemplate.executeWithoutResult(status -> {
             jdbc.sql("""
-                INSERT INTO cart_item (id, cart_id, variant_id, quantity, price_at_added)
+                INSERT INTO public.cart_item (id, cart_id, variant_id, quantity, price_at_added)
                 VALUES (:id, :cartId, :variantId, 5, 100000)
                 """)
                 .param("id", UUID.randomUUID())
@@ -530,7 +530,7 @@ class CartServiceTest {
 
         assertThat(addItemError.get()).isNull();
 
-        var rows = jdbc.sql("SELECT quantity FROM cart_item WHERE cart_id = :cartId AND variant_id = :variantId")
+        var rows = jdbc.sql("SELECT quantity FROM public.cart_item WHERE cart_id = :cartId AND variant_id = :variantId")
             .param("cartId", cartId)
             .param("variantId", variantId)
             .query(Integer.class)

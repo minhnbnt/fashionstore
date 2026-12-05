@@ -99,7 +99,7 @@ class OrderAutoCancelAtomicityTest {
         );
         assertThat(catalog.findVariantById(variantId).orElseThrow().getStockQuantity()).isEqualTo(7);
 
-        jdbc.sql("UPDATE orders SET created_at = NOW() - INTERVAL '25 hours' WHERE id = ?")
+        jdbc.sql("UPDATE public.orders SET created_at = NOW() - INTERVAL '25 hours' WHERE id = ?")
             .param(created.id())
             .update();
 

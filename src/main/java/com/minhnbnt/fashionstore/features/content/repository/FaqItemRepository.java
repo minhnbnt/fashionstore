@@ -12,6 +12,6 @@ import java.util.UUID;
  */
 public interface FaqItemRepository extends CrudRepository<FaqItem, UUID> {
 
-    @Query("SELECT * FROM faq_item WHERE published")
+    @Query("SELECT * FROM public.faq_item WHERE published")
     List<FaqItem> findPublished();
 }

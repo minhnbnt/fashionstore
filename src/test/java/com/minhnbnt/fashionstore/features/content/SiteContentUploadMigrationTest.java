@@ -63,25 +63,25 @@ class SiteContentUploadMigrationTest {
 
             // Banner đầy đủ media: ảnh desktop + ảnh mobile riêng.
             statement.execute("""
-                INSERT INTO site_banner (id, placement, title, image_key, mobile_image_key)
+                INSERT INTO public.site_banner (id, placement, title, image_key, mobile_image_key)
                 VALUES (gen_random_uuid(), 'HOME_CAROUSEL', 'Banner legacy', '%s', '%s')
                 """.formatted(IMAGE_KEY, MOBILE_IMAGE_KEY));
 
             // Banner không có ảnh mobile (cột NULL).
             statement.execute("""
-                INSERT INTO site_banner (id, placement, title, image_key)
+                INSERT INTO public.site_banner (id, placement, title, image_key)
                 VALUES (gen_random_uuid(), 'HOME_STRIP', 'Banner mobile trống', '%s')
                 """.formatted(IMAGE_KEY));
 
             // Popup có ảnh (CHECK title IS NOT NULL OR image_key IS NOT NULL thỏa qua ảnh).
             statement.execute("""
-                INSERT INTO site_popup (id, name, image_key, audience, frequency)
+                INSERT INTO public.site_popup (id, name, image_key, audience, frequency)
                 VALUES (gen_random_uuid(), 'Popup legacy', '%s', 'ALL', 'EVERY_VISIT')
                 """.formatted(POPUP_IMAGE_KEY));
 
             // Popup chỉ có tiêu đề, không ảnh — cột image_key NULL.
             statement.execute("""
-                INSERT INTO site_popup (id, name, title, audience, frequency)
+                INSERT INTO public.site_popup (id, name, title, audience, frequency)
                 VALUES (gen_random_uuid(), 'Popup chỉ title', 'Giảm 50%', 'GUEST', 'ONCE')
                 """);
         }
@@ -143,7 +143,7 @@ class SiteContentUploadMigrationTest {
 
                 try (var statement = connection.prepareStatement(
                     "SELECT u.s3_key FROM " + tables.get(i)
-                        + " t JOIN upload u ON u.id = t." + columns.get(i)
+                        + " t JOIN public.upload u ON u.id = t." + columns.get(i)
                         + " WHERE u.s3_key = ?")) {
 
                     statement.setString(1, expectedKey);
@@ -163,7 +163,7 @@ class SiteContentUploadMigrationTest {
 
         try (var connection = connection(); var statement = connection.createStatement();
             var rs = statement.executeQuery("""
-                SELECT t.mobile_image_upload_id, t.image_upload_id FROM site_banner t
+                SELECT t.mobile_image_upload_id, t.image_upload_id FROM public.site_banner t
                 WHERE t.title = 'Banner mobile trống'
                 """)) {
 
@@ -174,7 +174,7 @@ class SiteContentUploadMigrationTest {
 
         try (var connection = connection(); var statement = connection.createStatement();
             var rs = statement.executeQuery("""
-                SELECT image_upload_id FROM site_popup WHERE name = 'Popup chỉ title'
+                SELECT image_upload_id FROM public.site_popup WHERE name = 'Popup chỉ title'
                 """)) {
 
             assertThat(rs.next()).isTrue();
@@ -192,7 +192,7 @@ class SiteContentUploadMigrationTest {
             var finalKey = key;
             assertThatThrownBy(() -> {
                 try (var connection = connection(); var statement = connection.createStatement()) {
-                    statement.execute("DELETE FROM upload WHERE s3_key = '" + finalKey + "'");
+                    statement.execute("DELETE FROM public.upload WHERE s3_key = '" + finalKey + "'");
                 }
             }).isInstanceOf(SQLException.class);
         }
@@ -204,7 +204,7 @@ class SiteContentUploadMigrationTest {
         // site_banner.image_key cũ NOT NULL nên mọi banner đều backfill được image_upload_id.
         try (var connection = connection(); var statement = connection.createStatement();
             var rs = statement.executeQuery("""
-                SELECT count(*) FROM site_banner WHERE image_upload_id IS NULL
+                SELECT count(*) FROM public.site_banner WHERE image_upload_id IS NULL
                 """)) {
 
             assertThat(rs.next()).isTrue();

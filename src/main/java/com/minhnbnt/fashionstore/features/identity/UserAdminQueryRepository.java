@@ -36,8 +36,8 @@ public class UserAdminQueryRepository {
     private static final String SELECT = """
         SELECT u.id, u.email, u.display_name, av.s3_key AS avatar_s3_key,
                u.role, u.status, u.status_reason, u.created_at
-        FROM user_profile u
-        LEFT JOIN upload av ON av.id = u.avatar_upload_id
+        FROM public.user_profile u
+        LEFT JOIN public.upload av ON av.id = u.avatar_upload_id
         """;
 
     private final JdbcClient jdbc;
@@ -68,7 +68,7 @@ public class UserAdminQueryRepository {
     public long count(@Nullable AccountStatus status, @Nullable UserRole role, @Nullable String query) {
         var filter = filterOf(status, role, query);
 
-        return jdbc.sql("SELECT count(*) FROM user_profile u WHERE " + filter.where())
+        return jdbc.sql("SELECT count(*) FROM public.user_profile u WHERE " + filter.where())
             .params(filter.params())
             .query(Long.class)
             .single();
@@ -77,8 +77,8 @@ public class UserAdminQueryRepository {
     public List<StatusHistoryResponse> history(UUID userId) {
         var sql = """
             SELECT h.from_status, h.to_status, h.changed_by, a.email AS changed_by_email, h.reason, h.created_at
-            FROM user_status_history h
-            LEFT JOIN user_profile a ON a.id = h.changed_by
+            FROM public.user_status_history h
+            LEFT JOIN public.user_profile a ON a.id = h.changed_by
             WHERE h.user_id = :user
             ORDER BY h.created_at, h.id
             """;
@@ -102,7 +102,7 @@ public class UserAdminQueryRepository {
             counts.put(status, 0L);
         }
 
-        var rows = jdbc.sql("SELECT status, count(*) AS total FROM user_profile GROUP BY status")
+        var rows = jdbc.sql("SELECT status, count(*) AS total FROM public.user_profile GROUP BY status")
             .query((rs, rowNum) -> Map.entry(AccountStatus.valueOf(rs.getString("status")), rs.getLong("total")))
             .list();
         for (var row : rows) {
@@ -118,7 +118,7 @@ public class UserAdminQueryRepository {
             counts.put(role, 0L);
         }
 
-        var rows = jdbc.sql("SELECT role, count(*) AS total FROM user_profile GROUP BY role")
+        var rows = jdbc.sql("SELECT role, count(*) AS total FROM public.user_profile GROUP BY role")
             .query((rs, rowNum) -> Map.entry(UserRole.valueOf(rs.getString("role")), rs.getLong("total")))
             .list();
         for (var row : rows) {
@@ -134,7 +134,7 @@ public class UserAdminQueryRepository {
     public Map<LocalDate, Long> countCreatedPerDay(Instant from, ZoneId zone) {
         var sql = """
             SELECT (created_at AT TIME ZONE :zone)::date AS day, count(*) AS total
-            FROM user_profile
+            FROM public.user_profile
             WHERE created_at >= :from
             GROUP BY day
             """;

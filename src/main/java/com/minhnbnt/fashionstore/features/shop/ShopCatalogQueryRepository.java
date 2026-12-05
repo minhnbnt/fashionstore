@@ -32,15 +32,15 @@ public class ShopCatalogQueryRepository {
         if (totalSoldNeeded) {
             sql.append('\n').append("""
                      , (SELECT COALESCE(SUM(oi.quantity), 0)
-                        FROM order_item oi
-                        JOIN orders o ON oi.order_id = o.id
+                        FROM public.order_item oi
+                        JOIN public.orders o ON oi.order_id = o.id
                         WHERE oi.product_id = p.id AND o.status != 'CANCELLED'
                        ) AS total_sold""");
         }
         if (minPriceNeeded) {
             sql.append('\n').append("""
                      , (SELECT COALESCE(MIN(pv.price), 0)
-                        FROM product_variant pv
+                        FROM public.product_variant pv
                         WHERE pv.product_id = p.id
                        ) AS min_price""");
         }
@@ -51,12 +51,12 @@ public class ShopCatalogQueryRepository {
                                  THEN (pv.compare_at_price - pv.price)::float / pv.compare_at_price
                                  ELSE 0
                             END), 0)
-                        FROM product_variant pv
+                        FROM public.product_variant pv
                         WHERE pv.product_id = p.id
                        ) AS discount_rate""");
         }
         sql.append('\n').append("""
-            FROM product p
+            FROM public.product p
             WHERE p.shop_id = :shopId
               AND p.status = 'ACTIVE'
             """);
@@ -72,7 +72,7 @@ public class ShopCatalogQueryRepository {
         if (request.collection() == ShopProductCollectionType.SALE_OFF) {
             sql.append("""
                  AND EXISTS (
-                    SELECT 1 FROM product_variant pv
+                    SELECT 1 FROM public.product_variant pv
                     WHERE pv.product_id = p.id
                       AND pv.compare_at_price IS NOT NULL
                       AND pv.compare_at_price > pv.price
@@ -124,7 +124,7 @@ public class ShopCatalogQueryRepository {
     public long countShopProducts(@NonNull UUID shopId, @NonNull ShopProductQueryRequest request) {
         var sql = new StringBuilder("""
             SELECT COUNT(p.id)
-            FROM product p
+            FROM public.product p
             WHERE p.shop_id = :shopId
               AND p.status = 'ACTIVE'
             """);
@@ -140,7 +140,7 @@ public class ShopCatalogQueryRepository {
         if (request.collection() == ShopProductCollectionType.SALE_OFF) {
             sql.append("""
                  AND EXISTS (
-                    SELECT 1 FROM product_variant pv
+                    SELECT 1 FROM public.product_variant pv
                     WHERE pv.product_id = p.id
                       AND pv.compare_at_price IS NOT NULL
                       AND pv.compare_at_price > pv.price
@@ -163,8 +163,8 @@ public class ShopCatalogQueryRepository {
     public List<ShopCategorySummaryResponse> findShopCategories(@NonNull UUID shopId) {
         var sql = """
             SELECT c.id, c.name, c.slug, COUNT(p.id) AS product_count
-            FROM category c
-            JOIN product p ON p.category_id = c.id
+            FROM public.category c
+            JOIN public.product p ON p.category_id = c.id
             WHERE p.shop_id = :shopId
               AND p.status = 'ACTIVE'
             GROUP BY c.id, c.name, c.slug

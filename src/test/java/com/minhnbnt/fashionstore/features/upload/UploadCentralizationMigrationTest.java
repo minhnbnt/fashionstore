@@ -61,12 +61,12 @@ class UploadCentralizationMigrationTest {
         try (var connection = connection(); var statement = connection.createStatement()) {
 
             statement.execute("""
-                INSERT INTO user_profile (id, email, display_name, avatar_key)
+                INSERT INTO public.user_profile (id, email, display_name, avatar_key)
                 VALUES ('00000000-0000-0000-0000-0000000000a1', 'legacy-u1@t.local', 'Legacy Buyer', '%s')
                 """.formatted(SHARED_KEY));
 
             statement.execute("""
-                INSERT INTO shop (id, name, slug,
+                INSERT INTO public.shop (id, name, slug,
                     logo_key, banner_key, id_doc_key, business_cert_key,
                     id_front_key, id_back_key, id_selfie_key)
                 VALUES ('00000000-0000-0000-0000-0000000000b1', 'Legacy Shop', 'legacy-shop',
@@ -80,7 +80,7 @@ class UploadCentralizationMigrationTest {
                 """);
 
             statement.execute("""
-                INSERT INTO product (id, shop_id, name, slug, video_key, garment_key)
+                INSERT INTO public.product (id, shop_id, name, slug, video_key, garment_key)
                 VALUES ('00000000-0000-0000-0000-0000000000c1',
                     '00000000-0000-0000-0000-0000000000b1',
                     'Legacy Product', 'legacy-product',
@@ -89,7 +89,7 @@ class UploadCentralizationMigrationTest {
                 """);
 
             statement.execute("""
-                INSERT INTO product_image (id, product_id, s3_key, sort_order)
+                INSERT INTO public.product_image (id, product_id, s3_key, sort_order)
                 VALUES ('00000000-0000-0000-0000-0000000000d1',
                     '00000000-0000-0000-0000-0000000000c1', '%s', 0),
                     ('00000000-0000-0000-0000-0000000000d2',
@@ -98,27 +98,27 @@ class UploadCentralizationMigrationTest {
                 """.formatted(SHARED_KEY));
 
             statement.execute("""
-                INSERT INTO site_banner (id, placement, title, image_key, mobile_image_key)
+                INSERT INTO public.site_banner (id, placement, title, image_key, mobile_image_key)
                 VALUES ('00000000-0000-0000-0000-0000000000e1', 'HOME_CAROUSEL', 'Legacy Banner',
                     'cccccccc-cccc-cccc-cccc-cccccccccccc.png',
                     'dddddddd-dddd-dddd-dddd-dddddddddddd.png')
                 """);
 
             statement.execute("""
-                INSERT INTO site_popup (id, name, title, image_key, audience, frequency)
+                INSERT INTO public.site_popup (id, name, title, image_key, audience, frequency)
                 VALUES ('00000000-0000-0000-0000-0000000000e2', 'Legacy Popup', 'Hi',
                     'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee.png', 'ALL', 'EVERY_VISIT')
                 """);
 
             statement.execute("""
-                INSERT INTO chat_conversation (id, shop_id, buyer_id)
+                INSERT INTO public.chat_conversation (id, shop_id, buyer_id)
                 VALUES ('00000000-0000-0000-0000-0000000000f1',
                     '00000000-0000-0000-0000-0000000000b1',
                     '00000000-0000-0000-0000-0000000000a1')
                 """);
 
             statement.execute("""
-                INSERT INTO chat_message (id, conversation_id, sender_id, sender_type, content, image_key)
+                INSERT INTO public.chat_message (id, conversation_id, sender_id, sender_type, content, image_key)
                 VALUES ('00000000-0000-0000-0000-0000000000f2',
                     '00000000-0000-0000-0000-0000000000f1',
                     '00000000-0000-0000-0000-0000000000a1', 'BUYER', 'Xem giúp tôi',
@@ -126,7 +126,7 @@ class UploadCentralizationMigrationTest {
                 """);
 
             statement.execute("""
-                INSERT INTO review (id, product_id, buyer_id, buyer_display_name, stars, image_keys, video_key)
+                INSERT INTO public.review (id, product_id, buyer_id, buyer_display_name, stars, image_keys, video_key)
                 VALUES ('00000000-0000-0000-0000-000000000101',
                     '00000000-0000-0000-0000-0000000000c1',
                     '00000000-0000-0000-0000-0000000000a1', 'Legacy Buyer', 5,
@@ -135,7 +135,7 @@ class UploadCentralizationMigrationTest {
                 """);
 
             statement.execute("""
-                INSERT INTO orders (id, code, shop_id, buyer_id, subtotal, shipping_fee, total,
+                INSERT INTO public.orders (id, code, shop_id, buyer_id, subtotal, shipping_fee, total,
                     shipping_name, shipping_phone, shipping_address)
                 VALUES ('00000000-0000-0000-0000-000000000201', 'LEGACY-1',
                     '00000000-0000-0000-0000-0000000000b1',
@@ -144,7 +144,7 @@ class UploadCentralizationMigrationTest {
                 """);
 
             statement.execute("""
-                INSERT INTO return_request (id, order_id, shop_id, buyer_id, reason, evidence_keys)
+                INSERT INTO public.return_request (id, order_id, shop_id, buyer_id, reason, evidence_keys)
                 VALUES ('00000000-0000-0000-0000-000000000301',
                     '00000000-0000-0000-0000-000000000201',
                     '00000000-0000-0000-0000-0000000000b1',
@@ -175,10 +175,10 @@ class UploadCentralizationMigrationTest {
     void backfillCreatesOneRowPerDistinctKey() throws SQLException {
 
         // 20 key distinct: avatar trùng product_image vẫn chỉ 1 row.
-        assertThat(scalar("SELECT count(*) FROM upload")).isEqualTo(20L);
+        assertThat(scalar("SELECT count(*) FROM public.upload")).isEqualTo(20L);
 
         var missing = scalar("""
-            SELECT count(*) FROM upload u
+            SELECT count(*) FROM public.upload u
             WHERE NOT EXISTS (
                 SELECT 1 FROM pgmq.q_upload_gc q WHERE q.message ->> 's3_key' = u.s3_key)
             """);
@@ -190,7 +190,7 @@ class UploadCentralizationMigrationTest {
     void contentTypeIsInferredFromKeyExtension() throws SQLException {
 
         try (var connection = connection();
-            var statement = connection.prepareStatement("SELECT content_type FROM upload WHERE s3_key = ?")) {
+            var statement = connection.prepareStatement("SELECT content_type FROM public.upload WHERE s3_key = ?")) {
 
             assertThat(contentType(statement, SHARED_KEY)).isEqualTo("image/png");
             assertThat(contentType(statement, "44444444-4444-4444-4444-444444444444.jpeg")).isEqualTo("image/jpeg");
@@ -234,7 +234,7 @@ class UploadCentralizationMigrationTest {
 
         try (var connection = connection();
             var statement = connection.prepareStatement(
-                "INSERT INTO upload (id, s3_key, content_type) VALUES (?, ?, 'image/jpeg')")) {
+                "INSERT INTO public.upload (id, s3_key, content_type) VALUES (?, ?, 'image/jpeg')")) {
 
             statement.setObject(1, id);
             statement.setString(2, "newly-inserted.jpeg");
@@ -258,7 +258,7 @@ class UploadCentralizationMigrationTest {
 
             statement.execute(
                 "DELETE FROM pgmq.q_upload_gc WHERE message ->> 's3_key' = 'newly-inserted.jpeg'");
-            statement.execute("DELETE FROM upload WHERE s3_key = 'newly-inserted.jpeg'");
+            statement.execute("DELETE FROM public.upload WHERE s3_key = 'newly-inserted.jpeg'");
         }
     }
 

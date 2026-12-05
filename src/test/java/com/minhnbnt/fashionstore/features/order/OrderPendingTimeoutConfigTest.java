@@ -91,7 +91,7 @@ class OrderPendingTimeoutConfigTest {
             buyerId,
             new CheckoutRequest(shopId, List.of(new CheckoutItemRequest(variantId, 1)), "An", "0901", "Ha Noi")
         );
-        jdbc.sql("UPDATE orders SET created_at = NOW() - INTERVAL '2 hours' WHERE id = ?")
+        jdbc.sql("UPDATE public.orders SET created_at = NOW() - INTERVAL '2 hours' WHERE id = ?")
             .param(created.id())
             .update();
 
@@ -116,7 +116,7 @@ class OrderPendingTimeoutConfigTest {
             buyerId,
             new CheckoutRequest(shopId, List.of(new CheckoutItemRequest(variantId, 1)), "An", "0901", "Ha Noi")
         );
-        jdbc.sql("UPDATE orders SET created_at = NOW() - INTERVAL '2 hours' WHERE id = ?")
+        jdbc.sql("UPDATE public.orders SET created_at = NOW() - INTERVAL '2 hours' WHERE id = ?")
             .param(created.id())
             .update();
 
