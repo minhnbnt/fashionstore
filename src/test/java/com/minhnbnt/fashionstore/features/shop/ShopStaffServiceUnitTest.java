@@ -75,7 +75,7 @@ class ShopStaffServiceUnitTest {
 
         var result = staffService.listRoles(userId, shopId);
 
-        verify(access).requireShopRole(userId, shopId, MemberRole.OWNER, MemberRole.STAFF);
+        verify(access).requireShopMember(userId, shopId);
         assertThat(result).isNotNull();
     }
 
@@ -118,7 +118,7 @@ class ShopStaffServiceUnitTest {
 
         var response = staffService.myPermissions(userId, shopId);
 
-        verify(access).requireShopRole(userId, shopId, MemberRole.OWNER, MemberRole.STAFF);
+        verify(access).requireShopMember(userId, shopId);
         assertThat(response.permissions()).containsExactly("ORDER_READ");
     }
 

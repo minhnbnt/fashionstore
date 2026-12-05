@@ -24,6 +24,16 @@
 - `V48__shipping_fee_settings.sql`: thêm key `shipping.base_fee` (30000) + `shipping.extra_item_fee` (0) vào `system_setting`. Từ đây `orders.shipping_fee` do server tính (`ShippingFeeService`, công thức ở `docs/cart.md` #85a), client không gửi phí ship nữa.
 - Repository Spring Data JDBC: derived query sắp nhiều cột (`OrderByAAscBAsc`) làm AOT repository sinh code không compile được → viết `@Query` SQL tay.
 
+## Authz seller — luật phân quyền
+
+Một nguồn sự thật, enforce tập trung ở `ShopAccessChecker` (design seller-staff-management 2026-10-24 §3.2, rbac-fixes 2026-10-25 §2.1.4):
+
+- **Capability** — "được làm việc X": `requireShopPermission(...)` dựa trên `shop_role.permissions` (`V51` thêm `SHOP_WRITE` cho sửa chi tiết shop). OWNER được mọi quyền, STAFF fail closed (`role_id` NULL → 0 quyền).
+- **Structural** — "việc của chủ shop, không cấp cho nhân viên được": `requireShopRole(userId, shopId, OWNER)` (quản trị nhân sự, vai trò, lời mời, audit log, KYC, đóng shop).
+- **Membership** — "member ACTIVE của shop": `requireShopMember(...)` cho việc mọi thành viên xem được (`my-permissions`, `listRoles`, `listMembers`, xem trang trí).
+- Cấm dùng `requireShopRole(OWNER, STAFF)` làm cổng capability — nó chỉ đọc cột `shop_member.role` nên cho mọi STAFF qua bất kể vai trò được gán.
+- Message phân biệt nguyên nhân: member ACTIVE mà role không cấp quyền → `"Insufficient shop permission"`; không phải member / đã `DEACTIVATED` → `"Not a member of this shop"`.
+
 ## Search BM25 (pg_textsearch)
 
 - Index partial `WHERE status = 'ACTIVE'`, `text_config = 'simple'` (stock PG không có stemmer tiếng Việt).

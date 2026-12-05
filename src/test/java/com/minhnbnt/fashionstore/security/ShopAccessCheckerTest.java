@@ -86,11 +86,12 @@ class ShopAccessCheckerTest {
         var shopId = UUID.randomUUID();
 
         when(members.findAccess(shopId, userId)).thenReturn(Optional.of(access(MemberRole.STAFF, null, "ACTIVE")));
+        when(members.findRole(shopId, userId)).thenReturn(Optional.of(MemberRole.STAFF));
 
         assertThat(checker.permissionsOf(userId, shopId)).isEmpty();
         assertForbidden(
             () -> checker.requireShopPermission(userId, shopId, ShopPermission.ORDER_READ),
-            "Not a member of this shop"
+            "Insufficient shop permission"
         );
     }
 

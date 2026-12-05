@@ -12,6 +12,7 @@ import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
 import com.minhnbnt.fashionstore.model.MemberRole;
 import com.minhnbnt.fashionstore.model.Shop;
 import com.minhnbnt.fashionstore.model.ShopMember;
+import com.minhnbnt.fashionstore.model.ShopPermission;
 import com.minhnbnt.fashionstore.model.ShopStatus;
 import com.minhnbnt.fashionstore.model.ShopStatusHistory;
 import com.minhnbnt.fashionstore.security.ShopAccessChecker;
@@ -200,7 +201,7 @@ public class ShopService {
     @Transactional
     public ShopResponse update(@NonNull UUID userId, @NonNull UUID id, @NonNull UpdateShopRequest request) {
         var shop = lockedShop(id);
-        access.requireShopRole(userId, id, MemberRole.OWNER, MemberRole.STAFF);
+        access.requireShopPermission(userId, id, ShopPermission.SHOP_WRITE);
 
         shop.updateDetails(request.name(), request.description(), request.logoUploadId(), request.bannerUploadId());
         return toResponse(shops.save(shop));
