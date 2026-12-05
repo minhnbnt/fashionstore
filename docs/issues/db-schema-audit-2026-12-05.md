@@ -85,11 +85,13 @@ Kết luận ngắn: khung xương schema tốt (UUID PK, tiền BIGINT, TIMESTA
 | `order_tracking_event.created_by` (V35) | ❌ | Mục 6 |
 | `user_notification.ref_id`, `stock_movement.reference_id`, `shop_member_audit.target_id` | ⚪ polymorphic | Chấp nhận được (nhiều kiểu đích); service tự kiểm |
 
-### 10. 🟡 Chính sách `ON DELETE` bất nhất trong toàn đồ thị
+### 10. 🟡 Chính sách `ON DELETE` bất nhất trong toàn đồ thị — ✅ ĐÃ XỬ LÝ (V53, nhánh db-audit-on-delete)
 
-- `orders.buyer_id/shop_id`: RESTRICT (mặc định) → user/shop có đơn không xoá được — đúng, giữ audit.
-- Nhưng `seller_settlement.shop_id`, `seller_withdrawal.shop_id` = `CASCADE` → xoá shop là **mất sổ sách tiền**; `return_request.buyer_id`, `chat_message.sender_id` = `CASCADE` → mất chứng cứ đổi trả/lịch sử chat. Trong khi `product.created_by`, `shop.approved_by` lại RESTRICT.
-- Không có rule chung, mỗi migration chọn theo cảm hứng. **Chốt policy:** bản ghi tiền/audit = RESTRICT (hoặc soft-delete); dữ liệu "sống theo chủ" (cart, wishlist, chat, notification, address) = CASCADE.
+- ~~`orders.buyer_id/shop_id`: RESTRICT (mặc định)~~ — đúng, giữ nguyên.
+- ~~`seller_settlement.shop_id`, `seller_withdrawal.shop_id` = `CASCADE` → xoá shop mất sổ sách tiền; `return_request.buyer_id` = `CASCADE` → mất chứng cứ đổi trả~~ — ✅ V53 đổi 6 FK (settlement×2 gồm cả `order_id`, withdrawal×1, return_request×3) sang `RESTRICT`.
+- `chat_message.sender_id` = `CASCADE` — **giữ nguyên theo chốt policy**: chat thuộc nhóm "sống theo chủ".
+- ~~Không có rule chung~~ — ✅ luật 4 nhánh ghi ở `docs/data.md` (tiền/chứng cứ RESTRICT; member aggregate CASCADE theo thiết kế; actor ref nullable SET NULL; FK sang upload không ON DELETE), invariant ghim ở `DbAuditOnDeleteSchemaTest`. Recipe reset demo trong `DemoSeeder` cập nhật đúng thứ tự FK-safe.
+- Ghi chú có chủ đích: `product_audit_log` vẫn CASCADE theo product — product có flow xoá thật của seller; muốn RESTRICT trước hết cần soft-delete product (làm khi flow đó đổi).
 
 ### 11. 🟢 Denormalize không có guard DB (chấp nhận, nắm là được)
 
@@ -167,5 +169,7 @@ Code đi kèm (không thuộc migration):
 1. Mục 7 (ledger rút tiền) + mục 2 — tiền. — ✅ V49, PR #48 (đã merge 2026-12-05)
 2. Mục 1 (cart unique) — UX/độ tin cậy checkout. — ✅ V49, PR #48 (đã merge 2026-12-05)
 3. Mục 3, 4, 8b, 9, 6 — một đợt V49. — ✅ thành V50, PR #48 (đã merge 2026-12-05)
-4. Mục 5 (authz 1 nguồn sự thật) — ✅ V51, PR #49 (đã merge 2026-12-05); mục 10 (ON DELETE policy) — còn lại, cần bàn rule chung.
+4. Mục 5 (authz 1 nguồn sự thật) — ✅ V51, PR #49 (đã merge 2026-12-05); mục 10 (ON DELETE policy) — ✅ V53 (nhánh db-audit-on-delete).
 5. Docs drift — sửa `docs/data.md` lúc rảnh. — ✅ V52: bổ sung V8/V9 + V51/V52 vào "Schema đã chốt", sửa tên file V28 + CHECK `shop_member.status` (thêm `PENDING`).
+
+**Kết luận: toàn bộ 11 mục đã xử lý xong (2026-12-05).**

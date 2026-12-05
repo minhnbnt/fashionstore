@@ -46,10 +46,13 @@ import java.util.UUID;
  * Dev-only demo data. Enabled with {@code app.demo-seed=true} (local config only,
  * never production). Idempotent: skips when the demo shop already exists.
  *
- * <p>Reset demo data (FK-safe order — {@code orders} is the only table referencing
- * {@code shop} without {@code ON DELETE CASCADE}, everything else cascades):
+ * <p>Reset demo data (FK-safe order — tiền/chứng cứ là RESTRICT từ V53, phải xoá trước;
+ * member aggregate còn lại cascade theo cha):
  *
  * <pre>
+ * DELETE FROM seller_settlement WHERE shop_id IN (SELECT id FROM shop WHERE slug = 'net-lab');
+ * DELETE FROM seller_withdrawal WHERE shop_id IN (SELECT id FROM shop WHERE slug = 'net-lab');
+ * DELETE FROM return_request WHERE shop_id IN (SELECT id FROM shop WHERE slug = 'net-lab');
  * DELETE FROM orders WHERE shop_id IN (SELECT id FROM shop WHERE slug = 'net-lab');
  * DELETE FROM shop WHERE slug = 'net-lab';
  * DELETE FROM user_profile WHERE email LIKE '%@demo.local' OR email = 'demo-owner@local';

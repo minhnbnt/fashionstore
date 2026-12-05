@@ -9,6 +9,7 @@
 - Tiền VND: `BIGINT` (Java `Long`). Thời gian: `Instant`. `createdAt/updatedAt` set ở Java, trigger DB là backstop phủ mọi bảng có `updated_at` (từ V52; trước đây chỉ 4 bảng V1).
 - Hành vi kiểm tra được bằng unit test thuần thì để trong entity (`order.confirm()`, `shop.approve()`). Cạnh tranh đồng thời (trừ kho) thì bằng SQL nguyên tử (`UPDATE ... WHERE stock >= qty`), không check in-memory.
 - Multi-shop: mọi bảng product/order đều có `shop_id`, query luôn filter theo shop.
+- ON DELETE một luật chung (V53): bảng tiền/chứng cứ (`seller_settlement`, `seller_withdrawal`, `return_request`) FK lên cha = `RESTRICT` — xoá shop/order không được cuốn sổ tiền và chứng cứ đi theo; member của aggregate (`order_item`, `order_status_history`, variant, image...) = `CASCADE` theo thiết kế (root là đơn vị xoá); actor ref nullable (`created_by`, `changed_by`...) = `SET NULL`; FK sang `upload` không ON DELETE ("vệ sĩ" cho consumer GC). Invariant ghim ở `DbAuditOnDeleteSchemaTest`.
 
 ## Schema đã chốt
 
@@ -23,6 +24,7 @@
 - `V8__seller_center.sql` + `V9__shop_kyc.sql`: `shop_role` (permissions `TEXT[]`, `is_system`), `shop_member` (`role_id`, `status`), `shop_invitation`, `shop_member_audit`; KYC trên `shop`: `legal_name`, `id_number`, `id_issued_date`, `id_issued_place` + 5 cột giấy tờ. Cột key `*_key` (TEXT) được V37–V44 thay bằng 7 cột `*_upload_id` FK → `upload` (V39 drop key).
 - `V51__rbac_permissions_enforce.sql`: thêm permission `SHOP_WRITE`, cấp cho role hệ thống "Quản lý (Manager)" — sửa chi tiết shop (tên/mô tả/logo/banner) chuyển từ check coarse OWNER/STAFF sang `requireShopPermission` (xem Authz).
 - `V52__db_audit_cleanup.sql`: backstop trigger `set_updated_at` cho mọi bảng có cột `updated_at` (trước đây chỉ 4 bảng V1; `review.helpful_count` cập nhật raw SQL đã bị lệch); `shop.id_issued_date` `TEXT` → `DATE` (format API giữ dd/MM/yyyy, parse/format ở biên).
+- `V53__db_audit_on_delete_policy.sql`: 6 FK từ bảng tiền/chứng cứ (`seller_settlement`, `seller_withdrawal`, `return_request`) đổi `CASCADE` → `RESTRICT` — xoá shop/order không mất sổ rút tiền và chứng cứ đổi trả. Luật đầy đủ xem bullet ON DELETE ở section aggregate.
 - `V37__upload_centralization.sql` + `V38`–`V44`: tập trung file vào bảng `upload` — backfill dedupe key từ 16 cột/mảng của 12 bảng, thay cột key bằng `*_upload_id` FK (avatar, KYC, product media/video/garment, banner/popup, chat, review, return evidence); queue pgmq `upload_gc` + trigger producer (chi tiết mục S3 / file).
 - `V48__shipping_fee_settings.sql`: thêm key `shipping.base_fee` (30000) + `shipping.extra_item_fee` (0) vào `system_setting`. Từ đây `orders.shipping_fee` do server tính (`ShippingFeeService`, công thức ở `docs/cart.md` #85a), client không gửi phí ship nữa.
 - Repository Spring Data JDBC: derived query sắp nhiều cột (`OrderByAAscBAsc`) làm AOT repository sinh code không compile được → viết `@Query` SQL tay.
