@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Table("shop")
@@ -82,7 +83,7 @@ public class Shop implements Persistable<UUID> {
 
     private @Nullable UUID idSelfieUploadId;
 
-    private @Nullable String idIssuedDate;
+    private @Nullable LocalDate idIssuedDate;
 
     private @Nullable String idIssuedPlace;
 
@@ -133,7 +134,7 @@ public class Shop implements Persistable<UUID> {
         @Nullable UUID idFrontUploadId,
         @Nullable UUID idBackUploadId,
         @Nullable UUID idSelfieUploadId,
-        @Nullable String idIssuedDate,
+        @Nullable LocalDate idIssuedDate,
         @Nullable String idIssuedPlace,
         @Nullable String kycStatus,
         @Nullable String kycRejectionReason,
@@ -221,7 +222,7 @@ public class Shop implements Persistable<UUID> {
         @Nullable String sellerType,
         @Nullable String legalName,
         @Nullable String idNumber,
-        @Nullable String idIssuedDate,
+        @Nullable LocalDate idIssuedDate,
         @Nullable String idIssuedPlace,
         @Nullable String taxCode,
         @Nullable UUID idFrontUploadId,

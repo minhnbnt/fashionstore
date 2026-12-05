@@ -28,6 +28,7 @@ import java.text.Normalizer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -97,7 +98,7 @@ public class ShopService {
             sellerType,
             request.legalName().trim(),
             request.idNumber().trim(),
-            request.idIssuedDate().trim(),
+            parseIdIssuedDate(request.idIssuedDate()),
             request.idIssuedPlace().trim(),
             trimOrNull(request.taxCode()),
             request.idFrontUploadId(),
@@ -425,6 +426,14 @@ public class ShopService {
             return null;
         }
         return trimmed;
+    }
+
+    /**
+     * DTO đã validate định dạng dd/MM/yyyy (@Pattern). Parse tại biên để entity giữ
+     * {@code LocalDate}, cột DB là {@code DATE} (V52) — format API vẫn dd/MM/yyyy.
+     */
+    private static LocalDate parseIdIssuedDate(String value) {
+        return LocalDate.parse(value.trim(), DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 
     /** Upload phải tồn tại và content-type {@code image/*}. */

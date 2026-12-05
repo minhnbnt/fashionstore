@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -226,7 +227,7 @@ public class ShopAdminQueryRepository {
             rs.getString("address"),
             rs.getString("legal_name"),
             rs.getString("id_number"),
-            rs.getString("id_issued_date"),
+            idIssuedDateOf(rs),
             rs.getString("id_issued_place"),
             rs.getString("tax_code"),
             presignedUrlOf(rs.getString("id_front_s3_key")),
@@ -260,6 +261,18 @@ public class ShopAdminQueryRepository {
 
     private static Instant instantOf(ResultSet rs, String column) throws SQLException {
         return rs.getObject(column, OffsetDateTime.class).toInstant();
+    }
+
+    /**
+     * Cột {@code id_issued_date} là DATE từ V52; API trả chuỗi dd/MM/yyyy như trước
+     * (định dạng client nhận không đổi).
+     */
+    private static @Nullable String idIssuedDateOf(ResultSet rs) throws SQLException {
+        var value = rs.getObject("id_issued_date", LocalDate.class);
+        if (value == null) {
+            return null;
+        }
+        return value.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 
     private static @Nullable Instant nullableInstantOf(ResultSet rs, String column) throws SQLException {
