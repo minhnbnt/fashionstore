@@ -12,7 +12,7 @@ import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("product_variant")
+@Table(schema = "catalog", name = "product_variant")
 @Getter
 public class ProductVariant implements Persistable<UUID> {
 

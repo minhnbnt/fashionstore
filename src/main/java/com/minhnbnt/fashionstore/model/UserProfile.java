@@ -15,7 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("user_profile")
+@Table(schema = "identity", name = "user_profile")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class UserProfile implements Persistable<UUID> {

@@ -34,15 +34,15 @@ import java.util.UUID;
 public class ShopAdminQueryRepository {
 
     private static final String BASE_FROM = """
-        FROM shop s
-        LEFT JOIN shop_member m ON m.shop_id = s.id AND m.role = 'OWNER'
-        LEFT JOIN user_profile u ON u.id = m.user_id
-        LEFT JOIN upload lg ON lg.id = s.logo_upload_id
-        LEFT JOIN upload bg ON bg.id = s.banner_upload_id
-        LEFT JOIN upload df ON df.id = s.id_front_upload_id
-        LEFT JOIN upload db ON db.id = s.id_back_upload_id
-        LEFT JOIN upload ds ON ds.id = s.id_selfie_upload_id
-        LEFT JOIN upload bc ON bc.id = s.business_cert_upload_id
+        FROM shop.shop s
+        LEFT JOIN shop.shop_member m ON m.shop_id = s.id AND m.role = 'OWNER'
+        LEFT JOIN identity.user_profile u ON u.id = m.user_id
+        LEFT JOIN upload.upload lg ON lg.id = s.logo_upload_id
+        LEFT JOIN upload.upload bg ON bg.id = s.banner_upload_id
+        LEFT JOIN upload.upload df ON df.id = s.id_front_upload_id
+        LEFT JOIN upload.upload db ON db.id = s.id_back_upload_id
+        LEFT JOIN upload.upload ds ON ds.id = s.id_selfie_upload_id
+        LEFT JOIN upload.upload bc ON bc.id = s.business_cert_upload_id
         """;
 
     private static final String SELECT = """
@@ -95,8 +95,8 @@ public class ShopAdminQueryRepository {
     public List<StatusHistoryResponse> history(UUID shopId) {
         var sql = """
             SELECT h.from_status, h.to_status, h.changed_by, u.email AS changed_by_email, h.reason, h.created_at
-            FROM shop_status_history h
-            LEFT JOIN user_profile u ON u.id = h.changed_by
+            FROM shop.shop_status_history h
+            LEFT JOIN identity.user_profile u ON u.id = h.changed_by
             WHERE h.shop_id = :shop
             ORDER BY h.created_at, h.id
             """;
@@ -120,7 +120,7 @@ public class ShopAdminQueryRepository {
             counts.put(status, 0L);
         }
 
-        var rows = jdbc.sql("SELECT status, count(*) AS total FROM shop GROUP BY status")
+        var rows = jdbc.sql("SELECT status, count(*) AS total FROM shop.shop GROUP BY status")
             .query((rs, rowNum) -> Map.entry(ShopStatus.valueOf(rs.getString("status")), rs.getLong("total")))
             .list();
         for (var row : rows) {
@@ -136,7 +136,7 @@ public class ShopAdminQueryRepository {
     public Map<LocalDate, Long> countCreatedPerDay(Instant from, ZoneId zone) {
         var sql = """
             SELECT (created_at AT TIME ZONE :zone)::date AS day, count(*) AS total
-            FROM shop
+            FROM shop.shop
             WHERE created_at >= :from
             GROUP BY day
             """;
@@ -158,8 +158,8 @@ public class ShopAdminQueryRepository {
     public List<UUID> findApprovedShopIdsOwnedBy(UUID userId) {
         var sql = """
             SELECT s.id
-            FROM shop s
-            JOIN shop_member m ON m.shop_id = s.id
+            FROM shop.shop s
+            JOIN shop.shop_member m ON m.shop_id = s.id
             WHERE m.user_id = :user AND m.role = 'OWNER' AND s.status = 'APPROVED'
             ORDER BY s.created_at
             """;

@@ -14,7 +14,7 @@ import java.util.UUID;
  * Một dòng lịch sử thay đổi cấu hình của admin (bảng admin_config_audit, append-only).
  * Chỉ làm domain type cho repository — đọc ra bằng DTO projection, không save/findById qua CRUD.
  */
-@Table("admin_config_audit")
+@Table(schema = "settings", name = "admin_config_audit")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class AdminConfigAudit {

@@ -179,7 +179,7 @@ class CartReorderServiceTest {
             .satisfies(e -> assertThat(((ResponseStatusException) e).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
 
         // Suspended shop returns 409 Conflict
-        jdbc.sql("UPDATE shop SET status = 'SUSPENDED' WHERE id = ?").param(shopId).update();
+        jdbc.sql("UPDATE shop.shop SET status = 'SUSPENDED' WHERE id = ?").param(shopId).update();
         assertThatThrownBy(() -> carts.reorder(buyerId, order.id()))
             .isInstanceOf(ResponseStatusException.class)
             .satisfies(e -> assertThat(((ResponseStatusException) e).getStatusCode()).isEqualTo(HttpStatus.CONFLICT));

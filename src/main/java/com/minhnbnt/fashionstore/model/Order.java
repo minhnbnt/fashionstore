@@ -15,7 +15,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
-@Table("orders")
+@Table(schema = "orders", name = "orders")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class Order implements Persistable<UUID> {

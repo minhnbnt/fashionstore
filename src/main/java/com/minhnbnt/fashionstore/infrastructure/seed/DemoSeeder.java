@@ -50,12 +50,12 @@ import java.util.UUID;
  * member aggregate còn lại cascade theo cha):
  *
  * <pre>
- * DELETE FROM seller_settlement WHERE shop_id IN (SELECT id FROM shop WHERE slug = 'net-lab');
- * DELETE FROM seller_withdrawal WHERE shop_id IN (SELECT id FROM shop WHERE slug = 'net-lab');
- * DELETE FROM return_request WHERE shop_id IN (SELECT id FROM shop WHERE slug = 'net-lab');
- * DELETE FROM orders WHERE shop_id IN (SELECT id FROM shop WHERE slug = 'net-lab');
- * DELETE FROM shop WHERE slug = 'net-lab';
- * DELETE FROM user_profile WHERE email LIKE '%@demo.local' OR email = 'demo-owner@local';
+ * DELETE FROM shop.seller_settlement WHERE shop_id IN (SELECT id FROM shop.shop WHERE slug = 'net-lab');
+ * DELETE FROM shop.seller_withdrawal WHERE shop_id IN (SELECT id FROM shop.shop WHERE slug = 'net-lab');
+ * DELETE FROM orders.return_request WHERE shop_id IN (SELECT id FROM shop.shop WHERE slug = 'net-lab');
+ * DELETE FROM orders.orders WHERE shop_id IN (SELECT id FROM shop.shop WHERE slug = 'net-lab');
+ * DELETE FROM shop.shop WHERE slug = 'net-lab';
+ * DELETE FROM identity.user_profile WHERE email LIKE '%@demo.local' OR email = 'demo-owner@local';
  * </pre>
  *
  * <p>After resetting, restart with {@code app.demo-seed=true} to seed everything again

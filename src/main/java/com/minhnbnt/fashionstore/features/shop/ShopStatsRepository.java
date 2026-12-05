@@ -112,7 +112,7 @@ public class ShopStatsRepository {
                 COALESCE(COUNT(CASE
                     WHEN created_at >= CURRENT_DATE - INTERVAL '1 day' AND created_at < CURRENT_DATE
                     AND status != 'CANCELLED' THEN 1 END), 0) AS yesterday_orders
-            FROM orders
+            FROM orders.orders
             WHERE shop_id = :shopId
             """;
 
@@ -128,7 +128,7 @@ public class ShopStatsRepository {
     }
 
     public long countPendingOrders(UUID shopId) {
-        var sql = "SELECT count(*) FROM orders WHERE shop_id = :shopId AND status = 'PENDING'";
+        var sql = "SELECT count(*) FROM orders.orders WHERE shop_id = :shopId AND status = 'PENDING'";
         return jdbc.sql(sql)
             .param("shopId", shopId)
             .query(Long.class)
@@ -145,7 +145,7 @@ public class ShopStatsRepository {
                     WHEN status = 'DELIVERED' AND (shipped_at IS NULL
                         OR delivered_at IS NULL
                         OR delivered_at <= shipped_at + INTERVAL '7 days') THEN 1 END) AS on_time_orders
-            FROM orders
+            FROM orders.orders
             WHERE shop_id = :shopId
             """;
 
@@ -163,8 +163,8 @@ public class ShopStatsRepository {
 
         var ratingSql = """
             SELECT COALESCE(AVG(r.stars), 5.0)
-            FROM review r
-            JOIN product p ON r.product_id = p.id
+            FROM review.review r
+            JOIN catalog.product p ON r.product_id = p.id
             WHERE p.shop_id = :shopId
             """;
 
@@ -204,7 +204,7 @@ public class ShopStatsRepository {
                 AS period_label,
                 COALESCE(SUM(total), 0) AS revenue,
                 COUNT(id) AS orders
-            FROM orders
+            FROM orders.orders
             WHERE shop_id = :shopId
               AND status != 'CANCELLED'
               AND created_at >= :from
@@ -232,10 +232,10 @@ public class ShopStatsRepository {
                 c.name AS category_name,
                 COALESCE(SUM(oi.line_total), 0) AS revenue,
                 COALESCE(SUM(oi.quantity), 0) AS quantity
-            FROM order_item oi
-            JOIN orders o ON oi.order_id = o.id
-            JOIN product p ON oi.product_id = p.id
-            JOIN category c ON p.category_id = c.id
+            FROM orders.order_item oi
+            JOIN orders.orders o ON oi.order_id = o.id
+            JOIN catalog.product p ON oi.product_id = p.id
+            JOIN catalog.category c ON p.category_id = c.id
             WHERE o.shop_id = :shopId
               AND o.status != 'CANCELLED'
             GROUP BY c.id, c.name
@@ -263,10 +263,10 @@ public class ShopStatsRepository {
                 c.name AS category_name,
                 COALESCE(SUM(oi.line_total), 0) AS revenue,
                 COALESCE(SUM(oi.quantity), 0) AS quantity
-            FROM order_item oi
-            JOIN orders o ON oi.order_id = o.id
-            JOIN product p ON oi.product_id = p.id
-            JOIN category c ON p.category_id = c.id
+            FROM orders.order_item oi
+            JOIN orders.orders o ON oi.order_id = o.id
+            JOIN catalog.product p ON oi.product_id = p.id
+            JOIN catalog.category c ON p.category_id = c.id
             WHERE o.shop_id = :shopId
               AND o.status != 'CANCELLED'
               AND o.created_at >= :from
@@ -294,7 +294,7 @@ public class ShopStatsRepository {
                 o.payment_method AS payment_method,
                 COALESCE(SUM(o.total), 0) AS revenue,
                 COUNT(o.id) AS order_count
-            FROM orders o
+            FROM orders.orders o
             WHERE o.shop_id = :shopId
               AND o.status != 'CANCELLED'
             GROUP BY o.payment_method
@@ -317,7 +317,7 @@ public class ShopStatsRepository {
                 o.payment_method AS payment_method,
                 COALESCE(SUM(o.total), 0) AS revenue,
                 COUNT(o.id) AS order_count
-            FROM orders o
+            FROM orders.orders o
             WHERE o.shop_id = :shopId
               AND o.status != 'CANCELLED'
               AND o.created_at >= :from
@@ -351,7 +351,7 @@ public class ShopStatsRepository {
                 o.subtotal AS subtotal,
                 o.shipping_fee AS shipping_fee,
                 o.total AS total
-            FROM orders o
+            FROM orders.orders o
             WHERE o.shop_id = :shopId
               AND o.created_at >= :from
               AND o.created_at < :to
@@ -383,18 +383,18 @@ public class ShopStatsRepository {
                 p.id AS product_id,
                 p.name AS product_name,
                 c.name AS category_name,
-                COALESCE((SELECT pv.sku FROM product_variant pv
+                COALESCE((SELECT pv.sku FROM catalog.product_variant pv
                     WHERE pv.product_id = p.id ORDER BY pv.price ASC LIMIT 1), 'N/A') AS sku,
-                COALESCE((SELECT pv.price FROM product_variant pv
+                COALESCE((SELECT pv.price FROM catalog.product_variant pv
                     WHERE pv.product_id = p.id ORDER BY pv.price ASC LIMIT 1), 0) AS price,
                 COALESCE(SUM(oi.quantity), 0) AS total_sold,
                 COALESCE(SUM(oi.line_total), 0) AS total_revenue,
-                COALESCE((SELECT SUM(pv.stock_quantity) FROM product_variant pv
+                COALESCE((SELECT SUM(pv.stock_quantity) FROM catalog.product_variant pv
                     WHERE pv.product_id = p.id), 0) AS current_stock
-            FROM product p
-            JOIN category c ON p.category_id = c.id
-            LEFT JOIN order_item oi ON oi.product_id = p.id
-            LEFT JOIN orders o ON oi.order_id = o.id AND o.status != 'CANCELLED'
+            FROM catalog.product p
+            JOIN catalog.category c ON p.category_id = c.id
+            LEFT JOIN orders.order_item oi ON oi.product_id = p.id
+            LEFT JOIN orders.orders o ON oi.order_id = o.id AND o.status != 'CANCELLED'
                 AND o.created_at >= :from AND o.created_at < :to
             WHERE p.shop_id = :shopId
             GROUP BY p.id, p.name, c.name
@@ -427,10 +427,10 @@ public class ShopStatsRepository {
                 COALESCE(SUM(CASE WHEN o.status = 'CANCELLED' THEN o.total ELSE 0 END), 0) AS cancelled_value,
                 COALESCE(COUNT(rr.order_id), 0) AS returned_orders,
                 COALESCE(SUM(COALESCE(rr.refunded_value, 0)), 0) AS returned_value
-            FROM orders o
+            FROM orders.orders o
             LEFT JOIN (
                 SELECT order_id, COALESCE(SUM(refund_amount), 0) AS refunded_value
-                FROM return_request
+                FROM orders.return_request
                 WHERE status = 'APPROVED'
                 GROUP BY order_id
             ) rr ON rr.order_id = o.id
@@ -459,17 +459,17 @@ public class ShopStatsRepository {
             SELECT
                 p.id AS product_id,
                 p.name AS product_name,
-                (SELECT u.s3_key FROM product_image pi
-                    JOIN upload u ON u.id = pi.upload_id
+                (SELECT u.s3_key FROM catalog.product_image pi
+                    JOIN upload.upload u ON u.id = pi.upload_id
                     WHERE pi.product_id = p.id ORDER BY pi.sort_order ASC LIMIT 1) AS default_image_key,
                 COALESCE(SUM(oi.quantity), 0) AS total_sold,
                 COALESCE(SUM(oi.line_total), 0) AS total_revenue,
                 p.view_count AS view_count,
-                COALESCE((SELECT SUM(pv.stock_quantity) FROM product_variant pv
+                COALESCE((SELECT SUM(pv.stock_quantity) FROM catalog.product_variant pv
                     WHERE pv.product_id = p.id), 0) AS current_stock
-            FROM product p
-            JOIN order_item oi ON oi.product_id = p.id
-            JOIN orders o ON oi.order_id = o.id
+            FROM catalog.product p
+            JOIN orders.order_item oi ON oi.product_id = p.id
+            JOIN orders.orders o ON oi.order_id = o.id
             WHERE p.shop_id = :shopId
               AND o.status != 'CANCELLED'
             GROUP BY p.id, p.name, p.view_count
@@ -497,17 +497,17 @@ public class ShopStatsRepository {
             SELECT
                 p.id AS product_id,
                 p.name AS product_name,
-                (SELECT u.s3_key FROM product_image pi
-                    JOIN upload u ON u.id = pi.upload_id
+                (SELECT u.s3_key FROM catalog.product_image pi
+                    JOIN upload.upload u ON u.id = pi.upload_id
                     WHERE pi.product_id = p.id ORDER BY pi.sort_order ASC LIMIT 1) AS default_image_key,
                 COALESCE(SUM(oi.quantity), 0) AS total_sold,
                 COALESCE(SUM(oi.line_total), 0) AS total_revenue,
                 p.view_count AS view_count,
-                COALESCE((SELECT SUM(pv.stock_quantity) FROM product_variant pv
+                COALESCE((SELECT SUM(pv.stock_quantity) FROM catalog.product_variant pv
                     WHERE pv.product_id = p.id), 0) AS current_stock
-            FROM product p
-            LEFT JOIN order_item oi ON oi.product_id = p.id
-            LEFT JOIN orders o ON oi.order_id = o.id AND o.status != 'CANCELLED'
+            FROM catalog.product p
+            LEFT JOIN orders.order_item oi ON oi.product_id = p.id
+            LEFT JOIN orders.orders o ON oi.order_id = o.id AND o.status != 'CANCELLED'
             WHERE p.shop_id = :shopId
               AND p.status = 'ACTIVE'
               AND p.view_count > 0
@@ -536,17 +536,17 @@ public class ShopStatsRepository {
             SELECT
                 p.id AS product_id,
                 p.name AS product_name,
-                (SELECT u.s3_key FROM product_image pi
-                    JOIN upload u ON u.id = pi.upload_id
+                (SELECT u.s3_key FROM catalog.product_image pi
+                    JOIN upload.upload u ON u.id = pi.upload_id
                     WHERE pi.product_id = p.id ORDER BY pi.sort_order ASC LIMIT 1) AS default_image_key,
                 COALESCE(SUM(oi.quantity), 0) AS total_sold,
                 COALESCE(SUM(oi.line_total), 0) AS total_revenue,
                 p.view_count AS view_count,
                 COALESCE(SUM(pv.stock_quantity), 0) AS current_stock
-            FROM product p
-            JOIN product_variant pv ON pv.product_id = p.id
-            LEFT JOIN order_item oi ON oi.product_id = p.id
-            LEFT JOIN orders o ON oi.order_id = o.id AND o.status != 'CANCELLED'
+            FROM catalog.product p
+            JOIN catalog.product_variant pv ON pv.product_id = p.id
+            LEFT JOIN orders.order_item oi ON oi.product_id = p.id
+            LEFT JOIN orders.orders o ON oi.order_id = o.id AND o.status != 'CANCELLED'
             WHERE p.shop_id = :shopId
               AND p.status = 'ACTIVE'
             GROUP BY p.id, p.name, p.view_count
@@ -573,20 +573,20 @@ public class ShopStatsRepository {
             SELECT
                 p.id AS product_id,
                 p.name AS product_name,
-                (SELECT u.s3_key FROM product_image pi
-                    JOIN upload u ON u.id = pi.upload_id
+                (SELECT u.s3_key FROM catalog.product_image pi
+                    JOIN upload.upload u ON u.id = pi.upload_id
                     WHERE pi.product_id = p.id ORDER BY pi.sort_order ASC LIMIT 1) AS default_image_key,
                 COALESCE(SUM(oi.quantity), 0) AS total_sold,
                 COALESCE(SUM(oi.line_total), 0) AS total_revenue,
                 p.view_count AS view_count,
-                COALESCE((SELECT SUM(pv.stock_quantity) FROM product_variant pv
+                COALESCE((SELECT SUM(pv.stock_quantity) FROM catalog.product_variant pv
                     WHERE pv.product_id = p.id), 0) AS current_stock
-            FROM product p
-            LEFT JOIN order_item oi ON oi.product_id = p.id
-            LEFT JOIN orders o ON oi.order_id = o.id AND o.status != 'CANCELLED'
+            FROM catalog.product p
+            LEFT JOIN orders.order_item oi ON oi.product_id = p.id
+            LEFT JOIN orders.orders o ON oi.order_id = o.id AND o.status != 'CANCELLED'
             WHERE p.shop_id = :shopId
               AND p.status = 'ACTIVE'
-              AND COALESCE((SELECT SUM(pv.stock_quantity) FROM product_variant pv WHERE pv.product_id = p.id), 0) > 0
+              AND COALESCE((SELECT SUM(pv.stock_quantity) FROM catalog.product_variant pv WHERE pv.product_id = p.id), 0) > 0
             GROUP BY p.id, p.name, p.view_count
             HAVING MAX(o.created_at) IS NULL OR MAX(o.created_at) < (NOW() - INTERVAL '30 days')
             ORDER BY current_stock DESC
@@ -615,7 +615,7 @@ public class ShopStatsRepository {
                     buyer_id,
                     COUNT(id) AS order_count,
                     SUM(total) AS total_spent
-                FROM orders
+                FROM orders.orders
                 WHERE shop_id = :shopId AND status != 'CANCELLED'
                 GROUP BY buyer_id
             )
@@ -646,8 +646,8 @@ public class ShopStatsRepository {
                 SUM(o.total) AS total_spent,
                 COUNT(o.id) AS order_count,
                 MAX(o.created_at) AS last_order_at
-            FROM orders o
-            JOIN user_profile u ON o.buyer_id = u.id
+            FROM orders.orders o
+            JOIN identity.user_profile u ON o.buyer_id = u.id
             WHERE o.shop_id = :shopId
               AND o.status != 'CANCELLED'
             GROUP BY u.id, u.display_name
@@ -673,7 +673,7 @@ public class ShopStatsRepository {
             SELECT
                 COUNT(*) AS total_followers,
                 COUNT(CASE WHEN created_at < date_trunc('month', NOW()) THEN 1 END) AS previous_month_followers
-            FROM shop_follower
+            FROM shop.shop_follower
             WHERE shop_id = :shopId
             """;
 

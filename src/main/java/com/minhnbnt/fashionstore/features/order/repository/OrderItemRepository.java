@@ -15,16 +15,16 @@ public interface OrderItemRepository extends CrudRepository<OrderItem, UUID> {
     List<OrderItem> findByOrderId(UUID orderId);
 
     @Query("""
-        SELECT COUNT(*) > 0 FROM order_item oi
-        JOIN orders o ON o.id = oi.order_id
+        SELECT COUNT(*) > 0 FROM orders.order_item oi
+        JOIN orders.orders o ON o.id = oi.order_id
         WHERE oi.product_id = :productId
           AND o.status IN ('PENDING', 'CONFIRMED', 'SHIPPING')
     """)
     boolean hasActiveOrdersForProduct(UUID productId);
 
     @Query("""
-        SELECT COALESCE(SUM(oi.quantity), 0) FROM order_item oi
-        JOIN orders o ON o.id = oi.order_id
+        SELECT COALESCE(SUM(oi.quantity), 0) FROM orders.order_item oi
+        JOIN orders.orders o ON o.id = oi.order_id
         WHERE oi.product_id = :productId
           AND o.status IN ('CONFIRMED', 'SHIPPING', 'DELIVERED')
     """)
@@ -38,8 +38,8 @@ public interface OrderItemRepository extends CrudRepository<OrderItem, UUID> {
                MIN(oi.product_name) AS product_name,
                SUM(oi.quantity)::bigint AS total_quantity,
                SUM(oi.line_total)::bigint AS total_revenue
-        FROM order_item oi
-        JOIN orders o ON o.id = oi.order_id
+        FROM orders.order_item oi
+        JOIN orders.orders o ON o.id = oi.order_id
         WHERE o.shop_id = :shopId
           AND o.status = 'DELIVERED'
           AND oi.product_id IS NOT NULL

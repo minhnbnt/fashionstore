@@ -39,7 +39,7 @@ public class OrderAdminQueryRepository {
             counts.put(status, 0L);
         }
 
-        var rows = jdbc.sql("SELECT status, count(*) AS total FROM orders GROUP BY status")
+        var rows = jdbc.sql("SELECT status, count(*) AS total FROM orders.orders GROUP BY status")
             .query((rs, rowNum) -> Map.entry(OrderStatus.valueOf(rs.getString("status")), rs.getLong("total")))
             .list();
         for (var row : rows) {
@@ -53,7 +53,7 @@ public class OrderAdminQueryRepository {
         var sql = """
             SELECT coalesce(sum(total) FILTER (WHERE status <> 'CANCELLED'), 0) AS gmv,
                    coalesce(sum(total) FILTER (WHERE payment_status = 'COLLECTED'), 0) AS collected
-            FROM orders
+            FROM orders.orders
             """;
 
         return jdbc.sql(sql)
@@ -69,7 +69,7 @@ public class OrderAdminQueryRepository {
             SELECT (created_at AT TIME ZONE :zone)::date AS day,
                    count(*) AS orders,
                    coalesce(sum(total) FILTER (WHERE status <> 'CANCELLED'), 0) AS value
-            FROM orders
+            FROM orders.orders
             WHERE created_at >= :from
             GROUP BY day
             """;
@@ -97,8 +97,8 @@ public class OrderAdminQueryRepository {
     public List<AdminTopShopResponse> topShops(Instant from, int limit) {
         var sql = """
             SELECT s.id, s.name, s.slug, count(*) AS orders, sum(o.total) AS gmv
-            FROM orders o
-            JOIN shop s ON s.id = o.shop_id
+            FROM orders.orders o
+            JOIN shop.shop s ON s.id = o.shop_id
             WHERE o.status <> 'CANCELLED' AND o.created_at >= :from
             GROUP BY s.id, s.name, s.slug
             ORDER BY gmv DESC, orders DESC, s.name
@@ -126,10 +126,10 @@ public class OrderAdminQueryRepository {
         var sql = """
             SELECT p.id, p.name, s.name AS shop_name,
                    sum(oi.quantity) AS quantity, sum(oi.line_total) AS revenue
-            FROM order_item oi
-            JOIN orders o ON o.id = oi.order_id
-            JOIN product p ON p.id = oi.product_id
-            JOIN shop s ON s.id = o.shop_id
+            FROM orders.order_item oi
+            JOIN orders.orders o ON o.id = oi.order_id
+            JOIN catalog.product p ON p.id = oi.product_id
+            JOIN shop.shop s ON s.id = o.shop_id
             WHERE o.status <> 'CANCELLED' AND o.created_at >= :from
             GROUP BY p.id, p.name, s.name
             ORDER BY quantity DESC, revenue DESC, p.name
@@ -156,10 +156,10 @@ public class OrderAdminQueryRepository {
         var sql = """
             SELECT coalesce(c.name, :uncategorized) AS name,
                    sum(oi.quantity) AS quantity, sum(oi.line_total) AS revenue
-            FROM order_item oi
-            JOIN orders o ON o.id = oi.order_id
-            LEFT JOIN product p ON p.id = oi.product_id
-            LEFT JOIN category c ON c.id = p.category_id
+            FROM orders.order_item oi
+            JOIN orders.orders o ON o.id = oi.order_id
+            LEFT JOIN catalog.product p ON p.id = oi.product_id
+            LEFT JOIN catalog.category c ON c.id = p.category_id
             WHERE o.status <> 'CANCELLED' AND o.created_at >= :from
             GROUP BY c.id, c.name
             ORDER BY revenue DESC, quantity DESC, name
@@ -185,7 +185,7 @@ public class OrderAdminQueryRepository {
     public FulfillmentTotals fulfillment(Instant from) {
         var sql = """
             WITH recent AS (
-                SELECT * FROM orders WHERE created_at >= :from
+                SELECT * FROM orders.orders WHERE created_at >= :from
             ),
             buyers AS (
                 SELECT buyer_id, count(*) AS placed
@@ -220,7 +220,7 @@ public class OrderAdminQueryRepository {
     }
 
     public long countOpenReturns() {
-        return jdbc.sql("SELECT count(*) FROM return_request WHERE status = 'REQUESTED'")
+        return jdbc.sql("SELECT count(*) FROM orders.return_request WHERE status = 'REQUESTED'")
             .query(Long.class)
             .single();
     }

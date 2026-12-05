@@ -14,7 +14,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-@Table("shop")
+@Table(schema = "shop", name = "shop")
 @Getter
 public class Shop implements Persistable<UUID> {
 

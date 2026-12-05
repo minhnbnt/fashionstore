@@ -66,7 +66,7 @@ class UserProfileAvatarMigrationTest {
         try (var connection = connection(); var statement = connection.createStatement()) {
 
             statement.execute("""
-                INSERT INTO user_profile (id, email, display_name, avatar_key)
+                INSERT INTO public.user_profile (id, email, display_name, avatar_key)
                 VALUES ('%s', 'legacy-avatar@t.local', 'Avatar Buyer', '%s'),
                        ('%s', 'legacy-plain@t.local', 'Plain Buyer', NULL)
                 """.formatted(USER_WITH_AVATAR, AVATAR_KEY, USER_WITHOUT_AVATAR));
@@ -104,8 +104,8 @@ class UserProfileAvatarMigrationTest {
 
         try (var connection = connection();
             var statement = connection.prepareStatement("""
-                SELECT u.s3_key FROM user_profile p
-                JOIN upload u ON u.id = p.avatar_upload_id
+                SELECT u.s3_key FROM identity.user_profile p
+                JOIN upload.upload u ON u.id = p.avatar_upload_id
                 WHERE p.id = ?
                 """)) {
 
@@ -124,7 +124,7 @@ class UserProfileAvatarMigrationTest {
 
         try (var connection = connection();
             var statement = connection.prepareStatement(
-                "SELECT avatar_upload_id FROM user_profile WHERE id = ?")) {
+                "SELECT avatar_upload_id FROM identity.user_profile WHERE id = ?")) {
 
             statement.setObject(1, USER_WITHOUT_AVATAR);
 
@@ -142,7 +142,7 @@ class UserProfileAvatarMigrationTest {
         // "Vệ sĩ" (design D5): consumer GC xoá upload đang bị tham chiếu phải nổ constraint.
         assertThatThrownBy(() -> {
             try (var connection = connection(); var statement = connection.createStatement()) {
-                statement.execute("DELETE FROM upload WHERE s3_key = '" + AVATAR_KEY + "'");
+                statement.execute("DELETE FROM upload.upload WHERE s3_key = '" + AVATAR_KEY + "'");
             }
         }).isInstanceOf(SQLException.class);
     }

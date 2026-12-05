@@ -11,7 +11,7 @@ import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("product_audit_log")
+@Table(schema = "catalog", name = "product_audit_log")
 @Getter
 public class ProductAuditLog implements Persistable<UUID> {
 

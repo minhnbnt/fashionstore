@@ -14,7 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("product")
+@Table(schema = "catalog", name = "product")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class Product implements Persistable<UUID> {

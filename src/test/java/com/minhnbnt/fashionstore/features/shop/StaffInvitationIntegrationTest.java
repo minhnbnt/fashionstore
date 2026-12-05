@@ -126,7 +126,7 @@ class StaffInvitationIntegrationTest {
         var inviteeId = user("invitee");
         var staleId = UUID.randomUUID();
         jdbc.sql("""
-            INSERT INTO shop_invitation (id, shop_id, email, role_id, token, expires_at, created_by, created_at)
+            INSERT INTO shop.shop_invitation (id, shop_id, email, role_id, token, expires_at, created_by, created_at)
             VALUES (:id, :shop, :email, :role, :token, now() - interval '1 hour', :createdBy, now() - interval '2 days')
             """)
             .param("id", staleId)
@@ -226,7 +226,7 @@ class StaffInvitationIntegrationTest {
     }
 
     private long memberCount(UUID shopId, UUID userId) {
-        return jdbc.sql("SELECT count(*) FROM shop_member WHERE shop_id = :shop AND user_id = :user")
+        return jdbc.sql("SELECT count(*) FROM shop.shop_member WHERE shop_id = :shop AND user_id = :user")
             .param("shop", shopId)
             .param("user", userId)
             .query(Long.class)

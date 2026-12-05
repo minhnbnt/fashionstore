@@ -42,12 +42,12 @@ public class OrderMonitoringQueryRepository {
         END""";
 
     private static final String BASE_FROM = """
-        FROM orders o
-        JOIN shop s ON s.id = o.shop_id
-        JOIN user_profile u ON u.id = o.buyer_id
+        FROM orders.orders o
+        JOIN shop.shop s ON s.id = o.shop_id
+        JOIN identity.user_profile u ON u.id = o.buyer_id
         LEFT JOIN LATERAL (
             SELECT r.status
-            FROM return_request r
+            FROM orders.return_request r
             WHERE r.order_id = o.id
             ORDER BY r.created_at DESC, r.id
             LIMIT 1
@@ -62,7 +62,7 @@ public class OrderMonitoringQueryRepository {
         """ + ALERT + " AS alert\n" + BASE_FROM + """
         LEFT JOIN LATERAL (
             SELECT sum(oi.quantity) AS item_count, (array_agg(oi.product_name ORDER BY oi.id))[1] AS first_item_name
-            FROM order_item oi
+            FROM orders.order_item oi
             WHERE oi.order_id = o.id
         ) items ON TRUE
         """;
@@ -150,7 +150,7 @@ public class OrderMonitoringQueryRepository {
     }
 
     public String shopStatusOf(UUID orderId) {
-        return jdbc.sql("SELECT s.status FROM orders o JOIN shop s ON s.id = o.shop_id WHERE o.id = :id")
+        return jdbc.sql("SELECT s.status FROM orders.orders o JOIN shop.shop s ON s.id = o.shop_id WHERE o.id = :id")
             .param("id", orderId)
             .query(String.class)
             .single();
@@ -168,13 +168,13 @@ public class OrderMonitoringQueryRepository {
                        WHEN h.changed_by IS NULL THEN 'SYSTEM'
                        WHEN h.changed_by = o.buyer_id THEN 'BUYER'
                        WHEN EXISTS (
-                           SELECT 1 FROM shop_member m WHERE m.shop_id = o.shop_id AND m.user_id = h.changed_by
+                           SELECT 1 FROM shop.shop_member m WHERE m.shop_id = o.shop_id AND m.user_id = h.changed_by
                        ) THEN 'SELLER'
                        ELSE 'ADMIN'
                    END AS actor
-            FROM order_status_history h
-            JOIN orders o ON o.id = h.order_id
-            LEFT JOIN user_profile u ON u.id = h.changed_by
+            FROM orders.order_status_history h
+            JOIN orders.orders o ON o.id = h.order_id
+            LEFT JOIN identity.user_profile u ON u.id = h.changed_by
             WHERE h.order_id = :order
             ORDER BY h.created_at, h.id
             """;

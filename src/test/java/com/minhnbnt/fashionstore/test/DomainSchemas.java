@@ -1,0 +1,83 @@
+package com.minhnbnt.fashionstore.test;
+
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Single source of truth for the 55 app tables and their domain schema —
+ * mirrors {@code docs/data.md}. Consumed by {@code DbSchemaQualificationTest}
+ * (static source scan) and {@code DbDomainSchemaTest} (live-database invariant),
+ * so the pin list cannot drift between the two guards.
+ *
+ * <p>History note: the inventory counts 55 because {@code product_review} was
+ * dropped by V11 — CREATE TABLE scans of V1..V53 alone over-count by one.
+ */
+public final class DomainSchemas {
+
+    public static final Map<String, String> TABLE_DOMAIN = Map.ofEntries(
+        Map.entry("address", "identity"),
+        Map.entry("admin_config_audit", "settings"),
+        Map.entry("ai_conversation", "ai"),
+        Map.entry("ai_message", "ai"),
+        Map.entry("banned_keyword", "ai"),
+        Map.entry("cart", "cart"),
+        Map.entry("cart_item", "cart"),
+        Map.entry("category", "catalog"),
+        Map.entry("chat_conversation", "chat"),
+        Map.entry("chat_message", "chat"),
+        Map.entry("faq_item", "content"),
+        Map.entry("holiday_sync", "holiday"),
+        Map.entry("order_item", "orders"),
+        Map.entry("orders", "orders"),
+        Map.entry("order_status_history", "orders"),
+        Map.entry("order_tracking_event", "orders"),
+        Map.entry("product", "catalog"),
+        Map.entry("product_answer", "qna"),
+        Map.entry("product_audit_log", "catalog"),
+        Map.entry("product_embedding", "catalog"),
+        Map.entry("product_image", "catalog"),
+        Map.entry("product_moderation_history", "catalog"),
+        Map.entry("product_question", "qna"),
+        Map.entry("product_report", "qna"),
+        Map.entry("product_variant", "catalog"),
+        Map.entry("province", "location"),
+        Map.entry("public_holiday", "holiday"),
+        Map.entry("return_evidence", "orders"),
+        Map.entry("return_request", "orders"),
+        Map.entry("review", "review"),
+        Map.entry("review_helpful", "review"),
+        Map.entry("review_media", "review"),
+        Map.entry("review_reply_template", "review"),
+        Map.entry("seller_settlement", "shop"),
+        Map.entry("seller_withdrawal", "shop"),
+        Map.entry("shop", "shop"),
+        Map.entry("shop_decoration", "shop"),
+        Map.entry("shop_follower", "shop"),
+        Map.entry("shop_invitation", "shop"),
+        Map.entry("shop_member", "shop"),
+        Map.entry("shop_member_audit", "shop"),
+        Map.entry("shop_role", "shop"),
+        Map.entry("shop_status_history", "shop"),
+        Map.entry("shop_visit_log", "shop"),
+        Map.entry("site_banner", "content"),
+        Map.entry("site_page", "content"),
+        Map.entry("site_popup", "content"),
+        Map.entry("stock_movement", "catalog"),
+        Map.entry("system_setting", "settings"),
+        Map.entry("upload", "upload"),
+        Map.entry("user_notification", "notification"),
+        Map.entry("user_profile", "identity"),
+        Map.entry("user_status_history", "identity"),
+        Map.entry("ward", "location"),
+        Map.entry("wishlist_item", "wishlist")
+    );
+
+    public static final Set<String> DOMAINS = Set.of(
+        "identity", "shop", "catalog", "orders", "review", "qna", "cart",
+        "wishlist", "chat", "ai", "notification", "upload", "location",
+        "holiday", "content", "settings"
+    );
+
+    private DomainSchemas() {
+    }
+}
