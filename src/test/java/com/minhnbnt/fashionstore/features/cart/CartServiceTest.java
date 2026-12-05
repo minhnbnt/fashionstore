@@ -27,10 +27,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -64,6 +69,12 @@ class CartServiceTest {
 
     @Autowired
     private ProductVariantRepository variants;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private UUID mirroredUser() {
         var id = UUID.randomUUID();
@@ -455,5 +466,77 @@ class CartServiceTest {
                 .containsExactly(variantId));
 
         assertThat(orders.getMine(buyerId)).isEmpty();
+    }
+
+    /**
+     * Audit 2026-12-05 mục đỏ: addItem phải xử lý được World thật — một transaction khác
+     * giữ dòng (cart_id, variant_id) chưa commit khiến SELECT không thấy, INSERT của mình
+     * bị chặn trên unique index. Code cũ (check-then-insert) nổ DataIntegrityViolation;
+     * upsert nguyên tử thì gộp quantity. Kết thúc phải còn MỘT dòng, quantity = tổng.
+     */
+    @Test
+    void addItemMergesWhenConflictingRowCommitsMidFlight() throws Exception {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var shopId = approvedShop(ownerId, "shop-cart-race");
+        // variant phụ chỉ để tạo giỏ (không đụng khóa đang xét), variant đích do holder giữ khóa.
+        var otherVariantId = variantInShop(ownerId, shopId, "ao-cart-race-0", "SKU-CART-RACE-0", 10);
+        var variantId = variantInShop(ownerId, shopId, "ao-cart-race", "SKU-CART-RACE", 10);
+
+        carts.addItem(buyerId, new CartItemRequest(otherVariantId, 1));
+        var cartId = jdbc.sql("SELECT id FROM cart WHERE buyer_id = :buyerId")
+            .param("buyerId", buyerId)
+            .query(UUID.class)
+            .single();
+
+        var holderReady = new CountDownLatch(1);
+        var releaseHolder = new CountDownLatch(1);
+        var addItemError = new AtomicReference<Exception>();
+
+        // Thread giữ khoá: INSERT dòng (cart, variant) chưa commit — findBy của addItem không thấy nó.
+        // Virtual thread: thread gần như cả đời chỉ chặn DB/latch — đúng việc của nó.
+        var txTemplate = new TransactionTemplate(transactionManager);
+        var holder = Thread.ofVirtual().name("cart-holder").start(() -> txTemplate.executeWithoutResult(status -> {
+            jdbc.sql("""
+                INSERT INTO cart_item (id, cart_id, variant_id, quantity, price_at_added)
+                VALUES (:id, :cartId, :variantId, 5, 100000)
+                """)
+                .param("id", UUID.randomUUID())
+                .param("cartId", cartId)
+                .param("variantId", variantId)
+                .update();
+            holderReady.countDown();
+            try {
+                releaseHolder.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }));
+        assertThat(holderReady.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+
+        // addItem chạy trong lúc khoá đang giữ: đọc không thấy dòng chưa commit → INSERT
+        // bị chặn trên unique index cho đến khi holder commit → code cũ nổ conflict, upsert thì gộp.
+        var adder = Thread.ofVirtual().name("cart-adder").start(() -> {
+            try {
+                carts.addItem(buyerId, new CartItemRequest(variantId, 2));
+            } catch (Exception e) {
+                addItemError.set(e);
+            }
+        });
+        Thread.sleep(500); // cho addItem kịp qua findBy rồi chặn ở INSERT trước khi holder commit
+        releaseHolder.countDown();
+        holder.join(10_000);
+        adder.join(10_000);
+
+        assertThat(addItemError.get()).isNull();
+
+        var rows = jdbc.sql("SELECT quantity FROM cart_item WHERE cart_id = :cartId AND variant_id = :variantId")
+            .param("cartId", cartId)
+            .param("variantId", variantId)
+            .query(Integer.class)
+            .list();
+
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0)).isEqualTo(7); // 5 (holder) + 2 (addItem)
     }
 }
