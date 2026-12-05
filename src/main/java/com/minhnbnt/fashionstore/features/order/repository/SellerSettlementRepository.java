@@ -22,16 +22,16 @@ public interface SellerSettlementRepository extends CrudRepository<SellerSettlem
      * song song được tuần tự hoá, cái sau thấy số dư đã trừ (audit 2026-12-05 mục 7).
      */
     @Query("""
-        SELECT * FROM public.seller_settlement
+        SELECT * FROM shop.seller_settlement
         WHERE shop_id = :shopId AND status = 'RELEASED'
         ORDER BY released_at, created_at
         FOR UPDATE
         """)
     List<SellerSettlement> lockReleasedByShopId(UUID shopId);
 
-    @Query("SELECT COALESCE(SUM(net_amount), 0) FROM public.seller_settlement WHERE shop_id = :shopId AND status = 'RELEASED'")
+    @Query("SELECT COALESCE(SUM(net_amount), 0) FROM shop.seller_settlement WHERE shop_id = :shopId AND status = 'RELEASED'")
     long sumAvailableBalance(UUID shopId);
 
-    @Query("SELECT COALESCE(SUM(net_amount), 0) FROM public.seller_settlement WHERE shop_id = :shopId AND status = 'HOLDING'")
+    @Query("SELECT COALESCE(SUM(net_amount), 0) FROM shop.seller_settlement WHERE shop_id = :shopId AND status = 'HOLDING'")
     long sumHoldingBalance(UUID shopId);
 }

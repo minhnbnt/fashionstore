@@ -10,9 +10,9 @@ import java.util.UUID;
 
 public interface BannedKeywordRepository extends CrudRepository<BannedKeyword, UUID> {
 
-    @Query("SELECT * FROM public.banned_keyword ORDER BY created_at, id")
+    @Query("SELECT * FROM ai.banned_keyword ORDER BY created_at, id")
     List<BannedKeyword> findAllOldestFirst();
 
-    @Query("SELECT EXISTS (SELECT 1 FROM public.banned_keyword WHERE lower(keyword) = lower(:keyword))")
+    @Query("SELECT EXISTS (SELECT 1 FROM ai.banned_keyword WHERE lower(keyword) = lower(:keyword))")
     boolean existsByKeywordIgnoringCase(@Param("keyword") String keyword);
 }

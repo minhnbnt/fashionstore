@@ -110,10 +110,10 @@ class ProductEmbeddingMigrationTest {
         try (var connection = connection(); var statement = connection.createStatement()) {
 
             statement.execute("""
-                INSERT INTO public.upload (id, s3_key, content_type) VALUES ('%s', 'new.jpg', 'image/jpeg')
+                INSERT INTO upload.upload (id, s3_key, content_type) VALUES ('%s', 'new.jpg', 'image/jpeg')
                 """.formatted(uploadId));
             statement.execute("""
-                INSERT INTO public.product_image (id, product_id, upload_id)
+                INSERT INTO catalog.product_image (id, product_id, upload_id)
                 VALUES ('%s', '%s', '%s')
                 """.formatted(imageId, PRODUCT_ID, uploadId));
         }
@@ -140,14 +140,14 @@ class ProductEmbeddingMigrationTest {
         try (var connection = connection(); var statement = connection.createStatement()) {
 
             statement.execute("""
-                INSERT INTO public.upload (id, s3_key, content_type) VALUES ('%s', 'one.jpg', 'image/jpeg')
+                INSERT INTO upload.upload (id, s3_key, content_type) VALUES ('%s', 'one.jpg', 'image/jpeg')
                 """.formatted(firstUpload));
             statement.execute("""
-                INSERT INTO public.product_image (id, product_id, upload_id)
+                INSERT INTO catalog.product_image (id, product_id, upload_id)
                 VALUES ('%s', '%s', '%s')
                 """.formatted(imageId, PRODUCT_ID, firstUpload));
             statement.execute("""
-                UPDATE public.product_image SET sort_order = 9 WHERE id = '%s'
+                UPDATE catalog.product_image SET sort_order = 9 WHERE id = '%s'
                 """.formatted(imageId));
         }
 
@@ -158,10 +158,10 @@ class ProductEmbeddingMigrationTest {
         try (var connection = connection(); var statement = connection.createStatement()) {
 
             statement.execute("""
-                INSERT INTO public.upload (id, s3_key, content_type) VALUES ('%s', 'two.jpg', 'image/jpeg')
+                INSERT INTO upload.upload (id, s3_key, content_type) VALUES ('%s', 'two.jpg', 'image/jpeg')
                 """.formatted(secondUpload));
             statement.execute("""
-                UPDATE public.product_image SET upload_id = '%s' WHERE id = '%s'
+                UPDATE catalog.product_image SET upload_id = '%s' WHERE id = '%s'
                 """.formatted(secondUpload, imageId));
         }
 
@@ -178,38 +178,38 @@ class ProductEmbeddingMigrationTest {
         try (var connection = connection(); var statement = connection.createStatement()) {
 
             statement.execute("""
-                INSERT INTO public.upload (id, s3_key, content_type) VALUES ('%s', 'keep.jpg', 'image/jpeg')
+                INSERT INTO upload.upload (id, s3_key, content_type) VALUES ('%s', 'keep.jpg', 'image/jpeg')
                 """.formatted(uploadId));
             statement.execute("""
-                INSERT INTO public.upload (id, s3_key, content_type) VALUES ('%s', 'spare.jpg', 'image/jpeg')
+                INSERT INTO upload.upload (id, s3_key, content_type) VALUES ('%s', 'spare.jpg', 'image/jpeg')
                 """.formatted(spareUpload));
             statement.execute("""
-                INSERT INTO public.product_image (id, product_id, upload_id)
+                INSERT INTO catalog.product_image (id, product_id, upload_id)
                 VALUES ('%s', '%s', '%s')
                 """.formatted(imageId, PRODUCT_ID, uploadId));
             statement.execute("""
-                INSERT INTO public.product_embedding (product_image_id, product_id, upload_id, embedding)
+                INSERT INTO catalog.product_embedding (product_image_id, product_id, upload_id, embedding)
                 VALUES ('%s', '%s', '%s', array_fill(0.0::float4, ARRAY[512])::vector)
                 """.formatted(imageId, PRODUCT_ID, uploadId));
             // Rời ảnh sang upload khác để FK product_image không giữ upload cũ.
             statement.execute("""
-                UPDATE public.product_image SET upload_id = '%s' WHERE id = '%s'
+                UPDATE catalog.product_image SET upload_id = '%s' WHERE id = '%s'
                 """.formatted(spareUpload, imageId));
-            statement.execute("DELETE FROM public.upload WHERE id = '%s'".formatted(uploadId));
+            statement.execute("DELETE FROM upload.upload WHERE id = '%s'".formatted(uploadId));
         }
 
         assertThat(scalar("""
-            SELECT count(*) FROM public.product_embedding
+            SELECT count(*) FROM catalog.product_embedding
             WHERE product_image_id = '%s' AND upload_id IS NULL
             """.formatted(imageId))).isEqualTo(1L);
 
         try (var connection = connection(); var statement = connection.createStatement()) {
 
-            statement.execute("DELETE FROM public.product_image WHERE id = '%s'".formatted(imageId));
+            statement.execute("DELETE FROM catalog.product_image WHERE id = '%s'".formatted(imageId));
         }
 
         assertThat(scalar("""
-            SELECT count(*) FROM public.product_embedding WHERE product_image_id = '%s'
+            SELECT count(*) FROM catalog.product_embedding WHERE product_image_id = '%s'
             """.formatted(imageId))).isZero();
     }
 

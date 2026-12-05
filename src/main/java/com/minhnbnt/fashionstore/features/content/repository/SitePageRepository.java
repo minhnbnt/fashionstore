@@ -12,14 +12,14 @@ public interface SitePageRepository extends CrudRepository<SitePage, UUID> {
 
     List<SitePage> findAllByOrderByUpdatedAtDesc();
 
-    @Query("SELECT * FROM public.site_page WHERE status = 'PUBLISHED' ORDER BY sort_order, title")
+    @Query("SELECT * FROM content.site_page WHERE status = 'PUBLISHED' ORDER BY sort_order, title")
     List<SitePage> findPublished();
 
-    @Query("SELECT * FROM public.site_page WHERE slug = :slug AND status = 'PUBLISHED'")
+    @Query("SELECT * FROM content.site_page WHERE slug = :slug AND status = 'PUBLISHED'")
     Optional<SitePage> findPublishedBySlug(String slug);
 
     boolean existsBySlug(String slug);
 
-    @Query("SELECT EXISTS (SELECT 1 FROM public.site_page WHERE slug = :slug AND id <> :id)")
+    @Query("SELECT EXISTS (SELECT 1 FROM content.site_page WHERE slug = :slug AND id <> :id)")
     boolean existsBySlugOnOtherPage(String slug, UUID id);
 }

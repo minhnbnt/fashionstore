@@ -24,17 +24,17 @@ public class ProductSearchRepository {
     // Phải giữ y hệt expression lúc tạo idx_product_bm25 (V2), lệch là planner bỏ qua index.
     private static final String DOCUMENT = "(coalesce(p.name, '') || ' ' || coalesce(p.description, ''))";
 
-    private static final String RANK = DOCUMENT + " <@> to_bm25query(:q, 'idx_product_bm25')";
+    private static final String RANK = DOCUMENT + " <@> to_bm25query(:q, 'catalog.idx_product_bm25')";
 
     // Size chữ xếp theo thứ tự mặc thường gặp, size lạ (Freesize, 38, 40...) xếp sau theo A-Z.
     private static final String SIZE_ORDER =
         "array_position(ARRAY['XS','S','M','L','XL','XXL','XXXL']::text[], v.size)";
 
     private static final String BASE_FROM = """
-        FROM public.product p
-        JOIN public.shop s ON s.id = p.shop_id
+        FROM catalog.product p
+        JOIN shop.shop s ON s.id = p.shop_id
             AND s.status = 'APPROVED'
-        LEFT JOIN public.category c ON c.id = p.category_id
+        LEFT JOIN catalog.category c ON c.id = p.category_id
         """;
 
     public record Hit(
@@ -89,15 +89,15 @@ public class ProductSearchRepository {
                         WHERE compare_at_price IS NOT NULL AND compare_at_price > price
                     ) AS compare_at_price,
                     coalesce(sum(stock_quantity), 0) AS total_stock
-                FROM public.product_variant
+                FROM catalog.product_variant
                 GROUP BY product_id
             ),
             covers AS (
                 SELECT DISTINCT ON (pi.product_id)
                     pi.product_id,
                     u.s3_key
-                FROM public.product_image pi
-                JOIN public.upload u ON u.id = pi.upload_id
+                FROM catalog.product_image pi
+                JOIN upload.upload u ON u.id = pi.upload_id
                 ORDER BY pi.product_id, pi.sort_order
             ),
             review_stats AS (
@@ -105,15 +105,15 @@ public class ProductSearchRepository {
                     r.product_id,
                     avg(r.stars)::double precision AS average_rating,
                     count(*) AS review_count
-                FROM public.review r
+                FROM review.review r
                 GROUP BY r.product_id
             ),
             sold_stats AS (
                 SELECT
                     oi.product_id,
                     coalesce(sum(oi.quantity), 0) AS sold_count
-                FROM public.order_item oi
-                JOIN public.orders o ON o.id = oi.order_id
+                FROM orders.order_item oi
+                JOIN orders.orders o ON o.id = oi.order_id
                 WHERE o.status != 'CANCELLED'
                 GROUP BY oi.product_id
             )
@@ -194,7 +194,7 @@ public class ProductSearchRepository {
         var sql = """
             SELECT v.size
             %s
-            JOIN public.product_variant v ON v.product_id = p.id
+            JOIN catalog.product_variant v ON v.product_id = p.id
             WHERE %s
             GROUP BY v.size
             ORDER BY %s NULLS LAST, v.size
@@ -212,7 +212,7 @@ public class ProductSearchRepository {
         var sql = """
             SELECT DISTINCT v.color
             %s
-            JOIN public.product_variant v ON v.product_id = p.id
+            JOIN catalog.product_variant v ON v.product_id = p.id
             WHERE %s
             ORDER BY v.color
             """.formatted(BASE_FROM, filter.where());
@@ -231,7 +231,7 @@ public class ProductSearchRepository {
                 min(v.price) AS min_price,
                 max(v.price) AS max_price
             %s
-            JOIN public.product_variant v ON v.product_id = p.id
+            JOIN catalog.product_variant v ON v.product_id = p.id
             WHERE %s
             """.formatted(BASE_FROM, filter.where());
 
@@ -299,7 +299,7 @@ public class ProductSearchRepository {
             return null;
         }
 
-        return "EXISTS (SELECT 1 FROM public.product_variant v WHERE v.product_id = p.id AND "
+        return "EXISTS (SELECT 1 FROM catalog.product_variant v WHERE v.product_id = p.id AND "
             + String.join(" AND ", conditions)
             + ")";
     }

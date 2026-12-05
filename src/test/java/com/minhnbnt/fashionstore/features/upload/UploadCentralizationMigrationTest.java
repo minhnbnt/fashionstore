@@ -175,10 +175,10 @@ class UploadCentralizationMigrationTest {
     void backfillCreatesOneRowPerDistinctKey() throws SQLException {
 
         // 20 key distinct: avatar trùng product_image vẫn chỉ 1 row.
-        assertThat(scalar("SELECT count(*) FROM public.upload")).isEqualTo(20L);
+        assertThat(scalar("SELECT count(*) FROM upload.upload")).isEqualTo(20L);
 
         var missing = scalar("""
-            SELECT count(*) FROM public.upload u
+            SELECT count(*) FROM upload.upload u
             WHERE NOT EXISTS (
                 SELECT 1 FROM pgmq.q_upload_gc q WHERE q.message ->> 's3_key' = u.s3_key)
             """);
@@ -190,7 +190,7 @@ class UploadCentralizationMigrationTest {
     void contentTypeIsInferredFromKeyExtension() throws SQLException {
 
         try (var connection = connection();
-            var statement = connection.prepareStatement("SELECT content_type FROM public.upload WHERE s3_key = ?")) {
+            var statement = connection.prepareStatement("SELECT content_type FROM upload.upload WHERE s3_key = ?")) {
 
             assertThat(contentType(statement, SHARED_KEY)).isEqualTo("image/png");
             assertThat(contentType(statement, "44444444-4444-4444-4444-444444444444.jpeg")).isEqualTo("image/jpeg");
@@ -234,7 +234,7 @@ class UploadCentralizationMigrationTest {
 
         try (var connection = connection();
             var statement = connection.prepareStatement(
-                "INSERT INTO public.upload (id, s3_key, content_type) VALUES (?, ?, 'image/jpeg')")) {
+                "INSERT INTO upload.upload (id, s3_key, content_type) VALUES (?, ?, 'image/jpeg')")) {
 
             statement.setObject(1, id);
             statement.setString(2, "newly-inserted.jpeg");
@@ -258,7 +258,7 @@ class UploadCentralizationMigrationTest {
 
             statement.execute(
                 "DELETE FROM pgmq.q_upload_gc WHERE message ->> 's3_key' = 'newly-inserted.jpeg'");
-            statement.execute("DELETE FROM public.upload WHERE s3_key = 'newly-inserted.jpeg'");
+            statement.execute("DELETE FROM upload.upload WHERE s3_key = 'newly-inserted.jpeg'");
         }
     }
 

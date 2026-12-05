@@ -18,7 +18,7 @@ import java.util.UUID;
  * Popup khuyến mãi trang chủ. Backend chỉ lọc lịch chạy; đối tượng + tần suất do trình duyệt áp,
  * popup ưu tiên cao nhất còn hợp lệ thắng, mỗi lượt xem tối đa 1 popup.
  */
-@Table("site_popup")
+@Table(schema = "content", name = "site_popup")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class SitePopup implements Persistable<UUID> {

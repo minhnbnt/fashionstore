@@ -15,6 +15,6 @@ public interface SellerWithdrawalRepository extends CrudRepository<SellerWithdra
      * Tổng tiền đã cam kết rút (mọi withdrawal chưa bị REJECTED) — trừ vào số dư RELEASED
      * để tính số dư khả dụng; REJECTED hoàn tiền về ví (audit 2026-12-05 mục 7).
      */
-    @Query("SELECT COALESCE(SUM(amount), 0) FROM public.seller_withdrawal WHERE shop_id = :shopId AND status <> 'REJECTED'")
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM shop.seller_withdrawal WHERE shop_id = :shopId AND status <> 'REJECTED'")
     long sumActiveAmount(UUID shopId);
 }

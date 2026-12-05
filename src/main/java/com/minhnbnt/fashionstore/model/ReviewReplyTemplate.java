@@ -13,7 +13,7 @@ import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("review_reply_template")
+@Table(schema = "review", name = "review_reply_template")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class ReviewReplyTemplate implements Persistable<UUID> {

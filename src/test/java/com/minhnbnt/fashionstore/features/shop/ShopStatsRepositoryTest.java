@@ -41,13 +41,13 @@ class ShopStatsRepositoryTest {
         categoryId = UUID.randomUUID();
 
         // 1. Users
-        jdbc.sql("INSERT INTO public.user_profile (id, email, display_name) VALUES (:id, :email, :name)")
+        jdbc.sql("INSERT INTO identity.user_profile (id, email, display_name) VALUES (:id, :email, :name)")
             .param("id", buyer1Id)
             .param("email", "b1-" + buyer1Id + "@test.local")
             .param("name", "Buyer One")
             .update();
 
-        jdbc.sql("INSERT INTO public.user_profile (id, email, display_name) VALUES (:id, :email, :name)")
+        jdbc.sql("INSERT INTO identity.user_profile (id, email, display_name) VALUES (:id, :email, :name)")
             .param("id", buyer2Id)
             .param("email", "b2-" + buyer2Id + "@test.local")
             .param("name", "Buyer Two")
@@ -55,7 +55,7 @@ class ShopStatsRepositoryTest {
 
         // 2. Shop
         jdbc.sql("""
-            INSERT INTO public.shop (id, name, slug, status)
+            INSERT INTO shop.shop (id, name, slug, status)
             VALUES (:id, :name, :slug, 'APPROVED')
             """)
             .param("id", shopId)
@@ -64,7 +64,7 @@ class ShopStatsRepositoryTest {
             .update();
 
         jdbc.sql("""
-            INSERT INTO public.shop_member (shop_id, user_id, role)
+            INSERT INTO shop.shop_member (shop_id, user_id, role)
             VALUES (:shopId, :userId, 'OWNER')
             """)
             .param("shopId", shopId)
@@ -72,7 +72,7 @@ class ShopStatsRepositoryTest {
             .update();
 
         // 3. Category
-        jdbc.sql("INSERT INTO public.category (id, name, slug) VALUES (:id, :name, :slug)")
+        jdbc.sql("INSERT INTO catalog.category (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", categoryId)
             .param("name", "Ao Nam")
             .param("slug", "ao-nam-" + categoryId)
@@ -80,7 +80,7 @@ class ShopStatsRepositoryTest {
 
         // 4. Products
         jdbc.sql("""
-            INSERT INTO public.product (id, shop_id, category_id, name, slug, status, view_count)
+            INSERT INTO catalog.product (id, shop_id, category_id, name, slug, status, view_count)
             VALUES (:id, :shopId, :catId, :name, :slug, 'ACTIVE', 100)
             """)
             .param("id", prod1Id)
@@ -91,7 +91,7 @@ class ShopStatsRepositoryTest {
             .update();
 
         jdbc.sql("""
-            INSERT INTO public.product (id, shop_id, category_id, name, slug, status, view_count)
+            INSERT INTO catalog.product (id, shop_id, category_id, name, slug, status, view_count)
             VALUES (:id, :shopId, :catId, :name, :slug, 'ACTIVE', 50)
             """)
             .param("id", prod2Id)
@@ -104,7 +104,7 @@ class ShopStatsRepositoryTest {
         // 5. Variants
         var var1Id = UUID.randomUUID();
         jdbc.sql("""
-            INSERT INTO public.product_variant (id, shop_id, product_id, sku, size, color, price, stock_quantity, is_default)
+            INSERT INTO catalog.product_variant (id, shop_id, product_id, sku, size, color, price, stock_quantity, is_default)
             VALUES (:id, :shopId, :prodId, :sku, 'M', 'Black', 200000, 10, true)
             """)
             .param("id", var1Id)
@@ -115,7 +115,7 @@ class ShopStatsRepositoryTest {
 
         var var2Id = UUID.randomUUID();
         jdbc.sql("""
-            INSERT INTO public.product_variant (id, shop_id, product_id, sku, size, color, price, stock_quantity, is_default)
+            INSERT INTO catalog.product_variant (id, shop_id, product_id, sku, size, color, price, stock_quantity, is_default)
             VALUES (:id, :shopId, :prodId, :sku, 'L', 'Blue', 500000, 0, true)
             """)
             .param("id", var2Id)
@@ -138,7 +138,7 @@ class ShopStatsRepositoryTest {
     private void createOrder(UUID orderId, UUID buyerId, String status, long total, Instant createdAt,
                             UUID prodId, UUID varId, int qty, long lineTotal) {
         jdbc.sql("""
-            INSERT INTO public.orders (id, code, shop_id, buyer_id, status, subtotal, shipping_fee, total,
+            INSERT INTO orders.orders (id, code, shop_id, buyer_id, status, subtotal, shipping_fee, total,
                                 shipping_name, shipping_phone, shipping_address, created_at)
             VALUES (:id, :code, :shopId, :buyerId, :status, :total, 0, :total,
                     'Test Buyer', '0901234567', '123 Test St', :createdAt)
@@ -153,7 +153,7 @@ class ShopStatsRepositoryTest {
             .update();
 
         jdbc.sql("""
-            INSERT INTO public.order_item (id, order_id, product_id, variant_id, product_name, variant_label,
+            INSERT INTO orders.order_item (id, order_id, product_id, variant_id, product_name, variant_label,
                                     sku, unit_price, quantity, line_total)
             VALUES (:id, :orderId, :prodId, :varId, 'Test Product', 'Default',
                     'SKU-TEST', :unitPrice, :qty, :lineTotal)
@@ -251,7 +251,7 @@ class ShopStatsRepositoryTest {
     void emptyShopAggregatesReturnZeroes() {
         var emptyShopId = UUID.randomUUID();
         jdbc.sql("""
-            INSERT INTO public.shop (id, name, slug, status)
+            INSERT INTO shop.shop (id, name, slug, status)
             VALUES (:id, :name, :slug, 'APPROVED')
             """)
             .param("id", emptyShopId)
@@ -383,7 +383,7 @@ class ShopStatsRepositoryTest {
     }
 
     private UUID variantIdOf(UUID productId) {
-        return jdbc.sql("SELECT id FROM public.product_variant WHERE product_id = :product LIMIT 1")
+        return jdbc.sql("SELECT id FROM catalog.product_variant WHERE product_id = :product LIMIT 1")
             .param("product", productId)
             .query(UUID.class)
             .single();
@@ -391,7 +391,7 @@ class ShopStatsRepositoryTest {
 
     private void createReturnRequest(UUID orderId, String status, long refundAmount) {
         jdbc.sql("""
-            INSERT INTO public.return_request (id, order_id, shop_id, buyer_id, reason, status, refund_amount)
+            INSERT INTO orders.return_request (id, order_id, shop_id, buyer_id, reason, status, refund_amount)
             VALUES (:id, :orderId, :shopId, :buyerId, 'Damaged item', :status, :refund)
             """)
             .param("id", UUID.randomUUID())

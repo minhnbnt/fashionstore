@@ -9,7 +9,7 @@ import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("shop_member")
+@Table(schema = "shop", name = "shop_member")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class ShopMember {

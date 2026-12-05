@@ -329,7 +329,7 @@ class OrderServiceTest {
             new CheckoutRequest(shopId, List.of(new CheckoutItemRequest(variantId, 1)), "An", "0901", "Ha Noi")
         );
 
-        jdbc.sql("UPDATE public.orders SET created_at = NOW() - INTERVAL '25 hours' WHERE id = ?")
+        jdbc.sql("UPDATE orders.orders SET created_at = NOW() - INTERVAL '25 hours' WHERE id = ?")
             .param(created.id())
             .update();
 

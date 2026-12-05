@@ -78,7 +78,7 @@ class RevenueServiceIntegrationTest {
 
     private void setCreatedAt(UUID orderId, String isoInstant) {
         var at = OffsetDateTime.ofInstant(Instant.parse(isoInstant), ZoneOffset.UTC);
-        jdbc.sql("UPDATE public.orders SET created_at = :at, updated_at = :at WHERE id = :id")
+        jdbc.sql("UPDATE orders.orders SET created_at = :at, updated_at = :at WHERE id = :id")
             .param("at", at)
             .param("id", orderId)
             .update();

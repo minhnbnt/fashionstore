@@ -19,7 +19,7 @@ public class LocationRepository {
     private final JdbcClient jdbc;
 
     public List<ProvinceResponse> findProvinces() {
-        return jdbc.sql("SELECT code, name, region FROM public.province ORDER BY name")
+        return jdbc.sql("SELECT code, name, region FROM location.province ORDER BY name")
             .query((rs, rowNum) -> new ProvinceResponse(
                 rs.getString("code"),
                 rs.getString("name"),
@@ -29,7 +29,7 @@ public class LocationRepository {
     }
 
     public Optional<ProvinceResponse> findProvince(String provinceCode) {
-        return jdbc.sql("SELECT code, name, region FROM public.province WHERE code = :code")
+        return jdbc.sql("SELECT code, name, region FROM location.province WHERE code = :code")
             .param("code", provinceCode)
             .query((rs, rowNum) -> new ProvinceResponse(
                 rs.getString("code"),
@@ -40,21 +40,21 @@ public class LocationRepository {
     }
 
     public boolean provinceExists(String provinceCode) {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM public.province WHERE code = :code)")
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM location.province WHERE code = :code)")
             .param("code", provinceCode)
             .query(Boolean.class)
             .single();
     }
 
     public List<WardResponse> findWards(String provinceCode) {
-        return jdbc.sql("SELECT code, name FROM public.ward WHERE province_code = :province ORDER BY name")
+        return jdbc.sql("SELECT code, name FROM location.ward WHERE province_code = :province ORDER BY name")
             .param("province", provinceCode)
             .query((rs, rowNum) -> new WardResponse(rs.getString("code"), rs.getString("name")))
             .list();
     }
 
     public Optional<WardResponse> findWardInProvince(String provinceCode, String wardCode) {
-        return jdbc.sql("SELECT code, name FROM public.ward WHERE code = :ward AND province_code = :province")
+        return jdbc.sql("SELECT code, name FROM location.ward WHERE code = :ward AND province_code = :province")
             .param("ward", wardCode)
             .param("province", provinceCode)
             .query((rs, rowNum) -> new WardResponse(rs.getString("code"), rs.getString("name")))

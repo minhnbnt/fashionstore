@@ -14,7 +14,7 @@ public interface AiMessageRepository extends CrudRepository<AiMessage, UUID> {
 
     @Modifying
     @Query("""
-        INSERT INTO public.ai_message (id, conversation_id, role, content, metadata, sent_at)
+        INSERT INTO ai.ai_message (id, conversation_id, role, content, metadata, sent_at)
         VALUES (:id, :conversationId, :role, :content, CAST(:metadata AS jsonb), :sentAt)
         """)
     void insertMessage(
@@ -28,7 +28,7 @@ public interface AiMessageRepository extends CrudRepository<AiMessage, UUID> {
 
     @Query("""
         SELECT id, conversation_id, role, content, metadata::text AS metadata, sent_at
-        FROM public.ai_message
+        FROM ai.ai_message
         WHERE conversation_id = :conversationId
         ORDER BY sent_at ASC
         """)

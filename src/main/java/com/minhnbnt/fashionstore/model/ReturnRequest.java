@@ -14,7 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("return_request")
+@Table(schema = "orders", name = "return_request")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class ReturnRequest implements Persistable<UUID> {

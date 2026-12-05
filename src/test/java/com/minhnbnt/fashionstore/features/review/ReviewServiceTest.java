@@ -628,11 +628,11 @@ class ReviewServiceTest {
         var zone = ZoneId.of("Asia/Ho_Chi_Minh");
         var oct10 = LocalDate.of(2026, 10, 10).atTime(10, 0).atZone(zone).toInstant();
         var oct11 = LocalDate.of(2026, 10, 11).atTime(14, 0).atZone(zone).toInstant();
-        jdbc.sql("UPDATE public.review SET created_at = :ts WHERE id = :id")
+        jdbc.sql("UPDATE review.review SET created_at = :ts WHERE id = :id")
             .param("ts", java.sql.Timestamp.from(oct10))
             .param("id", r1.id())
             .update();
-        jdbc.sql("UPDATE public.review SET created_at = :ts WHERE id = :id")
+        jdbc.sql("UPDATE review.review SET created_at = :ts WHERE id = :id")
             .param("ts", java.sql.Timestamp.from(oct11))
             .param("id", r2.id())
             .update();

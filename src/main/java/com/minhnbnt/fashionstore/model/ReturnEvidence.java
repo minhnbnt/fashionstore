@@ -15,7 +15,7 @@ import java.util.UUID;
  * design D4): mỗi ảnh/video là 1 row tham chiếu {@code upload} qua FK,
  * {@code sort_order} giữ thứ tự hiển thị theo vị trí trong danh sách gốc.
  */
-@Table("return_evidence")
+@Table(schema = "orders", name = "return_evidence")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class ReturnEvidence implements Persistable<UUID> {

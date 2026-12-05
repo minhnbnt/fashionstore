@@ -44,7 +44,7 @@ public class ShopOverviewQueryRepository {
             counts.put(status, 0L);
         }
 
-        var rows = jdbc.sql("SELECT status, count(*) AS total FROM public.orders WHERE shop_id = :shopId GROUP BY status")
+        var rows = jdbc.sql("SELECT status, count(*) AS total FROM orders.orders WHERE shop_id = :shopId GROUP BY status")
             .param("shopId", shopId)
             .query((rs, rowNum) -> Map.entry(OrderStatus.valueOf(rs.getString("status")), rs.getLong("total")))
             .list();
@@ -56,7 +56,7 @@ public class ShopOverviewQueryRepository {
     }
 
     public long grossMerchandiseValue(UUID shopId) {
-        var sql = "SELECT coalesce(sum(total), 0) FROM public.orders WHERE shop_id = :shopId AND status <> 'CANCELLED'";
+        var sql = "SELECT coalesce(sum(total), 0) FROM orders.orders WHERE shop_id = :shopId AND status <> 'CANCELLED'";
 
         return jdbc.sql(sql)
             .param("shopId", shopId)
@@ -73,7 +73,7 @@ public class ShopOverviewQueryRepository {
             SELECT (created_at AT TIME ZONE :zone)::date AS day,
                    count(*) AS orders,
                    coalesce(sum(total) FILTER (WHERE status <> 'CANCELLED'), 0) AS value
-            FROM public.orders
+            FROM orders.orders
             WHERE shop_id = :shopId AND created_at >= :from
             GROUP BY day
             """;
@@ -99,7 +99,7 @@ public class ShopOverviewQueryRepository {
     public Map<LocalDate, Long> visitsPerDay(UUID shopId, Instant from, ZoneId zone) {
         var sql = """
             SELECT (visited_at AT TIME ZONE :zone)::date AS day, count(*) AS total
-            FROM public.shop_visit_log
+            FROM shop.shop_visit_log
             WHERE shop_id = :shopId AND visited_at >= :from
             GROUP BY day
             """;
@@ -110,7 +110,7 @@ public class ShopOverviewQueryRepository {
     public Map<LocalDate, Long> newFollowersPerDay(UUID shopId, Instant from, ZoneId zone) {
         var sql = """
             SELECT (created_at AT TIME ZONE :zone)::date AS day, count(*) AS total
-            FROM public.shop_follower
+            FROM shop.shop_follower
             WHERE shop_id = :shopId AND created_at >= :from
             GROUP BY day
             """;
@@ -141,7 +141,7 @@ public class ShopOverviewQueryRepository {
     public FulfillmentTotals fulfillment(UUID shopId, Instant from) {
         var sql = """
             WITH recent AS (
-                SELECT * FROM public.orders WHERE shop_id = :shopId AND created_at >= :from
+                SELECT * FROM orders.orders WHERE shop_id = :shopId AND created_at >= :from
             ),
             buyers AS (
                 SELECT buyer_id, count(*) AS placed
@@ -181,8 +181,8 @@ public class ShopOverviewQueryRepository {
             SELECT count(*) AS total,
                    coalesce(avg(r.stars), 0) AS average,
                    count(*) FILTER (WHERE r.seller_reply IS NULL) AS unreplied
-            FROM public.review r
-            JOIN public.product p ON p.id = r.product_id
+            FROM review.review r
+            JOIN catalog.product p ON p.id = r.product_id
             WHERE p.shop_id = :shopId
             """;
 
@@ -202,7 +202,7 @@ public class ShopOverviewQueryRepository {
     public Map<ProductStatus, Long> productCountsByStatus(UUID shopId) {
         var sql = """
             SELECT status, count(*) AS total
-            FROM public.product
+            FROM catalog.product
             WHERE shop_id = :shopId AND status <> 'DELETED'
             GROUP BY status
             """;
@@ -232,8 +232,8 @@ public class ShopOverviewQueryRepository {
                        count(pv.id) FILTER (
                            WHERE pv.stock_quantity <= coalesce(pv.low_stock_threshold, 5)
                        ) AS low_variants
-                FROM public.product p
-                LEFT JOIN public.product_variant pv ON pv.product_id = p.id
+                FROM catalog.product p
+                LEFT JOIN catalog.product_variant pv ON pv.product_id = p.id
                 WHERE p.shop_id = :shopId AND p.status = 'ACTIVE'
                 GROUP BY p.id
             )
@@ -255,7 +255,7 @@ public class ShopOverviewQueryRepository {
     }
 
     public long countFollowers(UUID shopId) {
-        return jdbc.sql("SELECT count(*) FROM public.shop_follower WHERE shop_id = :shopId")
+        return jdbc.sql("SELECT count(*) FROM shop.shop_follower WHERE shop_id = :shopId")
             .param("shopId", shopId)
             .query(Long.class)
             .single();
@@ -268,9 +268,9 @@ public class ShopOverviewQueryRepository {
     public List<ShopTopProductResponse> topProducts(UUID shopId, Instant from, int limit) {
         var sql = """
             SELECT p.id, p.name, sum(oi.quantity) AS quantity, sum(oi.line_total) AS revenue
-            FROM public.order_item oi
-            JOIN public.orders o ON o.id = oi.order_id
-            JOIN public.product p ON p.id = oi.product_id
+            FROM orders.order_item oi
+            JOIN orders.orders o ON o.id = oi.order_id
+            JOIN catalog.product p ON p.id = oi.product_id
             WHERE o.shop_id = :shopId AND o.status <> 'CANCELLED' AND o.created_at >= :from
             GROUP BY p.id, p.name
             ORDER BY quantity DESC, revenue DESC, p.name
@@ -297,10 +297,10 @@ public class ShopOverviewQueryRepository {
         var sql = """
             SELECT coalesce(c.name, :uncategorized) AS name,
                    sum(oi.quantity) AS quantity, sum(oi.line_total) AS revenue
-            FROM public.order_item oi
-            JOIN public.orders o ON o.id = oi.order_id
-            LEFT JOIN public.product p ON p.id = oi.product_id
-            LEFT JOIN public.category c ON c.id = p.category_id
+            FROM orders.order_item oi
+            JOIN orders.orders o ON o.id = oi.order_id
+            LEFT JOIN catalog.product p ON p.id = oi.product_id
+            LEFT JOIN catalog.category c ON c.id = p.category_id
             WHERE o.shop_id = :shopId AND o.status <> 'CANCELLED' AND o.created_at >= :from
             GROUP BY c.id, c.name
             ORDER BY revenue DESC, quantity DESC, name
@@ -326,8 +326,8 @@ public class ShopOverviewQueryRepository {
     public List<ShopTopBuyerResponse> topBuyers(UUID shopId, Instant from, int limit) {
         var sql = """
             SELECT u.id, u.display_name, count(*) AS orders, sum(o.total) AS spent
-            FROM public.orders o
-            JOIN public.user_profile u ON u.id = o.buyer_id
+            FROM orders.orders o
+            JOIN identity.user_profile u ON u.id = o.buyer_id
             WHERE o.shop_id = :shopId AND o.status <> 'CANCELLED' AND o.created_at >= :from
             GROUP BY u.id, u.display_name
             ORDER BY spent DESC, orders DESC, u.display_name

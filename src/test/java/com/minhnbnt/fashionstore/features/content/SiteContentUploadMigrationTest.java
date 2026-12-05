@@ -135,7 +135,7 @@ class SiteContentUploadMigrationTest {
         try (var connection = connection()) {
 
             var expectedKeys = List.of(IMAGE_KEY, MOBILE_IMAGE_KEY, POPUP_IMAGE_KEY);
-            var tables = List.of("site_banner", "site_banner", "site_popup");
+            var tables = List.of("content.site_banner", "content.site_banner", "content.site_popup");
             var columns = List.of("image_upload_id", "mobile_image_upload_id", "image_upload_id");
 
             for (int i = 0; i < expectedKeys.size(); i++) {
@@ -143,7 +143,7 @@ class SiteContentUploadMigrationTest {
 
                 try (var statement = connection.prepareStatement(
                     "SELECT u.s3_key FROM " + tables.get(i)
-                        + " t JOIN public.upload u ON u.id = t." + columns.get(i)
+                        + " t JOIN upload.upload u ON u.id = t." + columns.get(i)
                         + " WHERE u.s3_key = ?")) {
 
                     statement.setString(1, expectedKey);
@@ -163,7 +163,7 @@ class SiteContentUploadMigrationTest {
 
         try (var connection = connection(); var statement = connection.createStatement();
             var rs = statement.executeQuery("""
-                SELECT t.mobile_image_upload_id, t.image_upload_id FROM public.site_banner t
+                SELECT t.mobile_image_upload_id, t.image_upload_id FROM content.site_banner t
                 WHERE t.title = 'Banner mobile trống'
                 """)) {
 
@@ -174,7 +174,7 @@ class SiteContentUploadMigrationTest {
 
         try (var connection = connection(); var statement = connection.createStatement();
             var rs = statement.executeQuery("""
-                SELECT image_upload_id FROM public.site_popup WHERE name = 'Popup chỉ title'
+                SELECT image_upload_id FROM content.site_popup WHERE name = 'Popup chỉ title'
                 """)) {
 
             assertThat(rs.next()).isTrue();
@@ -192,7 +192,7 @@ class SiteContentUploadMigrationTest {
             var finalKey = key;
             assertThatThrownBy(() -> {
                 try (var connection = connection(); var statement = connection.createStatement()) {
-                    statement.execute("DELETE FROM public.upload WHERE s3_key = '" + finalKey + "'");
+                    statement.execute("DELETE FROM upload.upload WHERE s3_key = '" + finalKey + "'");
                 }
             }).isInstanceOf(SQLException.class);
         }
@@ -204,7 +204,7 @@ class SiteContentUploadMigrationTest {
         // site_banner.image_key cũ NOT NULL nên mọi banner đều backfill được image_upload_id.
         try (var connection = connection(); var statement = connection.createStatement();
             var rs = statement.executeQuery("""
-                SELECT count(*) FROM public.site_banner WHERE image_upload_id IS NULL
+                SELECT count(*) FROM content.site_banner WHERE image_upload_id IS NULL
                 """)) {
 
             assertThat(rs.next()).isTrue();

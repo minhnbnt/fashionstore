@@ -40,7 +40,7 @@ class DbAuditRedMigrationTest {
         var count = jdbc.sql("""
             SELECT count(*)
             FROM pg_constraint
-            WHERE conrelid = 'public.seller_settlement'::regclass
+            WHERE conrelid = 'shop.seller_settlement'::regclass
               AND conname = 'uq_seller_settlement_order'
               AND contype = 'u'
             """)

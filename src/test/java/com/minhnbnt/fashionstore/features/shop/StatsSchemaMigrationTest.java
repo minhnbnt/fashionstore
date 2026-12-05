@@ -21,7 +21,7 @@ class StatsSchemaMigrationTest {
         var count = jdbc.sql("""
             SELECT count(*)
             FROM information_schema.tables
-            WHERE table_schema = 'public' AND table_name = 'shop_visit_log'
+            WHERE table_schema = 'shop' AND table_name = 'shop_visit_log'
             """)
             .query(Long.class)
             .single();

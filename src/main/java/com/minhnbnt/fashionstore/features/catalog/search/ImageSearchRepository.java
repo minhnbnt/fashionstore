@@ -29,12 +29,12 @@ public class ImageSearchRepository {
 
     private static final String SQL = """
         WITH prices AS (
-            SELECT product_id, min(price) AS min_price FROM public.product_variant GROUP BY product_id
+            SELECT product_id, min(price) AS min_price FROM catalog.product_variant GROUP BY product_id
         ),
         covers AS (
             SELECT DISTINCT ON (pi.product_id) pi.product_id, u.s3_key
-            FROM public.product_image pi
-            JOIN public.upload u ON u.id = pi.upload_id
+            FROM catalog.product_image pi
+            JOIN upload.upload u ON u.id = pi.upload_id
             ORDER BY pi.product_id, pi.sort_order
         )
         SELECT
@@ -45,9 +45,9 @@ public class ImageSearchRepository {
             prices.min_price AS min_price,
             covers.s3_key AS default_image,
             pe.embedding <=> cast(:vec as vector) AS distance
-        FROM public.product_embedding pe
-        JOIN public.product p ON p.id = pe.product_id AND p.status = 'ACTIVE'
-        JOIN public.shop s ON s.id = p.shop_id AND s.status = 'APPROVED'
+        FROM catalog.product_embedding pe
+        JOIN catalog.product p ON p.id = pe.product_id AND p.status = 'ACTIVE'
+        JOIN shop.shop s ON s.id = p.shop_id AND s.status = 'APPROVED'
         LEFT JOIN prices ON prices.product_id = p.id
         LEFT JOIN covers ON covers.product_id = p.id
         WHERE pe.embedding IS NOT NULL

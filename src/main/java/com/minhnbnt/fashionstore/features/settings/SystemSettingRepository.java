@@ -18,18 +18,18 @@ public class SystemSettingRepository {
     private final JdbcClient jdbc;
 
     public Map<String, String> findAll() {
-        return load("SELECT key, value FROM public.system_setting");
+        return load("SELECT key, value FROM settings.system_setting");
     }
 
     /**
      * Khóa toàn bộ dòng cấu hình để các lần cập nhật đồng thời được xử lý tuần tự.
      */
     public Map<String, String> findAllForUpdate() {
-        return load("SELECT key, value FROM public.system_setting FOR UPDATE");
+        return load("SELECT key, value FROM settings.system_setting FOR UPDATE");
     }
 
     public void update(String key, String value, UUID updatedBy) {
-        jdbc.sql("UPDATE public.system_setting SET value = :value, updated_at = now(), updated_by = :by WHERE key = :key")
+        jdbc.sql("UPDATE settings.system_setting SET value = :value, updated_at = now(), updated_by = :by WHERE key = :key")
             .param("value", value)
             .param("by", updatedBy)
             .param("key", key)

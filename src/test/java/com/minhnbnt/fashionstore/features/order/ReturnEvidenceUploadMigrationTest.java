@@ -128,8 +128,8 @@ class ReturnEvidenceUploadMigrationTest {
     void evidenceKeysBackfillInArrayOrder() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement("""
-            SELECT u.s3_key, re.sort_order FROM public.return_evidence re
-            JOIN public.upload u ON u.id = re.upload_id
+            SELECT u.s3_key, re.sort_order FROM orders.return_evidence re
+            JOIN upload.upload u ON u.id = re.upload_id
             WHERE re.return_request_id = ?
             ORDER BY re.sort_order
             """)) {
@@ -155,7 +155,7 @@ class ReturnEvidenceUploadMigrationTest {
     void returnWithoutEvidenceHasNoRows() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement(
-            "SELECT COUNT(*) FROM public.return_evidence WHERE return_request_id = ?")) {
+            "SELECT COUNT(*) FROM orders.return_evidence WHERE return_request_id = ?")) {
 
             statement.setObject(1, RETURN_NO_EVIDENCE_ID);
 
@@ -173,7 +173,7 @@ class ReturnEvidenceUploadMigrationTest {
         // "Vệ sĩ" (design D5): consumer GC xoá upload đang bị tham chiếu phải nổ constraint.
         assertThatThrownBy(() -> {
             try (var connection = connection(); var statement = connection.createStatement()) {
-                statement.execute("DELETE FROM public.upload WHERE s3_key = '" + EVIDENCE_KEY_1 + "'");
+                statement.execute("DELETE FROM upload.upload WHERE s3_key = '" + EVIDENCE_KEY_1 + "'");
             }
         }).isInstanceOf(SQLException.class);
     }

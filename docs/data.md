@@ -25,9 +25,40 @@
 - `V51__rbac_permissions_enforce.sql`: thêm permission `SHOP_WRITE`, cấp cho role hệ thống "Quản lý (Manager)" — sửa chi tiết shop (tên/mô tả/logo/banner) chuyển từ check coarse OWNER/STAFF sang `requireShopPermission` (xem Authz).
 - `V52__db_audit_cleanup.sql`: backstop trigger `set_updated_at` cho mọi bảng có cột `updated_at` (trước đây chỉ 4 bảng V1; `review.helpful_count` cập nhật raw SQL đã bị lệch); `shop.id_issued_date` `TEXT` → `DATE` (format API giữ dd/MM/yyyy, parse/format ở biên).
 - `V53__db_audit_on_delete_policy.sql`: 6 FK từ bảng tiền/chứng cứ (`seller_settlement`, `seller_withdrawal`, `return_request`) đổi `CASCADE` → `RESTRICT` — xoá shop/order không mất sổ rút tiền và chứng cứ đổi trả. Luật đầy đủ xem bullet ON DELETE ở section aggregate.
+- `V54__domain_schemas.sql`: 55 bảng app rời `public` vào 16 schema theo domain (xem section Domain schemas); tạo lại `enqueue_embed_job` với body qualified.
 - `V37__upload_centralization.sql` + `V38`–`V44`: tập trung file vào bảng `upload` — backfill dedupe key từ 16 cột/mảng của 12 bảng, thay cột key bằng `*_upload_id` FK (avatar, KYC, product media/video/garment, banner/popup, chat, review, return evidence); queue pgmq `upload_gc` + trigger producer (chi tiết mục S3 / file).
 - `V48__shipping_fee_settings.sql`: thêm key `shipping.base_fee` (30000) + `shipping.extra_item_fee` (0) vào `system_setting`. Từ đây `orders.shipping_fee` do server tính (`ShippingFeeService`, công thức ở `docs/cart.md` #85a), client không gửi phí ship nữa.
 - Repository Spring Data JDBC: derived query sắp nhiều cột (`OrderByAAscBAsc`) làm AOT repository sinh code không compile được → viết `@Query` SQL tay.
+
+## Domain schemas (V54)
+
+55 bảng app nằm trong 16 schema theo domain, khớp 1:1 với packages `features/*` và `dto/*`. Bản đồ pin một nguồn ở `DomainSchemas` (test), guard bởi 2 test:
+
+| Schema | Bảng |
+|---|---|
+| identity | address, user_profile, user_status_history |
+| shop | shop, shop_decoration, shop_follower, shop_invitation, shop_member, shop_member_audit, shop_role, shop_status_history, shop_visit_log, seller_settlement, seller_withdrawal |
+| catalog | category, product, product_audit_log, product_embedding, product_image, product_moderation_history, product_variant, stock_movement |
+| orders | orders, order_item, order_status_history, order_tracking_event, return_request, return_evidence |
+| review | review, review_helpful, review_media, review_reply_template |
+| qna | product_question, product_answer, product_report |
+| cart | cart, cart_item |
+| wishlist | wishlist_item |
+| chat | chat_conversation, chat_message |
+| ai | ai_conversation, ai_message, banned_keyword |
+| notification | user_notification |
+| upload | upload |
+| location | province, ward |
+| holiday | public_holiday, holiday_sync |
+| content | site_banner, site_page, site_popup, faq_item |
+| settings | system_setting, admin_config_audit |
+
+Luật qualification (từ V54):
+
+- Mọi SQL tham chiếu bảng app phải schema-qualified — runtime query lẫn DDL. V55+ tạo bảng viết `CREATE TABLE <domain>.<t> ...`. Không dùng `search_path` — SQL tự đọc tự hiểu, không phụ thuộc session config.
+- Ngoài 16 domain: `flyway_schema_history` (`public`), extension `vector`/`pg_textsearch` (`public`), `pgmq` + các queue (schema riêng) — extension gắn database, không theo bảng.
+- V1..V53 bất khả xâm: bảng sinh ra ở `public`, V54 dời. Body plpgsql resolve tên bảng lúc **fire** — hàm `enqueue_embed_job` (V46) đọc `upload` unqualified nên được V54 tạo lại với body qualified; `set_updated_at` (V1) chỉ đụng `NEW`, `enqueue_upload_gc` (V37) chỉ gọi `pgmq` nên giữ nguyên.
+- Guard kép: `DbSchemaQualificationTest` quét mã nguồn (cấm SQL thiếu prefix; seed của 9 migration-replay test được phép `public.` vì chúng cố ý thao tác trạng thái pre-V54) + `DbDomainSchemaTest` đối chiếu `information_schema` (đủ 55 bảng đúng schema, `public` không còn bảng app — bắt luôn pin stale kiểu `product_review` đã bị V11 drop).
 
 ## Authz seller — luật phân quyền
 

@@ -123,7 +123,7 @@ class ChatMessageUploadMigrationTest {
     void legacyKeyMapsToBackfilledUploadRow() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement("""
-            SELECT u.s3_key FROM public.chat_message t JOIN public.upload u ON u.id = t.image_upload_id
+            SELECT u.s3_key FROM chat.chat_message t JOIN upload.upload u ON u.id = t.image_upload_id
             WHERE t.id = ?
             """)) {
 
@@ -141,7 +141,7 @@ class ChatMessageUploadMigrationTest {
     void textOnlyMessageKeepsNullImage() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement(
-            "SELECT image_upload_id FROM public.chat_message WHERE id = ?")) {
+            "SELECT image_upload_id FROM chat.chat_message WHERE id = ?")) {
 
             statement.setObject(1, TEXT_ONLY_MESSAGE_ID);
 
@@ -159,7 +159,7 @@ class ChatMessageUploadMigrationTest {
         // "Vệ sĩ" (design D5): consumer GC xoá upload đang bị tham chiếu phải nổ constraint.
         assertThatThrownBy(() -> {
             try (var connection = connection(); var statement = connection.createStatement()) {
-                statement.execute("DELETE FROM public.upload WHERE s3_key = '" + IMAGE_KEY + "'");
+                statement.execute("DELETE FROM upload.upload WHERE s3_key = '" + IMAGE_KEY + "'");
             }
         }).isInstanceOf(SQLException.class);
     }

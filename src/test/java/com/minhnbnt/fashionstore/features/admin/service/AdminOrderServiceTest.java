@@ -116,7 +116,7 @@ class AdminOrderServiceTest {
     }
 
     private int stockOf(UUID variantId) {
-        return jdbc.sql("SELECT stock_quantity FROM public.product_variant WHERE id = :id")
+        return jdbc.sql("SELECT stock_quantity FROM catalog.product_variant WHERE id = :id")
             .param("id", variantId)
             .query(Integer.class)
             .single();
@@ -124,7 +124,7 @@ class AdminOrderServiceTest {
 
     /** Lùi mốc thời gian của đơn để giả lập đơn để lâu, không cần chờ thật. */
     private void ageOrder(UUID orderId, String column, String interval) {
-        jdbc.sql("UPDATE public.orders SET " + column + " = now() - CAST(:interval AS interval) WHERE id = :id")
+        jdbc.sql("UPDATE orders.orders SET " + column + " = now() - CAST(:interval AS interval) WHERE id = :id")
             .param("interval", interval)
             .param("id", orderId)
             .update();
@@ -136,7 +136,7 @@ class AdminOrderServiceTest {
      */
     private void agePast(UUID orderId, String column, Function<OrderSlaPolicy.Cutoffs, Instant> cutoff) {
         var instant = cutoff.apply(sla.cutoffsAt(Instant.now())).minus(Duration.ofMinutes(1));
-        jdbc.sql("UPDATE public.orders SET " + column + " = :at WHERE id = :id")
+        jdbc.sql("UPDATE orders.orders SET " + column + " = :at WHERE id = :id")
             .param("at", OffsetDateTime.ofInstant(instant, ZoneOffset.UTC))
             .param("id", orderId)
             .update();

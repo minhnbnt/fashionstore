@@ -26,7 +26,7 @@ public interface CartItemRepository extends CrudRepository<CartItem, UUID> {
      */
     @Modifying
     @Query("""
-        INSERT INTO public.cart_item (id, cart_id, variant_id, quantity, price_at_added, created_at)
+        INSERT INTO cart.cart_item (id, cart_id, variant_id, quantity, price_at_added, created_at)
         VALUES (:id, :cartId, :variantId, :quantity, :priceAtAdded, :createdAt)
         ON CONFLICT (cart_id, variant_id)
         DO UPDATE SET quantity = cart_item.quantity + EXCLUDED.quantity

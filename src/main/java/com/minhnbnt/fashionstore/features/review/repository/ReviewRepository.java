@@ -36,19 +36,19 @@ public interface ReviewRepository extends CrudRepository<Review, UUID> {
     List<Review> findByBuyerIdOrderByUpdatedAtDescCreatedAtDesc(UUID buyerId);
 
     @Query("""
-        SELECT r.* FROM public.review r
+        SELECT r.* FROM review.review r
         WHERE r.product_id = :productId
           AND r.stars BETWEEN :minStars AND :maxStars
-          AND (:hasMedia = FALSE OR EXISTS (SELECT 1 FROM public.review_media rm WHERE rm.review_id = r.id))
+          AND (:hasMedia = FALSE OR EXISTS (SELECT 1 FROM review.review_media rm WHERE rm.review_id = r.id))
         ORDER BY r.helpful_count DESC, r.created_at DESC
         """)
     List<Review> findFilteredOrderByHelpful(UUID productId, int minStars, int maxStars, boolean hasMedia);
 
     @Query("""
-        SELECT r.* FROM public.review r
+        SELECT r.* FROM review.review r
         WHERE r.product_id = :productId
           AND r.stars BETWEEN :minStars AND :maxStars
-          AND (:hasMedia = FALSE OR EXISTS (SELECT 1 FROM public.review_media rm WHERE rm.review_id = r.id))
+          AND (:hasMedia = FALSE OR EXISTS (SELECT 1 FROM review.review_media rm WHERE rm.review_id = r.id))
         ORDER BY r.created_at DESC
         """)
     List<Review> findFilteredOrderByNewest(UUID productId, int minStars, int maxStars, boolean hasMedia);
@@ -61,8 +61,8 @@ public interface ReviewRepository extends CrudRepository<Review, UUID> {
                COUNT(*) FILTER (WHERE r.stars = 3) AS three_star_count,
                COUNT(*) FILTER (WHERE r.stars = 2) AS two_star_count,
                COUNT(*) FILTER (WHERE r.stars = 1) AS one_star_count,
-               COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM public.review_media rm WHERE rm.review_id = r.id)) AS with_media_count
-        FROM public.review r
+               COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM review.review_media rm WHERE rm.review_id = r.id)) AS with_media_count
+        FROM review.review r
         WHERE r.product_id = :productId
         """)
     ReviewSummaryRow summarizeByProductId(UUID productId);
@@ -75,37 +75,37 @@ public interface ReviewRepository extends CrudRepository<Review, UUID> {
                COUNT(*) FILTER (WHERE r.stars = 3) AS three_star_count,
                COUNT(*) FILTER (WHERE r.stars = 2) AS two_star_count,
                COUNT(*) FILTER (WHERE r.stars = 1) AS one_star_count,
-               COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM public.review_media rm WHERE rm.review_id = r.id)) AS with_media_count
-        FROM public.review r
-        JOIN public.product p ON p.id = r.product_id
+               COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM review.review_media rm WHERE rm.review_id = r.id)) AS with_media_count
+        FROM review.review r
+        JOIN catalog.product p ON p.id = r.product_id
         WHERE p.shop_id = :shopId
         """)
     ReviewSummaryRow summarizeByShopId(UUID shopId);
 
     @Modifying
-    @Query("UPDATE public.review SET helpful_count = helpful_count + 1 WHERE id = :reviewId")
+    @Query("UPDATE review.review SET helpful_count = helpful_count + 1 WHERE id = :reviewId")
     void incrementHelpfulCount(UUID reviewId);
 
     @Modifying
-    @Query("UPDATE public.review SET helpful_count = GREATEST(helpful_count - 1, 0) WHERE id = :reviewId")
+    @Query("UPDATE review.review SET helpful_count = GREATEST(helpful_count - 1, 0) WHERE id = :reviewId")
     void decrementHelpfulCount(UUID reviewId);
 
     @Query("""
-        SELECT r.* FROM public.review r
-        JOIN public.product p ON p.id = r.product_id
+        SELECT r.* FROM review.review r
+        JOIN catalog.product p ON p.id = r.product_id
         WHERE p.shop_id = :shopId
         ORDER BY r.created_at DESC
         """)
     List<Review> findByShopIdOrderByCreatedAtDesc(UUID shopId);
 
     @Query("""
-        SELECT r.* FROM public.review r
-        JOIN public.product p ON p.id = r.product_id
+        SELECT r.* FROM review.review r
+        JOIN catalog.product p ON p.id = r.product_id
         WHERE p.shop_id = :shopId AND r.seller_reply IS NULL
         ORDER BY r.created_at DESC
         """)
     List<Review> findUnrepliedByShopIdOrderByCreatedAtDesc(UUID shopId);
 
-    @Query("SELECT coalesce(avg(stars), 0) FROM public.review")
+    @Query("SELECT coalesce(avg(stars), 0) FROM review.review")
     double averageStars();
 }

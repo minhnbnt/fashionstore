@@ -157,7 +157,7 @@ class RbacPermissionsEnforceTest {
         staff.listRoles(ownerId, shopId);
 
         var permissions = jdbc.sql(
-                "SELECT permissions FROM public.shop_role WHERE shop_id = :shop AND is_system = TRUE AND name = 'Quản lý (Manager)'"
+                "SELECT permissions FROM shop.shop_role WHERE shop_id = :shop AND is_system = TRUE AND name = 'Quản lý (Manager)'"
             )
             .param("shop", shopId)
             .query((rs, rowNum) -> (String[]) rs.getArray("permissions").getArray())
@@ -204,7 +204,7 @@ class RbacPermissionsEnforceTest {
         var ownerId = mirroredUser();
         var shopId = approvedShop(ownerId, "rbac-member-deactivated-" + UUID.randomUUID());
         var staffId = staffWith(ownerId, shopId, ShopPermission.ORDER_READ);
-        jdbc.sql("UPDATE public.shop_member SET status = 'DEACTIVATED' WHERE shop_id = :shop AND user_id = :member")
+        jdbc.sql("UPDATE shop.shop_member SET status = 'DEACTIVATED' WHERE shop_id = :shop AND user_id = :member")
             .param("shop", shopId)
             .param("member", staffId)
             .update();

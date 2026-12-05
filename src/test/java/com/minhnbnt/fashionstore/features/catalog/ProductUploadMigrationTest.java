@@ -160,7 +160,7 @@ class ProductUploadMigrationTest {
             for (var expectedKey : imageKeys) {
 
                 try (var statement = connection.prepareStatement("""
-                    SELECT u.s3_key FROM public.product_image pi JOIN public.upload u ON u.id = pi.upload_id
+                    SELECT u.s3_key FROM catalog.product_image pi JOIN upload.upload u ON u.id = pi.upload_id
                     WHERE u.s3_key = ?
                     """)) {
 
@@ -181,7 +181,7 @@ class ProductUploadMigrationTest {
             for (var entry : mediaColumns.entrySet()) {
 
                 try (var statement = connection.prepareStatement(
-                    "SELECT u.s3_key FROM public.product p JOIN public.upload u ON u.id = p." + entry.getKey()
+                    "SELECT u.s3_key FROM catalog.product p JOIN upload.upload u ON u.id = p." + entry.getKey()
                         + " WHERE p.slug = 'ao-legacy'")) {
 
                     try (var rs = statement.executeQuery()) {
@@ -198,7 +198,7 @@ class ProductUploadMigrationTest {
     void nullKeysStayNull() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement("""
-            SELECT video_upload_id, garment_upload_id FROM public.product WHERE slug = 'ao-trong'
+            SELECT video_upload_id, garment_upload_id FROM catalog.product WHERE slug = 'ao-trong'
             """)) {
 
             try (var rs = statement.executeQuery()) {
@@ -210,8 +210,8 @@ class ProductUploadMigrationTest {
         }
 
         try (var connection = connection(); var statement = connection.prepareStatement("""
-            SELECT pi.upload_id FROM public.product_image pi
-            JOIN public.product p ON p.id = pi.product_id WHERE p.slug = 'ao-trong'
+            SELECT pi.upload_id FROM catalog.product_image pi
+            JOIN catalog.product p ON p.id = pi.product_id WHERE p.slug = 'ao-trong'
             """)) {
 
             try (var rs = statement.executeQuery()) {
@@ -231,7 +231,7 @@ class ProductUploadMigrationTest {
             var finalKey = key;
             assertThatThrownBy(() -> {
                 try (var connection = connection(); var statement = connection.createStatement()) {
-                    statement.execute("DELETE FROM public.upload WHERE s3_key = '" + finalKey + "'");
+                    statement.execute("DELETE FROM upload.upload WHERE s3_key = '" + finalKey + "'");
                 }
             }).isInstanceOf(SQLException.class);
         }
@@ -243,7 +243,7 @@ class ProductUploadMigrationTest {
         // product_image.s3_key cũ NOT NULL nên mọi row đều backfill được upload_id.
         try (var connection = connection(); var statement = connection.createStatement();
             var rs = statement.executeQuery("""
-                SELECT count(*) FROM public.product_image WHERE upload_id IS NULL
+                SELECT count(*) FROM catalog.product_image WHERE upload_id IS NULL
                 """)) {
 
             assertThat(rs.next()).isTrue();

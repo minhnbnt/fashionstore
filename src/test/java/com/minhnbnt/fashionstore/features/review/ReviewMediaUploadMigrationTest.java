@@ -130,8 +130,8 @@ class ReviewMediaUploadMigrationTest {
     void imageKeysBackfillInArrayOrder() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement("""
-            SELECT u.s3_key, rm.sort_order FROM public.review_media rm
-            JOIN public.upload u ON u.id = rm.upload_id
+            SELECT u.s3_key, rm.sort_order FROM review.review_media rm
+            JOIN upload.upload u ON u.id = rm.upload_id
             WHERE rm.review_id = ? AND rm.kind = 'IMAGE'
             ORDER BY rm.sort_order
             """)) {
@@ -157,8 +157,8 @@ class ReviewMediaUploadMigrationTest {
     void videoBackfillsAsVideoKindAfterImages() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement("""
-            SELECT u.s3_key, rm.sort_order FROM public.review_media rm
-            JOIN public.upload u ON u.id = rm.upload_id
+            SELECT u.s3_key, rm.sort_order FROM review.review_media rm
+            JOIN upload.upload u ON u.id = rm.upload_id
             WHERE rm.review_id = ? AND rm.kind = 'VIDEO'
             """)) {
 
@@ -179,7 +179,7 @@ class ReviewMediaUploadMigrationTest {
     void textOnlyReviewHasNoMediaRows() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement(
-            "SELECT COUNT(*) FROM public.review_media WHERE review_id = ?")) {
+            "SELECT COUNT(*) FROM review.review_media WHERE review_id = ?")) {
 
             statement.setObject(1, REVIEW_TEXT_ONLY_ID);
 
@@ -197,7 +197,7 @@ class ReviewMediaUploadMigrationTest {
         // "Vệ sĩ" (design D5): consumer GC xoá upload đang bị tham chiếu phải nổ constraint.
         assertThatThrownBy(() -> {
             try (var connection = connection(); var statement = connection.createStatement()) {
-                statement.execute("DELETE FROM public.upload WHERE s3_key = '" + IMAGE_KEY_1 + "'");
+                statement.execute("DELETE FROM upload.upload WHERE s3_key = '" + IMAGE_KEY_1 + "'");
             }
         }).isInstanceOf(SQLException.class);
     }

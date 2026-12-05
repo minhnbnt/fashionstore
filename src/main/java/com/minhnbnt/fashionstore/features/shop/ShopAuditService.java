@@ -24,7 +24,7 @@ import java.util.UUID;
 public class ShopAuditService {
 
     private static final String INSERT_SQL = """
-        INSERT INTO public.shop_member_audit (id, shop_id, member_id, action, target_type, target_id, detail)
+        INSERT INTO shop.shop_member_audit (id, shop_id, member_id, action, target_type, target_id, detail)
         VALUES (:id, :shopId, :memberId, :action, :targetType, :targetId, :detail)
         """;
 

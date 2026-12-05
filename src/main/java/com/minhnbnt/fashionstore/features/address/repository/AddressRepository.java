@@ -17,7 +17,7 @@ public interface AddressRepository extends CrudRepository<Address, UUID> {
     Optional<Address> findByIdAndUserId(UUID id, UUID userId);
 
     @Modifying
-    @Query("UPDATE public.address SET is_default = false WHERE user_id = :userId")
+    @Query("UPDATE identity.address SET is_default = false WHERE user_id = :userId")
     void clearDefaults(@Param("userId") UUID userId);
 
     long countByUserId(UUID userId);
