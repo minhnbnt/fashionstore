@@ -41,10 +41,11 @@ Kết luận ngắn: khung xương schema tốt (UUID PK, tiền BIGINT, TIMESTA
 - Ban đầu `compare_at_price > price` (giá gốc cao hơn giá bán); V26 đổi thành `compare_at_price >= 0` → cho phép giá "gốc" thấp hơn giá bán → badge giảm giá âm trên UI.
 - **Fix:** `CHECK (compare_at_price IS NULL OR compare_at_price >= price)`.
 
-### 5. 🟡 Authorization có 2 nguồn sự thật
+### 5. 🟡 Authorization có 2 nguồn sự thật — ✅ ĐÃ XỬ LÝ (V51, PR #49)
 
 - `shop_member.role` (OWNER/STAFF) — dùng bởi `ShopAccessChecker.requireShopRole` (16 call sites); đồng thời `shop_member.role_id → shop_role.permissions` (14 quyền, V28) — dùng bởi `permissionsOf`. Endpoint nào dùng model nào là tùy từng chỗ; STAFF gắn role "Quản lý" vẫn bị chặn ở endpoint coarse.
-- **Khuyến nghị:** chốt 1 mô hình (nên là permissions) hoặc viết rõ luật interplay vào `docs/`.
+- ~~**Khuyến nghị:** chốt 1 mô hình (nên là permissions) hoặc viết rõ luật interplay vào `docs/`.~~
+- **Đã xử lý (2026-12-05, PR #49):** đối chiếu design seller-staff-management 2026-10-24 §3.2 + rbac-fixes 2026-10-25 §2.1.4 → chốt mô hình permissions. Thêm `SHOP_WRITE` (V51 + `initDefaultRoles`), `ShopService.update` chuyển sang `requireShopPermission(SHOP_WRITE)`, 4 chỗ membership chuyển sang `requireShopMember` (mới), javadoc 3 cổng + luật ghi ở `docs/data.md` (section "Authz seller — luật phân quyền"). Behavior thay đổi duy nhất: staff không có `SHOP_WRITE` (CSKH/Kho vận/Marketing) mất quyền sửa chi tiết shop — chủ đích fail-closed.
 
 ### 6. 🟢 Vụn vặt schema
 
@@ -163,8 +164,8 @@ Code đi kèm (không thuộc migration):
 
 ## Thứ tự ưu tiên đề xuất
 
-1. Mục 7 (ledger rút tiền) + mục 2 — tiền.
-2. Mục 1 (cart unique) — UX/độ tin cậy checkout.
-3. Mục 3, 4, 8b, 9, 6 — một đợt V49.
-4. Mục 5 (authz 1 nguồn sự thật), mục 10 (ON DELETE policy) — change riêng, cần bàn.
-5. Docs drift — sửa `docs/data.md` lúc rảnh.
+1. Mục 7 (ledger rút tiền) + mục 2 — tiền. — ✅ V49, PR #48 (đã merge 2026-12-05)
+2. Mục 1 (cart unique) — UX/độ tin cậy checkout. — ✅ V49, PR #48 (đã merge 2026-12-05)
+3. Mục 3, 4, 8b, 9, 6 — một đợt V49. — ✅ thành V50, PR #48 (đã merge 2026-12-05)
+4. Mục 5 (authz 1 nguồn sự thật) — ✅ V51, PR #49 (đã merge 2026-12-05); mục 10 (ON DELETE policy) — còn lại, cần bàn rule chung.
+5. Docs drift — sửa `docs/data.md` lúc rảnh. — phần authz đã ghi; còn drift tên file V28/CHECK `shop_member.status`.
