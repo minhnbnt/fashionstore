@@ -47,12 +47,12 @@ Kết luận ngắn: khung xương schema tốt (UUID PK, tiền BIGINT, TIMESTA
 - ~~**Khuyến nghị:** chốt 1 mô hình (nên là permissions) hoặc viết rõ luật interplay vào `docs/`.~~
 - **Đã xử lý (2026-12-05, PR #49):** đối chiếu design seller-staff-management 2026-10-24 §3.2 + rbac-fixes 2026-10-25 §2.1.4 → chốt mô hình permissions. Thêm `SHOP_WRITE` (V51 + `initDefaultRoles`), `ShopService.update` chuyển sang `requireShopPermission(SHOP_WRITE)`, 4 chỗ membership chuyển sang `requireShopMember` (mới), javadoc 3 cổng + luật ghi ở `docs/data.md` (section "Authz seller — luật phân quyền"). Behavior thay đổi duy nhất: staff không có `SHOP_WRITE` (CSKH/Kho vận/Marketing) mất quyền sửa chi tiết shop — chủ đích fail-closed.
 
-### 6. 🟢 Vụn vặt schema
+### 6. 🟢 Vụn vặt schema — ✅ ĐÃ XỬ LÝ (V52, nhánh db-audit-cleanup)
 
-- `order_tracking_event.created_by` (V35) không có FK — mọi cột actor khác đều `REFERENCES user_profile ... ON DELETE SET NULL`, riêng cột này thiếu (oversight).
-- Bảng `shop` KYC rác: V8 thêm `id_number`/`id_doc_key`/`business_cert_key`; V9 thêm `legal_name`/`id_front_key`/`id_back_key`/`id_selfie_key`/`id_issued_date` (`TEXT`, nên là `DATE`)/`id_issued_place`. Hai bộ chồng chéo, 7 cột file (nay là 7 cột `*_upload_id`). Nên gộp.
-- `idx_orders_shop` (V1: `shop_id, status, created_at DESC`) trùng `idx_orders_shop_status_created` (V29: ASC) — btree quét ngược được nhau, drop 1.
-- Trigger `set_updated_at` chỉ cover `shop/product/product_variant/orders`; `cart`, `review`, `return_request`, `site_*` có `updated_at` nhưng không backstop (Java set là chính — chỉ nhắc nhất quán).
+- ~~`order_tracking_event.created_by` (V35) không có FK~~ — ✅ V50 (PR #48).
+- ~~Bảng `shop` KYC rác: hai bộ cột V8/V9 chồng chéo~~ — **đính chính sau khi kiểm chứng:** 5 cột `*_key` đã bị V39 drop từ trước (thay bằng 7 cột `*_upload_id`, cả 7 đều được Java dùng — không phải rác). Sót lại duy nhất: `id_issued_date` `TEXT` → ✅ V52 đổi sang `DATE` (controller đã validate dd/MM/yyyy từ trước; format API giữ nguyên, parse/format ở biên).
+- ~~`idx_orders_shop` trùng lặp~~ — ✅ V50 (PR #48).
+- ~~Trigger `set_updated_at` chỉ cover 4 bảng V1~~ — ✅ V52 gắn cho mọi bảng có `updated_at` (17 bảng, gồm case thật `review.helpful_count` chạy raw SQL bị lệch `updated_at`); test invariant "mọi bảng có updated_at là có backstop" ghim vĩnh viễn.
 
 ---
 
@@ -168,4 +168,4 @@ Code đi kèm (không thuộc migration):
 2. Mục 1 (cart unique) — UX/độ tin cậy checkout. — ✅ V49, PR #48 (đã merge 2026-12-05)
 3. Mục 3, 4, 8b, 9, 6 — một đợt V49. — ✅ thành V50, PR #48 (đã merge 2026-12-05)
 4. Mục 5 (authz 1 nguồn sự thật) — ✅ V51, PR #49 (đã merge 2026-12-05); mục 10 (ON DELETE policy) — còn lại, cần bàn rule chung.
-5. Docs drift — sửa `docs/data.md` lúc rảnh. — phần authz đã ghi; còn drift tên file V28/CHECK `shop_member.status`.
+5. Docs drift — sửa `docs/data.md` lúc rảnh. — ✅ V52: bổ sung V8/V9 + V51/V52 vào "Schema đã chốt", sửa tên file V28 + CHECK `shop_member.status` (thêm `PENDING`).

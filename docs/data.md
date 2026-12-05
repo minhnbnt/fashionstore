@@ -6,7 +6,7 @@
 - Reference xuyên aggregate là **UUID trần**, không object. Không join lén qua object graph.
 - Entity implement `Persistable<UUID>`, id sinh ở Java trong factory `create(...)` (`UUID.randomUUID()`), không trông chờ DB default trả về.
 - Trạng thái dùng Java enum, tên trùng chữ hoa với CHECK constraint trong SQL. Đổi enum = sửa migration.
-- Tiền VND: `BIGINT` (Java `Long`). Thời gian: `Instant`. `createdAt/updatedAt` set ở Java, trigger DB chỉ là backstop.
+- Tiền VND: `BIGINT` (Java `Long`). Thời gian: `Instant`. `createdAt/updatedAt` set ở Java, trigger DB là backstop phủ mọi bảng có `updated_at` (từ V52; trước đây chỉ 4 bảng V1).
 - Hành vi kiểm tra được bằng unit test thuần thì để trong entity (`order.confirm()`, `shop.approve()`). Cạnh tranh đồng thời (trừ kho) thì bằng SQL nguyên tử (`UPDATE ... WHERE stock >= qty`), không check in-memory.
 - Multi-shop: mọi bảng product/order đều có `shop_id`, query luôn filter theo shop.
 
@@ -19,7 +19,10 @@
 - `V12__site_content.sql`: `site_banner`, `site_popup` (lịch chạy `starts_at`/`ends_at`, CHECK kết thúc sau bắt đầu), `site_page` (slug unique, `DRAFT`/`PUBLISHED`), `faq_item`; seed 5 trang chính sách + vài FAQ.
 - `V15__admin_order_monitoring.sql`: ghi nhận bên hủy đơn (`BUYER`/`SELLER`/`ADMIN`) và index phục vụ màn giám sát toàn sàn.
 - `V16__public_holiday.sql`: lịch nghỉ/ngày làm bù cho SLA đơn hàng + trạng thái đồng bộ Calendarific; seed lịch 2026–2027.
-- `V28__shop_invitations.sql`: Bảng `shop_invitations` (lưu lời mời nhân sự với `token` 64 hex, `expires_at` 7 ngày, partial unique index `(shop_id, lower(email))` khi `accepted_at IS NULL`). Bảng `shop_member` bổ sung cột `status VARCHAR(20) DEFAULT 'ACTIVE'` với constraint CHECK `status IN ('ACTIVE', 'DEACTIVATED')`.
+- `V28__seller_staff_management.sql`: `shop_invitation` thêm `invitee_id`/`revoked_at` + partial unique index `(shop_id, lower(email))` khi lời mời còn chờ; bảng `user_notification`; index audit. (Bảng `shop_invitation` + `shop_member.status` được tạo từ V8: `status TEXT DEFAULT 'ACTIVE'` với CHECK `status IN ('PENDING', 'ACTIVE', 'DEACTIVATED')`.)
+- `V8__seller_center.sql` + `V9__shop_kyc.sql`: `shop_role` (permissions `TEXT[]`, `is_system`), `shop_member` (`role_id`, `status`), `shop_invitation`, `shop_member_audit`; KYC trên `shop`: `legal_name`, `id_number`, `id_issued_date`, `id_issued_place` + 5 cột giấy tờ. Cột key `*_key` (TEXT) được V37–V44 thay bằng 7 cột `*_upload_id` FK → `upload` (V39 drop key).
+- `V51__rbac_permissions_enforce.sql`: thêm permission `SHOP_WRITE`, cấp cho role hệ thống "Quản lý (Manager)" — sửa chi tiết shop (tên/mô tả/logo/banner) chuyển từ check coarse OWNER/STAFF sang `requireShopPermission` (xem Authz).
+- `V52__db_audit_cleanup.sql`: backstop trigger `set_updated_at` cho mọi bảng có cột `updated_at` (trước đây chỉ 4 bảng V1; `review.helpful_count` cập nhật raw SQL đã bị lệch); `shop.id_issued_date` `TEXT` → `DATE` (format API giữ dd/MM/yyyy, parse/format ở biên).
 - `V37__upload_centralization.sql` + `V38`–`V44`: tập trung file vào bảng `upload` — backfill dedupe key từ 16 cột/mảng của 12 bảng, thay cột key bằng `*_upload_id` FK (avatar, KYC, product media/video/garment, banner/popup, chat, review, return evidence); queue pgmq `upload_gc` + trigger producer (chi tiết mục S3 / file).
 - `V48__shipping_fee_settings.sql`: thêm key `shipping.base_fee` (30000) + `shipping.extra_item_fee` (0) vào `system_setting`. Từ đây `orders.shipping_fee` do server tính (`ShippingFeeService`, công thức ở `docs/cart.md` #85a), client không gửi phí ship nữa.
 - Repository Spring Data JDBC: derived query sắp nhiều cột (`OrderByAAscBAsc`) làm AOT repository sinh code không compile được → viết `@Query` SQL tay.
