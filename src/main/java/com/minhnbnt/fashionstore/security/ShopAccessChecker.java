@@ -14,6 +14,20 @@ import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Kiểm tra quyền truy cập seller. Luật authz một nguồn sự thật (design seller-staff-management
+ * 2026-10-24 §3.2 + seller-staff-multi-shop-and-rbac-fixes 2026-10-25 §2.1.4):
+ * <ul>
+ *   <li><strong>Capability</strong> — "được làm việc X": {@link #requireShopPermission} dựa trên
+ *       {@code shop_role.permissions}. OWNER được mọi quyền, STAFF fail closed.</li>
+ *   <li><strong>Structural</strong> — "việc của chủ shop, không cấp cho nhân viên": {@link #requireShopRole}
+ *       với {@code OWNER} (quản trị nhân sự, vai trò, KYC, audit log).</li>
+ *   <li><strong>Membership</strong> — "member ACTIVE của shop": {@link #requireShopMember} cho việc mọi
+ *       thành viên xem được (my-permissions, danh sách vai trò/members, trang trí).</li>
+ * </ul>
+ * Không dùng {@code requireShopRole(OWNER, STAFF)} làm cổng capability — cổng coarse chỉ xét
+ * cột {@code shop_member.role} nên cho mọi STAFF qua bất kể vai trò được gán.
+ */
 @Component
 @RequiredArgsConstructor
 public class ShopAccessChecker {
@@ -38,6 +52,17 @@ public class ShopAccessChecker {
         }
 
         throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Insufficient shop role");
+    }
+
+    /**
+     * Membership check: user phải là member ACTIVE của shop. Dùng cho việc mọi thành viên
+     * xem được (metadata của chính mình), không phải kiểm quyền.
+     */
+    public void requireShopMember(UUID userId, UUID shopId) {
+        var member = members.findRole(shopId, userId).orElse(null);
+        if (member == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not a member of this shop");
+        }
     }
 
     public void requireApprovedShopRole(UUID userId, UUID shopId, MemberRole... roles) {
@@ -84,7 +109,7 @@ public class ShopAccessChecker {
     public void requireShopPermission(UUID userId, UUID shopId, ShopPermission... required) {
         var granted = permissionsOf(userId, shopId);
         if (granted.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not a member of this shop");
+            denyEmptyPermissions(userId, shopId);
         }
 
         for (var permission : required) {
@@ -94,6 +119,18 @@ public class ShopAccessChecker {
         }
 
         throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Insufficient shop permission");
+    }
+
+    /**
+     * Member ACTIVE nhưng role không cấp quyền nào → thiếu quyền; người không phải member
+     * (hoặc đã bị vô hiệu hoá) → không phải member. Hai message khác nhau vì hai nguyên nhân.
+     */
+    private void denyEmptyPermissions(UUID userId, UUID shopId) {
+        if (members.findRole(shopId, userId).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Insufficient shop permission");
+        }
+
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not a member of this shop");
     }
 
     public void requireApprovedShopPermission(UUID userId, UUID shopId, ShopPermission... required) {

@@ -61,7 +61,7 @@ public class ShopStaffService {
 
     @Transactional
     public List<ShopRoleResponse> listRoles(@NonNull UUID userId, @NonNull UUID shopId) {
-        access.requireShopRole(userId, shopId, MemberRole.OWNER, MemberRole.STAFF);
+        access.requireShopMember(userId, shopId);
 
         var existing = roles.findByShopIdOrderByCreatedAtAsc(shopId);
         if (existing.isEmpty()) {
@@ -186,7 +186,7 @@ public class ShopStaffService {
 
     @Transactional(readOnly = true)
     public List<ShopMemberDetailResponse> listMembers(@NonNull UUID userId, @NonNull UUID shopId) {
-        access.requireShopRole(userId, shopId, MemberRole.OWNER, MemberRole.STAFF);
+        access.requireShopMember(userId, shopId);
 
         var memberViews = members.findMemberViews(shopId);
         var result = new ArrayList<ShopMemberDetailResponse>();
@@ -525,7 +525,7 @@ public class ShopStaffService {
 
     @Transactional(readOnly = true)
     public MyPermissionsResponse myPermissions(@NonNull UUID userId, @NonNull UUID shopId) {
-        access.requireShopRole(userId, shopId, MemberRole.OWNER, MemberRole.STAFF);
+        access.requireShopMember(userId, shopId);
 
         var permissionNames = access.permissionsOf(userId, shopId).stream()
             .map(ShopPermission::name)
@@ -610,7 +610,7 @@ public class ShopStaffService {
                 "PRODUCT_READ", "PRODUCT_WRITE", "INVENTORY_READ", "INVENTORY_WRITE",
                 "ORDER_READ", "ORDER_PROCESS", "ORDER_CANCEL", "RETURN_PROCESS",
                 "REVENUE_READ", "REVENUE_WITHDRAW", "REVIEW_READ", "REVIEW_REPLY",
-                "CHAT_ACCESS", "DECORATION_WRITE"
+                "CHAT_ACCESS", "DECORATION_WRITE", "SHOP_WRITE"
             },
             true
         ));

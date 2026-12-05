@@ -39,7 +39,7 @@ public class ShopDecorationService {
 
     @Transactional
     public DecorationResponse getSellerDecoration(@NonNull UUID userId, @NonNull UUID shopId) {
-        access.requireShopRole(userId, shopId, MemberRole.OWNER, MemberRole.STAFF);
+        access.requireShopMember(userId, shopId);
 
         var deco = decorations.findByShopId(shopId)
             .orElseGet(() -> decorations.save(ShopDecoration.createDefault(shopId)));
