@@ -3,9 +3,11 @@ package com.minhnbnt.fashionstore.features.voucher.service;
 import com.minhnbnt.fashionstore.dto.common.PageResponse;
 import com.minhnbnt.fashionstore.dto.voucher.AdminVoucherResponse;
 import com.minhnbnt.fashionstore.dto.voucher.AdminVoucherStatsResponse;
+import com.minhnbnt.fashionstore.dto.voucher.AppliedVoucher;
 import com.minhnbnt.fashionstore.dto.voucher.CreateAdminVoucherRequest;
 import com.minhnbnt.fashionstore.dto.voucher.PublicAdminVoucherResponse;
 import com.minhnbnt.fashionstore.dto.voucher.UpdateAdminVoucherRequest;
+import com.minhnbnt.fashionstore.dto.voucher.VoucherQuoteResult;
 import com.minhnbnt.fashionstore.features.settings.ConfigAuditService;
 import com.minhnbnt.fashionstore.features.voucher.repository.AdminVoucherRepository;
 import com.minhnbnt.fashionstore.model.AdminVoucher;
@@ -24,9 +26,11 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeSet;
 import java.util.UUID;
 
 @Service
@@ -277,6 +281,105 @@ public class AdminVoucherService {
             ));
         }
         return responses;
+    }
+
+    public static String normalizeCode(String raw) {
+        return raw.trim().toUpperCase(Locale.ROOT);
+    }
+
+    @Transactional
+    public void lockByCodes(Collection<String> rawCodes) {
+        var codes = new TreeSet<String>();
+        for (var raw : rawCodes) {
+            var code = normalizeCode(raw);
+            if (code.isEmpty()) {
+                continue;
+            }
+            codes.add(code);
+        }
+        vouchers.lockByCodes(codes);
+    }
+
+    @Transactional(readOnly = true)
+    public VoucherQuoteResult quoteForPreview(
+        String rawCode,
+        long cartSubtotal,
+        long orderBase,
+        int claimedEarlierInCart
+    ) {
+        var code = normalizeCode(rawCode);
+        var voucher = vouchers.findByCode(code).orElse(null);
+        if (voucher == null) {
+            return new VoucherQuoteResult(null, code, 0L, "Mã giảm giá sàn không tồn tại");
+        }
+
+        var status = voucher.statusAt(clock.instant());
+        if (status == VoucherStatus.PAUSED) {
+            return rejected(voucher, "Mã giảm giá sàn đang tạm dừng");
+        }
+        if (status == VoucherStatus.EXPIRED) {
+            return rejected(voucher, "Mã giảm giá sàn đã hết hạn");
+        }
+        if (status == VoucherStatus.DEPLETED) {
+            return rejected(voucher, "Mã giảm giá sàn đã hết lượt sử dụng");
+        }
+        if (status == VoucherStatus.UPCOMING) {
+            return rejected(voucher, "Mã giảm giá sàn chưa đến thời gian áp dụng");
+        }
+        if (!voucher.hasRemainingUses(claimedEarlierInCart)) {
+            return rejected(voucher, "Mã giảm giá sàn không còn đủ lượt cho đơn này");
+        }
+        if (cartSubtotal < voucher.getMinOrderSubtotal()) {
+            return rejected(voucher, "Tổng tiền hàng chưa đạt giá trị tối thiểu để dùng mã sàn");
+        }
+
+        var discount = voucher.calculateDiscount(Math.max(0L, orderBase));
+        return new VoucherQuoteResult(voucher.getId(), voucher.getCode(), discount, null);
+    }
+
+    @Transactional
+    public AppliedVoucher redeemForOrder(String rawCode, long cartSubtotal, long orderBase) {
+        var code = normalizeCode(rawCode);
+        var voucher = vouchers.findLockedByCode(code)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Platform voucher code not found"));
+
+        var now = clock.instant();
+        var status = voucher.statusAt(now);
+        if (status == VoucherStatus.PAUSED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Platform voucher is currently paused");
+        }
+        if (status == VoucherStatus.EXPIRED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Platform voucher has expired");
+        }
+        if (status == VoucherStatus.DEPLETED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Platform voucher usage limit has been reached");
+        }
+        if (status == VoucherStatus.UPCOMING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Platform voucher is not active yet");
+        }
+        if (cartSubtotal < voucher.getMinOrderSubtotal()) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Order subtotal does not meet platform voucher minimum requirement"
+            );
+        }
+
+        var discount = voucher.calculateDiscount(Math.max(0L, orderBase));
+        voucher.incrementUsedCount(now);
+        vouchers.save(voucher);
+        return new AppliedVoucher(voucher.getId(), voucher.getCode(), discount);
+    }
+
+    @Transactional
+    public void releaseUsage(@Nullable UUID voucherId) {
+        if (voucherId == null) {
+            return;
+        }
+        vouchers.decrementUsedCount(voucherId, clock.instant());
+    }
+
+    private static VoucherQuoteResult rejected(AdminVoucher voucher, String error) {
+        return new VoucherQuoteResult(voucher.getId(), voucher.getCode(), 0L, error);
     }
 
     private AdminVoucher requireLocked(UUID id) {
