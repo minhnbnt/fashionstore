@@ -8,5 +8,6 @@ public enum ConfigAuditEntity {
     SHIPPING_RATE,
     PAYMENT_GATEWAY,
     PAYMENT_TRANSACTION,
-    SETTING
+    SETTING,
+    VOUCHER
 }
