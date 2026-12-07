@@ -307,16 +307,16 @@ public class ReturnRequestService {
             }
 
             long refundAmount = 0L;
+            var settlementDeduction = 0L;
             if (saved.getRefundAmount() != null && saved.getRefundAmount() > 0) {
                 refundAmount = saved.getRefundAmount();
+                settlementDeduction = lockedOrder.settlementDeductionForRefund(refundAmount);
             } else if ("REFUND".equalsIgnoreCase(resolution)) {
                 refundAmount = lockedOrder.netMerchandiseTotalPaid();
+                settlementDeduction = lockedOrder.netMerchandiseTotal();
             }
 
-            revenue.adjustSettlementOnReturn(
-                lockedOrder.getId(),
-                lockedOrder.settlementDeductionForRefund(refundAmount)
-            );
+            revenue.adjustSettlementOnReturn(lockedOrder.getId(), settlementDeduction);
 
             if (refundAmount > 0) {
                 lockedOrder.markRefundPending();

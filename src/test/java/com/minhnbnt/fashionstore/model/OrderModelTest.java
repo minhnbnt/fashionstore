@@ -31,6 +31,7 @@ class OrderModelTest {
         assertThat(order.netMerchandiseTotalPaid()).isEqualTo(405_000L);
         assertThat(order.settlementDeductionForRefund(405_000L)).isEqualTo(450_000L);
         assertThat(order.settlementDeductionForRefund(100_000L)).isEqualTo(100_000L);
+        assertThat(order.settlementDeductionForRefund(0L)).isEqualTo(0L);
     }
 
     @Test

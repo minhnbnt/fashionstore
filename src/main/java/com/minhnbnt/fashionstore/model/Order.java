@@ -339,6 +339,9 @@ public class Order implements Persistable<UUID> {
     }
 
     public long settlementDeductionForRefund(long refundAmount) {
+        if (refundAmount <= 0L) {
+            return 0L;
+        }
         if (refundAmount >= netMerchandiseTotalPaid()) {
             return netMerchandiseTotal();
         }
