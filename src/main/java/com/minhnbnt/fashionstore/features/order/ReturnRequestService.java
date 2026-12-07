@@ -293,13 +293,16 @@ public class ReturnRequestService {
             }
 
             long refundAmount = 0L;
+            var settlementDeduction = 0L;
             if (saved.getRefundAmount() != null && saved.getRefundAmount() > 0) {
                 refundAmount = saved.getRefundAmount();
+                settlementDeduction = order.settlementDeductionForRefund(refundAmount);
             } else if ("REFUND".equalsIgnoreCase(resolution)) {
                 refundAmount = order.netMerchandiseTotalPaid();
+                settlementDeduction = order.netMerchandiseTotal();
             }
 
-            revenue.adjustSettlementOnReturn(order.getId(), order.settlementDeductionForRefund(refundAmount));
+            revenue.adjustSettlementOnReturn(order.getId(), settlementDeduction);
 
             if (refundAmount > 0) {
                 order.markRefundPending();

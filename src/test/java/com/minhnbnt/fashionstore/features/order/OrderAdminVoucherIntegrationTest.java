@@ -448,6 +448,64 @@ class OrderAdminVoucherIntegrationTest {
         assertThat(session.refundAmount()).isEqualTo(405_000L);
     }
 
+    private Delivered placeFullyCoveredAndDelivered() {
+        var f = fixture();
+        var code = "FULL" + suffix();
+        createAdminVoucher(code, VoucherDiscountType.FIXED_AMOUNT, 250_000L, 0L, null);
+        var order = orderService.checkout(
+            f.buyerId(),
+            new CheckoutRequest(
+                f.shopId(),
+                List.of(new CheckoutItemRequest(f.variantId(), 1)),
+                "A",
+                "0900000000",
+                "HN",
+                PaymentMethod.VIETQR,
+                null,
+                code
+            )
+        );
+        assertThat(order.adminDiscountAmount()).isEqualTo(250_000L);
+        var txnRef = Objects.requireNonNull(order.paymentTxnRef());
+        var transfer = paymentFlow.processIncomingTransfer("CK " + txnRef, order.total(), "FT-" + txnRef, "{}");
+        assertThat(transfer.outcome()).isEqualTo(TransferOutcome.SUCCESS);
+        orderService.confirm(f.ownerId(), order.id());
+        orderService.ship(f.ownerId(), order.id());
+        orderService.deliver(f.ownerId(), order.id());
+        return new Delivered(f, order, txnRef);
+    }
+
+    @Test
+    void exchangeOnFullyPlatformFundedOrderReleasesSettlement() {
+        var d = placeFullyCoveredAndDelivered();
+        var returnId = createReturn(d);
+
+        returnRequestService.approve(
+            d.f().ownerId(), returnId, new ApproveReturnRequest("EXCHANGE", null, "exchange")
+        );
+        returnRequestService.complete(d.f().ownerId(), returnId, "received");
+
+        var settlement = settlements.findByOrderId(d.order().id()).orElseThrow();
+        assertThat(settlement.getStatus()).isEqualTo(SettlementStatus.RELEASED);
+        assertThat(settlement.getGrossAmount()).isEqualTo(250_000L);
+    }
+
+    @Test
+    void refundWithoutAmountOnFullyPlatformFundedOrderCancelsSettlementWithoutRefund() {
+        var d = placeFullyCoveredAndDelivered();
+        var returnId = createReturn(d);
+
+        returnRequestService.approve(
+            d.f().ownerId(), returnId, new ApproveReturnRequest("REFUND", null, "full")
+        );
+        returnRequestService.complete(d.f().ownerId(), returnId, "received");
+
+        var settlement = settlements.findByOrderId(d.order().id()).orElseThrow();
+        assertThat(settlement.getStatus()).isEqualTo(SettlementStatus.CANCELLED);
+        var session = paymentFlow.getSessionForViewer(d.f().buyerId(), false, d.txnRef());
+        assertThat(session.refundAmount()).isZero();
+    }
+
     private record Shops(UUID owner1, UUID shop1, UUID variant1, UUID owner2, UUID shop2, UUID variant2) {
     }
 
