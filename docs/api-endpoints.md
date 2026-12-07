@@ -152,6 +152,21 @@ Cảnh báo SLA tính theo ngày làm việc (không tính Chủ nhật và ngà
 
 Tự động đồng bộ 03:00 ngày 1 hằng tháng (năm nay + năm sau). Key qua biến môi trường `CALENDARIFIC_API_KEY`. Chi tiết xem `docs/superpowers/specs/2026-10-18-holiday-calendar-design.md`.
 
+### Voucher toàn sàn
+
+| Xong | # | Method | Path | Mô tả |
+|------|---|--------|------|-------|
+| [x] | 28n | GET | `/api/admin/vouchers` | Danh sách voucher toàn sàn (`listAdminVouchers`) |
+| [x] | 28o | GET | `/api/admin/vouchers/stats` | Thống kê voucher toàn sàn (`getAdminVoucherStats`) |
+| [x] | 28p | GET | `/api/admin/vouchers/{id}` | Chi tiết voucher (`getAdminVoucher`) |
+| [x] | 28q | POST | `/api/admin/vouchers` | Tạo voucher toàn sàn (`createAdminVoucher`) |
+| [x] | 28r | PUT | `/api/admin/vouchers/{id}` | Sửa voucher (`updateAdminVoucher`) |
+| [x] | 28s | PATCH | `/api/admin/vouchers/{id}/active` | Bật/tắt voucher (`toggleAdminVoucherActive`) |
+| [x] | 28t | DELETE | `/api/admin/vouchers/{id}` | Xóa voucher (`deleteAdminVoucher`) |
+| [x] | 28u | GET | `/api/vouchers` | Voucher toàn sàn đang dùng được cho người mua (`listPublicAdminVouchers`) |
+
+Người mua áp voucher toàn sàn qua `adminVouchers` trong request preview/checkout (cạnh `shopVouchers`); response trả `adminDiscountAmount`.
+
 Khóa tài khoản được thực thi hai lớp: `AccountFilter` chặn access token hiện tại ngay ở backend; `GoTrueAdminClient` ban/unban đăng nhập khi có cấu hình `gotrue.service-role-key`. Mọi chuyển trạng thái khóa dòng bằng `SELECT ... FOR UPDATE` và ghi lịch sử trong cùng transaction.
 
 ## Flow 6 — Seller Center: Quản lý hồ sơ Shop & Tương tác
