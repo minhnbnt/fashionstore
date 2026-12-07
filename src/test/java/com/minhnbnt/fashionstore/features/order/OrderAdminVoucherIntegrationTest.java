@@ -1,6 +1,9 @@
 package com.minhnbnt.fashionstore.features.order;
 
 import com.minhnbnt.fashionstore.TestcontainersConfiguration;
+import com.minhnbnt.fashionstore.dto.cart.CartCheckoutRequest;
+import com.minhnbnt.fashionstore.dto.cart.CartItemRequest;
+import com.minhnbnt.fashionstore.dto.cart.CheckoutPreviewRequest;
 import com.minhnbnt.fashionstore.dto.catalog.CreateVariantRequest;
 import com.minhnbnt.fashionstore.dto.identity.CreateUserRequest;
 import com.minhnbnt.fashionstore.dto.order.CheckoutItemRequest;
@@ -8,9 +11,11 @@ import com.minhnbnt.fashionstore.dto.order.CheckoutRequest;
 import com.minhnbnt.fashionstore.dto.order.OrderResponse;
 import com.minhnbnt.fashionstore.dto.voucher.CreateAdminVoucherRequest;
 import com.minhnbnt.fashionstore.dto.voucher.CreateShopVoucherRequest;
+import com.minhnbnt.fashionstore.features.cart.CartService;
 import com.minhnbnt.fashionstore.features.catalog.CatalogService;
 import com.minhnbnt.fashionstore.features.identity.UserService;
 import com.minhnbnt.fashionstore.features.shop.ShopService;
+import com.minhnbnt.fashionstore.features.payment.PaymentTransactionService;
 import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
 import com.minhnbnt.fashionstore.features.voucher.repository.AdminVoucherRepository;
 import com.minhnbnt.fashionstore.features.voucher.service.AdminVoucherService;
@@ -21,6 +26,7 @@ import com.minhnbnt.fashionstore.model.VoucherProductScope;
 import com.minhnbnt.fashionstore.model.VoucherVisibility;
 import com.minhnbnt.fashionstore.test.ProductTestFixtures;
 import com.minhnbnt.fashionstore.test.ShopTestFixtures;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,9 +38,17 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,6 +60,12 @@ class OrderAdminVoucherIntegrationTest {
 
     @Autowired
     private OrderService orderService;
+
+    @Autowired
+    private CartService cartService;
+
+    @Autowired
+    private PaymentTransactionService paymentTransactions;
 
     @Autowired
     private VoucherService voucherService;
@@ -113,6 +133,16 @@ class OrderAdminVoucherIntegrationTest {
     }
 
     private void createAdminVoucher(String code, long minOrderSubtotal) {
+        createAdminVoucher(code, VoucherDiscountType.PERCENTAGE, 10L, minOrderSubtotal, null);
+    }
+
+    private void createAdminVoucher(
+        String code,
+        VoucherDiscountType type,
+        long value,
+        long minOrderSubtotal,
+        @Nullable Integer usageLimit
+    ) {
         var now = clock.instant();
         adminVoucherService.create(
             createUser(),
@@ -120,12 +150,12 @@ class OrderAdminVoucherIntegrationTest {
                 code,
                 "Platform " + code,
                 "",
-                VoucherDiscountType.PERCENTAGE,
-                10L,
+                type,
+                value,
                 null,
                 minOrderSubtotal,
                 VoucherVisibility.PUBLIC,
-                null,
+                usageLimit,
                 now.minusSeconds(300),
                 now.plusSeconds(7200),
                 true
@@ -286,5 +316,237 @@ class OrderAdminVoucherIntegrationTest {
 
         assertThat(detail.adminDiscountAmount()).isEqualTo(45_000L);
         assertThat(detail.adminVoucherCode()).isEqualTo(order.adminVoucherCode());
+    }
+
+    private record Shops(UUID owner1, UUID shop1, UUID variant1, UUID owner2, UUID shop2, UUID variant2) {
+    }
+
+    private Shops twoShops() {
+        var owner1 = createUser();
+        var owner2 = createUser();
+        var shop1 = createApprovedShop(owner1, "adm-c1");
+        var shop2 = createApprovedShop(owner2, "adm-c2");
+        var variant1 = createVariant(owner1, shop1, "c1", 150_000L, 20);
+        var variant2 = createVariant(owner2, shop2, "c2", 200_000L, 20);
+        return new Shops(owner1, shop1, variant1, owner2, shop2, variant2);
+    }
+
+    private void fillCart(UUID buyer, Shops s) {
+        cartService.addItem(buyer, new CartItemRequest(s.variant1(), 2));
+        cartService.addItem(buyer, new CartItemRequest(s.variant2(), 1));
+    }
+
+    private CartCheckoutRequest cartRequest(PaymentMethod method, Map<UUID, String> admin) {
+        return new CartCheckoutRequest("An", "0901234567", "Ha Noi", null, method, null, admin);
+    }
+
+    private void placeSingleUse(String code) {
+        var other = fixture();
+        orderService.checkout(other.buyerId(), new CheckoutRequest(
+            other.shopId(),
+            List.of(new CheckoutItemRequest(other.variantId(), 1)),
+            "A", "0900000000", "HN", PaymentMethod.COD, null, code
+        ));
+    }
+
+    @Test
+    void previewAppliesAdminVoucherPerShopAgainstCartSubtotal() {
+        var s = twoShops();
+        var buyer = createUser();
+        fillCart(buyer, s);
+        var code = "PRV" + suffix();
+        createAdminVoucher(code, VoucherDiscountType.FIXED_AMOUNT, 30_000L, 450_000L, null);
+
+        var p = cartService.previewCheckout(
+            buyer,
+            new CheckoutPreviewRequest(null, null, Map.of(s.shop1(), code, s.shop2(), code))
+        );
+
+        assertThat(p.shops()).hasSize(2).allSatisfy(shop -> {
+            assertThat(shop.adminDiscountAmount()).isEqualTo(30_000L);
+            assertThat(shop.adminVoucherError()).isNull();
+            assertThat(shop.adminVoucherCode()).isEqualTo(code);
+        });
+        assertThat(p.adminDiscountAmount()).isEqualTo(60_000L);
+        assertThat(p.total()).isEqualTo(p.subtotal() + p.shippingFee() - p.discountAmount() - 60_000L);
+    }
+
+    @Test
+    void previewFlagsShopsBeyondRemainingUses() {
+        var s = twoShops();
+        var code = "LIM" + suffix();
+        createAdminVoucher(code, VoucherDiscountType.FIXED_AMOUNT, 10_000L, 0L, 2);
+        placeSingleUse(code);
+        assertThat(usedCount(code)).isEqualTo(1);
+
+        var buyer = createUser();
+        fillCart(buyer, s);
+        var p = cartService.previewCheckout(
+            buyer,
+            new CheckoutPreviewRequest(null, null, Map.of(s.shop1(), code, s.shop2(), code))
+        );
+
+        assertThat(p.shops().get(0).adminVoucherError()).isNull();
+        assertThat(p.shops().get(0).adminDiscountAmount()).isEqualTo(10_000L);
+        assertThat(p.shops().get(1).adminVoucherError())
+            .isEqualTo("Mã giảm giá sàn không còn đủ lượt cho đơn này");
+        assertThat(p.shops().get(1).adminDiscountAmount()).isZero();
+        assertThat(p.adminDiscountAmount()).isEqualTo(10_000L);
+    }
+
+    @Test
+    void multiShopCheckoutConsumesOneUsePerOrder() {
+        var s = twoShops();
+        var buyer = createUser();
+        fillCart(buyer, s);
+        var code = "MUL" + suffix();
+        createAdminVoucher(code, VoucherDiscountType.FIXED_AMOUNT, 10_000L, 0L, null);
+
+        var placed = cartService.checkout(
+            buyer,
+            cartRequest(PaymentMethod.COD, Map.of(s.shop1(), code, s.shop2(), code.toLowerCase(Locale.ROOT)))
+        );
+
+        assertThat(placed).hasSize(2).allSatisfy(o -> {
+            assertThat(o.adminVoucherCode()).isEqualTo(code);
+            assertThat(o.adminDiscountAmount()).isEqualTo(10_000L);
+        });
+        assertThat(usedCount(code)).isEqualTo(2);
+    }
+
+    @Test
+    void multiShopOverLimitRollsBackEverything() {
+        var s = twoShops();
+        var code = "OVR" + suffix();
+        createAdminVoucher(code, VoucherDiscountType.FIXED_AMOUNT, 10_000L, 0L, 3);
+        placeSingleUse(code);
+        placeSingleUse(code);
+        assertThat(usedCount(code)).isEqualTo(2);
+
+        var buyer = createUser();
+        fillCart(buyer, s);
+        var request = cartRequest(PaymentMethod.COD, Map.of(s.shop1(), code, s.shop2(), code));
+
+        assertThatThrownBy(() -> cartService.checkout(buyer, request))
+            .isInstanceOfSatisfying(
+                ResponseStatusException.class,
+                ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT)
+            );
+        assertThat(orderService.getMine(buyer)).isEmpty();
+        assertThat(usedCount(code)).isEqualTo(2);
+        assertThat(cartService.getCart(buyer).items()).hasSize(2);
+    }
+
+    @Test
+    void vietQrSessionAmountIncludesAdminDiscount() {
+        var s = twoShops();
+        var buyer = createUser();
+        fillCart(buyer, s);
+        var code = "QR" + suffix();
+        createAdminVoucher(code, VoucherDiscountType.FIXED_AMOUNT, 10_000L, 0L, null);
+
+        var placed = cartService.checkout(
+            buyer,
+            cartRequest(PaymentMethod.VIETQR, Map.of(s.shop1(), code, s.shop2(), code))
+        );
+
+        var sum = placed.stream().mapToLong(OrderResponse::total).sum();
+        var txnRef = Objects.requireNonNull(placed.getFirst().paymentTxnRef());
+        assertThat(paymentTransactions.findByTxnRef(txnRef).orElseThrow().getAmount()).isEqualTo(sum);
+        assertThat(sum).isEqualTo(500_000L + 60_000L - 20_000L);
+    }
+
+    @Test
+    void concurrentCheckoutsWithShopAndAdminVouchersDoNotDeadlock() throws Exception {
+        var s = twoShops();
+        var suffix = suffix();
+        createShopVoucher(s.owner1(), s.shop1(), "CA" + suffix);
+        createShopVoucher(s.owner2(), s.shop2(), "CB" + suffix);
+        var code = "DL" + suffix;
+        createAdminVoucher(code, VoucherDiscountType.FIXED_AMOUNT, 10_000L, 0L, null);
+
+        var buyers = List.of(createUser(), createUser());
+        for (var buyer : buyers) {
+            fillCart(buyer, s);
+        }
+
+        var readyLatch = new CountDownLatch(2);
+        var startLatch = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var futures = new ArrayList<Future<?>>();
+            for (var buyer : buyers) {
+                futures.add(executor.submit(() -> {
+                    readyLatch.countDown();
+                    startLatch.await(10, TimeUnit.SECONDS);
+                    return cartService.checkout(
+                        buyer,
+                        new CartCheckoutRequest(
+                            "An", "0901234567", "Ha Noi", null, PaymentMethod.COD,
+                            Map.of(s.shop1(), "CA" + suffix, s.shop2(), "CB" + suffix),
+                            Map.of(s.shop1(), code, s.shop2(), code)
+                        )
+                    );
+                }));
+            }
+            assertThat(readyLatch.await(10, TimeUnit.SECONDS)).isTrue();
+            startLatch.countDown();
+            for (var future : futures) {
+                future.get(30, TimeUnit.SECONDS);
+            }
+            assertThat(usedCount(code)).isEqualTo(4);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void concurrentLastUseOnlyOneBuyerWins() throws Exception {
+        var f = fixture();
+        var code = "LAST" + suffix();
+        createAdminVoucher(code, VoucherDiscountType.FIXED_AMOUNT, 10_000L, 0L, 1);
+        var buyers = List.of(createUser(), createUser());
+        for (var buyer : buyers) {
+            cartService.addItem(buyer, new CartItemRequest(f.variantId(), 1));
+        }
+
+        var readyLatch = new CountDownLatch(2);
+        var startLatch = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var futures = new ArrayList<Future<?>>();
+            for (var buyer : buyers) {
+                futures.add(executor.submit(() -> {
+                    readyLatch.countDown();
+                    startLatch.await(10, TimeUnit.SECONDS);
+                    return cartService.checkout(
+                        buyer,
+                        cartRequest(PaymentMethod.COD, Map.of(f.shopId(), code))
+                    );
+                }));
+            }
+            assertThat(readyLatch.await(10, TimeUnit.SECONDS)).isTrue();
+            startLatch.countDown();
+
+            var successes = 0;
+            var failures = new ArrayList<Throwable>();
+            for (var future : futures) {
+                try {
+                    future.get(30, TimeUnit.SECONDS);
+                    successes++;
+                } catch (ExecutionException ex) {
+                    failures.add(ex.getCause());
+                }
+            }
+            assertThat(successes).isEqualTo(1);
+            assertThat(failures).hasSize(1);
+            assertThat(failures.getFirst()).isInstanceOfSatisfying(
+                ResponseStatusException.class,
+                ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT)
+            );
+            assertThat(usedCount(code)).isEqualTo(1);
+        } finally {
+            executor.shutdownNow();
+        }
     }
 }

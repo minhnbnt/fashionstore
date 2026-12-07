@@ -25,6 +25,7 @@ import com.minhnbnt.fashionstore.features.shipping.ShippingFeeService;
 import com.minhnbnt.fashionstore.features.shop.ShopService;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
+import com.minhnbnt.fashionstore.features.voucher.service.AdminVoucherService;
 import com.minhnbnt.fashionstore.features.voucher.service.VoucherService;
 import com.minhnbnt.fashionstore.model.Cart;
 import com.minhnbnt.fashionstore.model.CartItem;
@@ -74,6 +75,8 @@ public class CartService {
     private final PaymentTransactionService paymentTransactions;
 
     private final VoucherService vouchers;
+
+    private final AdminVoucherService adminVouchers;
 
     /** FK bảo đảm upload tồn tại; thiếu là lỗi dữ liệu, fail loud. */
     private String imageUrlOf(UUID uploadId) {
@@ -190,10 +193,17 @@ public class CartService {
                 .add(new VoucherLineItem(variant.getProductId(), lineTotal));
         }
 
+        var cartSubtotal = 0L;
+        for (var totals : totalsByShop.values()) {
+            cartSubtotal += totals.subtotal();
+        }
+        var claimed = new HashMap<String, Integer>();
+
         var shopPreviews = new ArrayList<ShopCheckoutPreview>();
         var subtotal = 0L;
         var shippingFee = 0L;
         var discountAmount = 0L;
+        var adminDiscountAmount = 0L;
         for (var entry : totalsByShop.entrySet()) {
             var shopId = entry.getKey();
             var totals = entry.getValue();
@@ -215,6 +225,25 @@ public class CartService {
                 voucherError = voucherQuote.error();
             }
 
+            var rawAdminCode = resolveShopVoucherCode(request.adminVouchers(), shopId);
+            String appliedAdminCode = null;
+            var adminDiscount = 0L;
+            String adminError = null;
+            if (rawAdminCode != null) {
+                var adminQuote = adminVouchers.quoteForPreview(
+                    rawAdminCode,
+                    cartSubtotal,
+                    totals.subtotal() - shopDiscount,
+                    claimed.getOrDefault(AdminVoucherService.normalizeCode(rawAdminCode), 0)
+                );
+                appliedAdminCode = adminQuote.voucherCode();
+                adminError = adminQuote.error();
+                if (adminError == null) {
+                    adminDiscount = adminQuote.discountAmount();
+                    claimed.merge(adminQuote.voucherCode(), 1, Integer::sum);
+                }
+            }
+
             shopPreviews.add(new ShopCheckoutPreview(
                 shopId,
                 totals.itemCount(),
@@ -223,22 +252,27 @@ public class CartService {
                 quote.originalFee(),
                 quote.freeShipApplied(),
                 quote.amountToFreeShip(),
-                totals.subtotal() + quote.fee() - shopDiscount,
+                totals.subtotal() + quote.fee() - shopDiscount - adminDiscount,
                 appliedCode,
                 shopDiscount,
-                voucherError
+                voucherError,
+                appliedAdminCode,
+                adminDiscount,
+                adminError
             ));
             subtotal += totals.subtotal();
             shippingFee += quote.fee();
             discountAmount += shopDiscount;
+            adminDiscountAmount += adminDiscount;
         }
 
         return new CheckoutPreviewResponse(
             shopPreviews,
             subtotal,
             shippingFee,
-            subtotal + shippingFee - discountAmount,
-            discountAmount
+            subtotal + shippingFee - discountAmount - adminDiscountAmount,
+            discountAmount,
+            adminDiscountAmount
         );
     }
 
@@ -328,6 +362,16 @@ public class CartService {
             throw new CartCheckoutBlockedException(problems);
         }
 
+        var cartSubtotal = 0L;
+        for (var totals : totalsByShop.values()) {
+            cartSubtotal += totals.subtotal();
+        }
+
+        var adminCodes = request.adminVouchers();
+        if (adminCodes != null) {
+            adminVouchers.lockByCodes(adminCodes.values());
+        }
+
         var method = request.resolvedPaymentMethod();
         var placed = new ArrayList<OrderResponse>();
 
@@ -346,10 +390,11 @@ public class CartService {
                         request.shippingPhone(),
                         request.shippingAddress(),
                         PaymentMethod.VIETQR,
-                        resolveShopVoucherCode(request.shopVouchers(), entry.getKey())
+                        resolveShopVoucherCode(request.shopVouchers(), entry.getKey()),
+                        resolveShopVoucherCode(request.adminVouchers(), entry.getKey())
                     ),
                     expiresAt,
-                    0L
+                    cartSubtotal
                 );
                 createdOrders.add(draft.order());
                 draftResponses.add(draft.response());
@@ -362,7 +407,7 @@ public class CartService {
         } else {
             var combinedTotal = 0L;
             for (Map.Entry<UUID, List<CheckoutItemRequest>> entry : linesByShop.entrySet()) {
-                var placedOrder = orders.checkout(
+                var placedOrder = orders.checkoutForCart(
                     buyerId,
                     new CheckoutRequest(
                         entry.getKey(),
@@ -371,8 +416,10 @@ public class CartService {
                         request.shippingPhone(),
                         request.shippingAddress(),
                         PaymentMethod.COD,
-                        resolveShopVoucherCode(request.shopVouchers(), entry.getKey())
-                    )
+                        resolveShopVoucherCode(request.shopVouchers(), entry.getKey()),
+                        resolveShopVoucherCode(request.adminVouchers(), entry.getKey())
+                    ),
+                    cartSubtotal
                 );
                 combinedTotal += placedOrder.total();
                 placed.add(placedOrder);
