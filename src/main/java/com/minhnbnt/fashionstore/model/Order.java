@@ -45,6 +45,12 @@ public class Order implements Persistable<UUID> {
 
     private long discountAmount;
 
+    private @Nullable UUID adminVoucherId;
+
+    private @Nullable String adminVoucherCode;
+
+    private long adminDiscountAmount;
+
     private long total;
 
     private String shippingName;
@@ -149,6 +155,40 @@ public class Order implements Persistable<UUID> {
         String shippingPhone,
         String shippingAddress
     ) {
+        return createCod(
+            code,
+            shopId,
+            buyerId,
+            subtotal,
+            shippingFee,
+            voucherId,
+            voucherCode,
+            discountAmount,
+            null,
+            null,
+            0L,
+            shippingName,
+            shippingPhone,
+            shippingAddress
+        );
+    }
+
+    public static Order createCod(
+        String code,
+        UUID shopId,
+        UUID buyerId,
+        long subtotal,
+        long shippingFee,
+        @Nullable UUID voucherId,
+        @Nullable String voucherCode,
+        long discountAmount,
+        @Nullable UUID adminVoucherId,
+        @Nullable String adminVoucherCode,
+        long adminDiscountAmount,
+        String shippingName,
+        String shippingPhone,
+        String shippingAddress
+    ) {
         var now = Instant.now();
         return new Order(
             UUID.randomUUID(),
@@ -163,7 +203,10 @@ public class Order implements Persistable<UUID> {
             voucherId,
             voucherCode,
             discountAmount,
-            subtotal + shippingFee - discountAmount,
+            adminVoucherId,
+            adminVoucherCode,
+            adminDiscountAmount,
+            subtotal + shippingFee - discountAmount - adminDiscountAmount,
             shippingName,
             shippingPhone,
             shippingAddress,
@@ -227,6 +270,42 @@ public class Order implements Persistable<UUID> {
         String shippingAddress,
         Instant paymentExpiresAt
     ) {
+        return createVietQr(
+            code,
+            shopId,
+            buyerId,
+            subtotal,
+            shippingFee,
+            voucherId,
+            voucherCode,
+            discountAmount,
+            null,
+            null,
+            0L,
+            shippingName,
+            shippingPhone,
+            shippingAddress,
+            paymentExpiresAt
+        );
+    }
+
+    public static Order createVietQr(
+        String code,
+        UUID shopId,
+        UUID buyerId,
+        long subtotal,
+        long shippingFee,
+        @Nullable UUID voucherId,
+        @Nullable String voucherCode,
+        long discountAmount,
+        @Nullable UUID adminVoucherId,
+        @Nullable String adminVoucherCode,
+        long adminDiscountAmount,
+        String shippingName,
+        String shippingPhone,
+        String shippingAddress,
+        Instant paymentExpiresAt
+    ) {
         var now = Instant.now();
         return new Order(
             UUID.randomUUID(),
@@ -241,7 +320,10 @@ public class Order implements Persistable<UUID> {
             voucherId,
             voucherCode,
             discountAmount,
-            subtotal + shippingFee - discountAmount,
+            adminVoucherId,
+            adminVoucherCode,
+            adminDiscountAmount,
+            subtotal + shippingFee - discountAmount - adminDiscountAmount,
             shippingName,
             shippingPhone,
             shippingAddress,
@@ -266,6 +348,10 @@ public class Order implements Persistable<UUID> {
 
     public long netMerchandiseTotal() {
         return Math.max(0L, subtotal - discountAmount);
+    }
+
+    public long netMerchandiseTotalPaid() {
+        return Math.max(0L, subtotal - discountAmount - adminDiscountAmount);
     }
 
     public void markPaid() {

@@ -345,7 +345,8 @@ public class CartService {
                         PaymentMethod.VIETQR,
                         resolveShopVoucherCode(request.shopVouchers(), entry.getKey())
                     ),
-                    expiresAt
+                    expiresAt,
+                    0L
                 );
                 createdOrders.add(draft.order());
                 draftResponses.add(draft.response());
