@@ -43,8 +43,24 @@ public record CheckoutRequest(
 
     @Schema(description = "Mã giảm giá của shop áp dụng cho đơn này", nullable = true, example = "SUMMER50K")
     @Nullable
-    String voucherCode
+    String voucherCode,
+
+    @Schema(description = "Mã giảm giá toàn sàn áp dụng cho đơn này", nullable = true)
+    @Nullable
+    String adminVoucherCode
 ) {
+
+    public CheckoutRequest(
+        UUID shopId,
+        List<CheckoutItemRequest> items,
+        String shippingName,
+        String shippingPhone,
+        String shippingAddress,
+        @Nullable PaymentMethod paymentMethod,
+        @Nullable String voucherCode
+    ) {
+        this(shopId, items, shippingName, shippingPhone, shippingAddress, paymentMethod, voucherCode, null);
+    }
 
     public CheckoutRequest(
         UUID shopId,
@@ -53,7 +69,7 @@ public record CheckoutRequest(
         String shippingPhone,
         String shippingAddress
     ) {
-        this(shopId, items, shippingName, shippingPhone, shippingAddress, PaymentMethod.COD, null);
+        this(shopId, items, shippingName, shippingPhone, shippingAddress, PaymentMethod.COD, null, null);
     }
 
     public CheckoutRequest(
@@ -64,7 +80,7 @@ public record CheckoutRequest(
         String shippingAddress,
         @Nullable PaymentMethod paymentMethod
     ) {
-        this(shopId, items, shippingName, shippingPhone, shippingAddress, paymentMethod, null);
+        this(shopId, items, shippingName, shippingPhone, shippingAddress, paymentMethod, null, null);
     }
 
     public PaymentMethod resolvedPaymentMethod() {

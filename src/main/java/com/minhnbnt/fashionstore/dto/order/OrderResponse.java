@@ -143,8 +143,67 @@ public record OrderResponse(
     String voucherCode,
 
     @Schema(description = "Số tiền được giảm từ voucher của shop, VND", example = "50000")
-    long discountAmount
+    long discountAmount,
+
+    @Nullable
+    @Schema(description = "ID mã giảm giá toàn sàn đã áp dụng", nullable = true)
+    UUID adminVoucherId,
+
+    @Nullable
+    @Schema(description = "Mã giảm giá toàn sàn đã áp dụng", nullable = true, example = "SALE10")
+    String adminVoucherCode,
+
+    @Schema(description = "Số tiền được giảm từ voucher toàn sàn, VND", example = "45000")
+    long adminDiscountAmount
 ) {
+
+    public OrderResponse(
+        UUID id,
+        String code,
+        UUID shopId,
+        String shopName,
+        @Nullable String shopSlug,
+        UUID buyerId,
+        String status,
+        String paymentStatus,
+        String paymentMethod,
+        long subtotal,
+        long shippingFee,
+        long total,
+        String shippingName,
+        String shippingPhone,
+        String shippingAddress,
+        @Nullable String shippingCarrier,
+        @Nullable String trackingCode,
+        @Nullable String note,
+        @Nullable String cancelReason,
+        @Nullable String cancelNote,
+        @Nullable String cancelledBy,
+        @Nullable Instant confirmedAt,
+        @Nullable Instant shippedAt,
+        @Nullable Instant deliveredAt,
+        @Nullable Instant receivedAt,
+        @Nullable Instant autoCompleteAt,
+        @Nullable Instant cancelledAt,
+        @Nullable String returnStatus,
+        List<OrderItemResponse> items,
+        Instant createdAt,
+        @Nullable String paymentTxnRef,
+        @Nullable String paymentQrUrl,
+        @Nullable Instant paymentExpiresAt,
+        @Nullable UUID voucherId,
+        @Nullable String voucherCode,
+        long discountAmount
+    ) {
+        this(
+            id, code, shopId, shopName, shopSlug, buyerId, status, paymentStatus, paymentMethod,
+            subtotal, shippingFee, total, shippingName, shippingPhone, shippingAddress,
+            shippingCarrier, trackingCode, note, cancelReason, cancelNote, cancelledBy,
+            confirmedAt, shippedAt, deliveredAt, receivedAt, autoCompleteAt, cancelledAt,
+            returnStatus, items, createdAt, paymentTxnRef, paymentQrUrl, paymentExpiresAt,
+            voucherId, voucherCode, discountAmount, null, null, 0L
+        );
+    }
 
     public OrderResponse(
         UUID id,
@@ -212,6 +271,9 @@ public record OrderResponse(
             null,
             null,
             null,
+            null,
+            null,
+            0L,
             null,
             null,
             0L
@@ -289,6 +351,9 @@ public record OrderResponse(
             paymentExpiresAt,
             null,
             null,
+            0L,
+            null,
+            null,
             0L
         );
     }
@@ -334,7 +399,10 @@ public record OrderResponse(
             expiresAt,
             voucherId,
             voucherCode,
-            discountAmount
+            discountAmount,
+            adminVoucherId,
+            adminVoucherCode,
+            adminDiscountAmount
         );
     }
 }

@@ -40,6 +40,7 @@ import com.minhnbnt.fashionstore.features.settings.SystemSettingsService;
 import com.minhnbnt.fashionstore.features.shipping.ShippingFeeService;
 import com.minhnbnt.fashionstore.features.shop.ShopAuditService;
 import com.minhnbnt.fashionstore.features.shop.ShopService;
+import com.minhnbnt.fashionstore.features.voucher.service.AdminVoucherService;
 import com.minhnbnt.fashionstore.features.voucher.service.VoucherService;
 import com.minhnbnt.fashionstore.model.AdminCancelReason;
 import com.minhnbnt.fashionstore.model.BuyerCancelReason;
@@ -131,6 +132,8 @@ public class OrderService {
 
     private final VoucherService vouchers;
 
+    private final AdminVoucherService adminVouchers;
+
     // Single source of truth for the pending-order confirmation timeout. Both the
     // seller-facing confirm() deadline check and the background auto-cancel job read this.
     @Value("${fashionstore.order.pending-timeout-hours:24}")
@@ -158,24 +161,34 @@ public class OrderService {
 
     @Transactional
     public OrderResponse checkout(@NonNull UUID buyerId, @NonNull CheckoutRequest request) {
+        return checkoutForCart(buyerId, request, 0L);
+    }
+
+    @Transactional
+    public OrderResponse checkoutForCart(
+        @NonNull UUID buyerId,
+        @NonNull CheckoutRequest request,
+        long cartSubtotal
+    ) {
         var method = request.resolvedPaymentMethod();
         if (method == PaymentMethod.VIETQR) {
             var expiresAt = nextPaymentExpiresAt();
-            var draft = checkoutVietQrDraft(buyerId, request, expiresAt);
+            var draft = checkoutVietQrDraft(buyerId, request, expiresAt, cartSubtotal);
             var tx = paymentTransactions.createSession(buyerId, List.of(draft.order()), expiresAt);
             return draft.response().withPaymentSession(tx.getTxnRef(), tx.getQrImageUrl(), tx.getExpiresAt());
         }
 
-        return checkoutCod(buyerId, request);
+        return checkoutCod(buyerId, request, cartSubtotal);
     }
 
     @Transactional
     public VietQrDraftOrder checkoutVietQrDraft(
         @NonNull UUID buyerId,
         @NonNull CheckoutRequest request,
-        @NonNull Instant expiresAt
+        @NonNull Instant expiresAt,
+        long cartSubtotal
     ) {
-        var prepared = prepareCheckout(buyerId, request, PaymentMethod.VIETQR);
+        var prepared = prepareCheckout(buyerId, request, PaymentMethod.VIETQR, cartSubtotal);
 
         var order = Order.createVietQr(
             generateCode(),
@@ -186,6 +199,9 @@ public class OrderService {
             prepared.voucherId(),
             prepared.voucherCode(),
             prepared.discountAmount(),
+            prepared.adminVoucherId(),
+            prepared.adminVoucherCode(),
+            prepared.adminDiscountAmount(),
             request.shippingName(),
             request.shippingPhone(),
             request.shippingAddress(),
@@ -199,8 +215,8 @@ public class OrderService {
         return new VietQrDraftOrder(order, toResponse(order, createdItems));
     }
 
-    private OrderResponse checkoutCod(UUID buyerId, CheckoutRequest request) {
-        var prepared = prepareCheckout(buyerId, request, PaymentMethod.COD);
+    private OrderResponse checkoutCod(UUID buyerId, CheckoutRequest request, long cartSubtotal) {
+        var prepared = prepareCheckout(buyerId, request, PaymentMethod.COD, cartSubtotal);
 
         var order = Order.createCod(
             generateCode(),
@@ -211,6 +227,9 @@ public class OrderService {
             prepared.voucherId(),
             prepared.voucherCode(),
             prepared.discountAmount(),
+            prepared.adminVoucherId(),
+            prepared.adminVoucherCode(),
+            prepared.adminDiscountAmount(),
             request.shippingName(),
             request.shippingPhone(),
             request.shippingAddress()
@@ -239,11 +258,19 @@ public class OrderService {
         long shippingFee,
         @Nullable UUID voucherId,
         @Nullable String voucherCode,
-        long discountAmount
+        long discountAmount,
+        @Nullable UUID adminVoucherId,
+        @Nullable String adminVoucherCode,
+        long adminDiscountAmount
     ) {
     }
 
-    private PreparedCheckout prepareCheckout(UUID buyerId, CheckoutRequest request, PaymentMethod method) {
+    private PreparedCheckout prepareCheckout(
+        UUID buyerId,
+        CheckoutRequest request,
+        PaymentMethod method,
+        long cartSubtotal
+    ) {
         if (!shops.isShopApproved(request.shopId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Shop is not approved for selling");
         }
@@ -290,6 +317,14 @@ public class OrderService {
             ));
         }
 
+        // Khóa mã sàn trước voucher shop để hai checkout đồng thời không deadlock.
+        String adminCode = null;
+        var rawAdminCode = request.adminVoucherCode();
+        if (rawAdminCode != null && !rawAdminCode.isBlank()) {
+            adminCode = rawAdminCode;
+            adminVouchers.lockByCodes(List.of(adminCode));
+        }
+
         UUID voucherId = null;
         String voucherCode = null;
         var discountAmount = 0L;
@@ -313,9 +348,20 @@ public class OrderService {
             discountAmount = applied.discountAmount();
         }
 
+        UUID adminVoucherId = null;
+        String adminVoucherCode = null;
+        var adminDiscountAmount = 0L;
+        if (adminCode != null) {
+            var minBasis = Math.max(cartSubtotal, subtotal);
+            var adminApplied = adminVouchers.redeemForOrder(adminCode, minBasis, subtotal - discountAmount);
+            adminVoucherId = adminApplied.voucherId();
+            adminVoucherCode = adminApplied.voucherCode();
+            adminDiscountAmount = adminApplied.discountAmount();
+        }
+
         // Phí ship do server tính theo cấu hình sàn, không nhận từ client.
         var shippingFee = shipping.quote(subtotal, itemCount).fee();
-        var total = subtotal + shippingFee - discountAmount;
+        var total = subtotal + shippingFee - discountAmount - adminDiscountAmount;
         paymentGateways.requireAvailable(method, total);
 
         for (var snapshot : snapshots) {
@@ -328,7 +374,17 @@ public class OrderService {
             }
         }
 
-        return new PreparedCheckout(snapshots, subtotal, shippingFee, voucherId, voucherCode, discountAmount);
+        return new PreparedCheckout(
+            snapshots,
+            subtotal,
+            shippingFee,
+            voucherId,
+            voucherCode,
+            discountAmount,
+            adminVoucherId,
+            adminVoucherCode,
+            adminDiscountAmount
+        );
     }
 
     private List<OrderItem> persistOrderItemsAndMovements(
@@ -868,7 +924,10 @@ public class OrderService {
             returnRequests.listForOrder(orderId),
             order.getVoucherId(),
             order.getVoucherCode(),
-            order.getDiscountAmount()
+            order.getDiscountAmount(),
+            order.getAdminVoucherId(),
+            order.getAdminVoucherCode(),
+            order.getAdminDiscountAmount()
         );
     }
 
@@ -1503,6 +1562,7 @@ public class OrderService {
         if (order.getVoucherId() != null) {
             vouchers.releaseVoucherUsage(order.getVoucherId());
         }
+        adminVouchers.releaseUsage(order.getAdminVoucherId());
         for (var item : orderItems) {
             if (item.getVariantId() == null) {
                 continue;
@@ -1750,7 +1810,10 @@ public class OrderService {
             order.getPaymentExpiresAt(),
             order.getVoucherId(),
             order.getVoucherCode(),
-            order.getDiscountAmount()
+            order.getDiscountAmount(),
+            order.getAdminVoucherId(),
+            order.getAdminVoucherCode(),
+            order.getAdminDiscountAmount()
         );
     }
 
