@@ -338,6 +338,13 @@ public class Order implements Persistable<UUID> {
         return Math.max(0L, subtotal - discountAmount - adminDiscountAmount);
     }
 
+    public long settlementDeductionForRefund(long refundAmount) {
+        if (refundAmount >= netMerchandiseTotalPaid()) {
+            return netMerchandiseTotal();
+        }
+        return refundAmount;
+    }
+
     public void markPaid() {
         markPaid(Instant.now());
     }
