@@ -393,7 +393,7 @@ class ReturnRequestServiceUnitTest {
         assertThat(order.getPaymentStatus()).isEqualTo(PaymentStatus.REFUND_PENDING);
         verify(productStock).incrementVariantStock(variantId, 2);
         verify(productStock).recordStockMovement(variantId, shopId, 2, "ORDER_RETURN", order.getId());
-        verify(revenue).adjustSettlementOnReturn(order.getId(), 230_000L);
+        verify(revenue).adjustSettlementOnReturn(order.getId(), 200_000L);
         verify(orders).save(order);
         verify(paymentTransactions).flagOrderRefund(
             order.getId(),

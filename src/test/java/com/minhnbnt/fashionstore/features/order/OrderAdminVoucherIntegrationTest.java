@@ -6,7 +6,9 @@ import com.minhnbnt.fashionstore.dto.cart.CartItemRequest;
 import com.minhnbnt.fashionstore.dto.cart.CheckoutPreviewRequest;
 import com.minhnbnt.fashionstore.dto.catalog.CreateVariantRequest;
 import com.minhnbnt.fashionstore.dto.identity.CreateUserRequest;
+import com.minhnbnt.fashionstore.dto.order.ApproveReturnRequest;
 import com.minhnbnt.fashionstore.dto.order.CheckoutItemRequest;
+import com.minhnbnt.fashionstore.dto.order.CreateReturnRequest;
 import com.minhnbnt.fashionstore.dto.order.CheckoutRequest;
 import com.minhnbnt.fashionstore.dto.order.OrderResponse;
 import com.minhnbnt.fashionstore.dto.voucher.CreateAdminVoucherRequest;
@@ -15,12 +17,16 @@ import com.minhnbnt.fashionstore.features.cart.CartService;
 import com.minhnbnt.fashionstore.features.catalog.CatalogService;
 import com.minhnbnt.fashionstore.features.identity.UserService;
 import com.minhnbnt.fashionstore.features.shop.ShopService;
+import com.minhnbnt.fashionstore.features.order.repository.SellerSettlementRepository;
+import com.minhnbnt.fashionstore.features.payment.PaymentFlowService;
 import com.minhnbnt.fashionstore.features.payment.PaymentTransactionService;
+import com.minhnbnt.fashionstore.features.payment.TransferOutcome;
 import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
 import com.minhnbnt.fashionstore.features.voucher.repository.AdminVoucherRepository;
 import com.minhnbnt.fashionstore.features.voucher.service.AdminVoucherService;
 import com.minhnbnt.fashionstore.features.voucher.service.VoucherService;
 import com.minhnbnt.fashionstore.model.PaymentMethod;
+import com.minhnbnt.fashionstore.model.SettlementStatus;
 import com.minhnbnt.fashionstore.model.VoucherDiscountType;
 import com.minhnbnt.fashionstore.model.VoucherProductScope;
 import com.minhnbnt.fashionstore.model.VoucherVisibility;
@@ -68,6 +74,15 @@ class OrderAdminVoucherIntegrationTest {
 
     @Autowired
     private PaymentTransactionService paymentTransactions;
+
+    @Autowired
+    private ReturnRequestService returnRequestService;
+
+    @Autowired
+    private PaymentFlowService paymentFlow;
+
+    @Autowired
+    private SellerSettlementRepository settlements;
 
     @Autowired
     private VoucherService voucherService;
@@ -318,6 +333,119 @@ class OrderAdminVoucherIntegrationTest {
 
         assertThat(detail.adminDiscountAmount()).isEqualTo(45_000L);
         assertThat(detail.adminVoucherCode()).isEqualTo(order.adminVoucherCode());
+    }
+
+    private record Delivered(Fixture f, OrderResponse order, String txnRef) {
+    }
+
+    private Delivered placePaidAndDelivered() {
+        var f = fixture();
+        var s = suffix();
+        createShopVoucher(f.ownerId(), f.shopId(), "SHOPV" + s);
+        createAdminVoucher("ADM" + s, 0L);
+        var order = orderService.checkout(
+            f.buyerId(),
+            new CheckoutRequest(
+                f.shopId(),
+                List.of(new CheckoutItemRequest(f.variantId(), 2)),
+                "A",
+                "0900000000",
+                "HN",
+                PaymentMethod.VIETQR,
+                "SHOPV" + s,
+                "ADM" + s
+            )
+        );
+        var txnRef = Objects.requireNonNull(order.paymentTxnRef());
+        var transfer = paymentFlow.processIncomingTransfer("CK " + txnRef, order.total(), "FT-" + txnRef, "{}");
+        assertThat(transfer.outcome()).isEqualTo(TransferOutcome.SUCCESS);
+        orderService.confirm(f.ownerId(), order.id());
+        orderService.ship(f.ownerId(), order.id());
+        orderService.deliver(f.ownerId(), order.id());
+        return new Delivered(f, order, txnRef);
+    }
+
+    private UUID createReturn(Delivered d) {
+        return returnRequestService.create(
+            d.f().buyerId(),
+            d.order().id(),
+            new CreateReturnRequest("DAMAGED", "Loi duong may", List.of())
+        ).id();
+    }
+
+    @Test
+    void settlementGrossIgnoresAdminDiscount() {
+        var d = placePaidAndDelivered();
+
+        var settlement = settlements.findByOrderId(d.order().id()).orElseThrow();
+        assertThat(settlement.getGrossAmount()).isEqualTo(450_000L);
+    }
+
+    @Test
+    void refundCapIsAmountBuyerPaid() {
+        var d = placePaidAndDelivered();
+        var returnId = createReturn(d);
+
+        assertThatThrownBy(() -> returnRequestService.approve(
+            d.f().ownerId(), returnId, new ApproveReturnRequest("REFUND", 405_001L, "too much")
+        ))
+            .isInstanceOfSatisfying(
+                ResponseStatusException.class,
+                ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST)
+            );
+
+        var approved = returnRequestService.approve(
+            d.f().ownerId(), returnId, new ApproveReturnRequest("REFUND", 405_000L, "ok")
+        );
+        assertThat(approved.status()).isEqualTo("APPROVED");
+    }
+
+    @Test
+    void fullRefundOfAdminVoucherOrderCancelsSettlement() {
+        var d = placePaidAndDelivered();
+        var returnId = createReturn(d);
+
+        returnRequestService.approve(
+            d.f().ownerId(), returnId, new ApproveReturnRequest("REFUND", 405_000L, "full")
+        );
+        returnRequestService.complete(d.f().ownerId(), returnId, "received");
+
+        var settlement = settlements.findByOrderId(d.order().id()).orElseThrow();
+        assertThat(settlement.getStatus()).isEqualTo(SettlementStatus.CANCELLED);
+        var session = paymentFlow.getSessionForViewer(d.f().buyerId(), false, d.txnRef());
+        assertThat(session.refundStatus()).isEqualTo("PENDING");
+        assertThat(session.refundAmount()).isEqualTo(405_000L);
+    }
+
+    @Test
+    void partialRefundDeductsRefundAmount() {
+        var d = placePaidAndDelivered();
+        var returnId = createReturn(d);
+
+        returnRequestService.approve(
+            d.f().ownerId(), returnId, new ApproveReturnRequest("REFUND", 100_000L, "partial")
+        );
+        returnRequestService.complete(d.f().ownerId(), returnId, "received");
+
+        var settlement = settlements.findByOrderId(d.order().id()).orElseThrow();
+        assertThat(settlement.getGrossAmount()).isEqualTo(350_000L);
+        assertThat(settlement.getStatus()).isEqualTo(SettlementStatus.RELEASED);
+    }
+
+    @Test
+    void refundWithoutAmountDefaultsToAmountBuyerPaid() {
+        var d = placePaidAndDelivered();
+        var returnId = createReturn(d);
+
+        returnRequestService.approve(
+            d.f().ownerId(), returnId, new ApproveReturnRequest("REFUND", null, "default")
+        );
+        returnRequestService.complete(d.f().ownerId(), returnId, "received");
+
+        var settlement = settlements.findByOrderId(d.order().id()).orElseThrow();
+        assertThat(settlement.getStatus()).isEqualTo(SettlementStatus.CANCELLED);
+        var session = paymentFlow.getSessionForViewer(d.f().buyerId(), false, d.txnRef());
+        assertThat(session.refundAmount()).isEqualTo(405_000L);
     }
 
     private record Shops(UUID owner1, UUID shop1, UUID variant1, UUID owner2, UUID shop2, UUID variant2) {

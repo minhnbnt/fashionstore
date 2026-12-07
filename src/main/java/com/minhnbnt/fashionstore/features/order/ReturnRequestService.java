@@ -188,7 +188,7 @@ public class ReturnRequestService {
 
         var order = findOrderOrNull(req.getOrderId());
         var requestedRefund = request.refundAmount();
-        if (order != null && requestedRefund != null && requestedRefund > order.netMerchandiseTotal()) {
+        if (order != null && requestedRefund != null && requestedRefund > order.netMerchandiseTotalPaid()) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
                 "Refund amount cannot exceed net merchandise total"
@@ -296,10 +296,10 @@ public class ReturnRequestService {
             if (saved.getRefundAmount() != null && saved.getRefundAmount() > 0) {
                 refundAmount = saved.getRefundAmount();
             } else if ("REFUND".equalsIgnoreCase(resolution)) {
-                refundAmount = order.netMerchandiseTotal();
+                refundAmount = order.netMerchandiseTotalPaid();
             }
 
-            revenue.adjustSettlementOnReturn(order.getId(), refundAmount);
+            revenue.adjustSettlementOnReturn(order.getId(), order.settlementDeductionForRefund(refundAmount));
 
             if (refundAmount > 0) {
                 order.markRefundPending();
