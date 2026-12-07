@@ -288,9 +288,12 @@ public class AdminVoucherService {
     }
 
     @Transactional
-    public void lockByCodes(Collection<String> rawCodes) {
+    public void lockByCodes(Collection<? extends @Nullable String> rawCodes) {
         var codes = new TreeSet<String>();
         for (var raw : rawCodes) {
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
             var code = normalizeCode(raw);
             if (code.isEmpty()) {
                 continue;

@@ -27,6 +27,7 @@ import com.minhnbnt.fashionstore.model.VoucherVisibility;
 import com.minhnbnt.fashionstore.test.ProductTestFixtures;
 import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -39,6 +40,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -498,6 +500,86 @@ class OrderAdminVoucherIntegrationTest {
         } finally {
             executor.shutdownNow();
         }
+    }
+
+    @RepeatedTest(3)
+    void concurrentCheckoutsWithCrossingAdminCodesDoNotDeadlock() throws Exception {
+        var s = twoShops();
+        var suffix = suffix();
+        createShopVoucher(s.owner1(), s.shop1(), "XA" + suffix);
+        createShopVoucher(s.owner2(), s.shop2(), "XB" + suffix);
+        var codeX = "CX" + suffix;
+        var codeY = "CY" + suffix;
+        createAdminVoucher(codeX, VoucherDiscountType.FIXED_AMOUNT, 10_000L, 0L, null);
+        createAdminVoucher(codeY, VoucherDiscountType.FIXED_AMOUNT, 10_000L, 0L, null);
+
+        var buyer1 = createUser();
+        var buyer2 = createUser();
+        fillCart(buyer1, s);
+        fillCart(buyer2, s);
+        var shopVouchers = Map.of(s.shop1(), "XA" + suffix, s.shop2(), "XB" + suffix);
+        var requests = List.of(
+            Map.entry(buyer1, Map.of(s.shop1(), codeX, s.shop2(), codeY)),
+            Map.entry(buyer2, Map.of(s.shop1(), codeY, s.shop2(), codeX))
+        );
+
+        var readyLatch = new CountDownLatch(2);
+        var startLatch = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var futures = new ArrayList<Future<?>>();
+            for (var entry : requests) {
+                futures.add(executor.submit(() -> {
+                    readyLatch.countDown();
+                    startLatch.await(10, TimeUnit.SECONDS);
+                    return cartService.checkout(
+                        entry.getKey(),
+                        new CartCheckoutRequest(
+                            "An", "0901234567", "Ha Noi", null, PaymentMethod.COD,
+                            shopVouchers,
+                            entry.getValue()
+                        )
+                    );
+                }));
+            }
+            assertThat(readyLatch.await(10, TimeUnit.SECONDS)).isTrue();
+            startLatch.countDown();
+            for (var future : futures) {
+                future.get(30, TimeUnit.SECONDS);
+            }
+            assertThat(usedCount(codeX)).isEqualTo(2);
+            assertThat(usedCount(codeY)).isEqualTo(2);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void checkoutIgnoresNullAdminVoucherEntry() {
+        var s = twoShops();
+        var buyer = createUser();
+        fillCart(buyer, s);
+        var code = "NL" + suffix();
+        createAdminVoucher(code, VoucherDiscountType.FIXED_AMOUNT, 10_000L, 0L, null);
+        var admin = new HashMap<UUID, @Nullable String>();
+        admin.put(s.shop1(), code);
+        admin.put(s.shop2(), null);
+
+        var placed = cartService.checkout(
+            buyer,
+            new CartCheckoutRequest(
+                "An", "0901234567", "Ha Noi", null, PaymentMethod.COD,
+                null, castAdmin(admin)
+            )
+        );
+
+        assertThat(placed).hasSize(2);
+        assertThat(usedCount(code)).isEqualTo(1);
+    }
+
+    @SuppressWarnings({"unchecked", "NullAway"})
+    private static Map<UUID, String> castAdmin(Map<UUID, @Nullable String> m) {
+        return (Map<UUID, String>) (Map<UUID, ?>) m;
     }
 
     @Test
