@@ -39,8 +39,39 @@ public record ShopCheckoutPreview(
 
     @Schema(description = "Thông báo lỗi nếu mã giảm giá không hợp lệ hoặc chưa đủ điều kiện", nullable = true)
     @Nullable
-    String voucherError
+    String voucherError,
+
+    @Schema(description = "Mã giảm giá toàn sàn đang áp dụng cho đơn này", nullable = true)
+    @Nullable
+    String adminVoucherCode,
+
+    @Schema(description = "Số tiền được giảm từ voucher toàn sàn, VND", example = "30000")
+    long adminDiscountAmount,
+
+    @Schema(description = "Thông báo lỗi nếu mã toàn sàn không áp dụng được", nullable = true)
+    @Nullable
+    String adminVoucherError
 ) {
+
+    public ShopCheckoutPreview(
+        UUID shopId,
+        int itemCount,
+        long subtotal,
+        long shippingFee,
+        long originalShippingFee,
+        boolean freeShipApplied,
+        long amountToFreeShip,
+        long total,
+        @Nullable String voucherCode,
+        long discountAmount,
+        @Nullable String voucherError
+    ) {
+        this(
+            shopId, itemCount, subtotal, shippingFee, originalShippingFee, freeShipApplied,
+            amountToFreeShip, total, voucherCode, discountAmount, voucherError, null, 0L, null
+        );
+    }
+
 
     public ShopCheckoutPreview(
         UUID shopId,
@@ -61,6 +92,9 @@ public record ShopCheckoutPreview(
             freeShipApplied,
             amountToFreeShip,
             total,
+            null,
+            0L,
+            null,
             null,
             0L,
             null

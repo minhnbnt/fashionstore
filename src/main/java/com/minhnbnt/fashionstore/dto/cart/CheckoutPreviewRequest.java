@@ -20,10 +20,21 @@ public record CheckoutPreviewRequest(
         nullable = true
     )
     @Nullable
-    Map<UUID, String> shopVouchers
+    Map<UUID, String> shopVouchers,
+
+    @Schema(description = "Mã giảm giá toàn sàn theo từng shop (shopId -> code)", nullable = true)
+    @Nullable
+    Map<UUID, String> adminVouchers
 ) {
 
     public CheckoutPreviewRequest(@Nullable List<UUID> variantIds) {
-        this(variantIds, null);
+        this(variantIds, null, null);
+    }
+
+    public CheckoutPreviewRequest(
+        @Nullable List<UUID> variantIds,
+        @Nullable Map<UUID, String> shopVouchers
+    ) {
+        this(variantIds, shopVouchers, null);
     }
 }

@@ -42,7 +42,11 @@ public record CartCheckoutRequest(
         nullable = true
     )
     @Nullable
-    Map<UUID, String> shopVouchers
+    Map<UUID, String> shopVouchers,
+
+    @Schema(description = "Mã giảm giá toàn sàn theo từng shop (shopId -> code)", nullable = true)
+    @Nullable
+    Map<UUID, String> adminVouchers
 ) {
 
     public CartCheckoutRequest(
@@ -51,7 +55,7 @@ public record CartCheckoutRequest(
         String shippingAddress,
         @Nullable List<UUID> variantIds
     ) {
-        this(shippingName, shippingPhone, shippingAddress, variantIds, PaymentMethod.COD, null);
+        this(shippingName, shippingPhone, shippingAddress, variantIds, PaymentMethod.COD, null, null);
     }
 
     public CartCheckoutRequest(
@@ -61,7 +65,18 @@ public record CartCheckoutRequest(
         @Nullable List<UUID> variantIds,
         @Nullable PaymentMethod paymentMethod
     ) {
-        this(shippingName, shippingPhone, shippingAddress, variantIds, paymentMethod, null);
+        this(shippingName, shippingPhone, shippingAddress, variantIds, paymentMethod, null, null);
+    }
+
+    public CartCheckoutRequest(
+        String shippingName,
+        String shippingPhone,
+        String shippingAddress,
+        @Nullable List<UUID> variantIds,
+        @Nullable PaymentMethod paymentMethod,
+        @Nullable Map<UUID, String> shopVouchers
+    ) {
+        this(shippingName, shippingPhone, shippingAddress, variantIds, paymentMethod, shopVouchers, null);
     }
 
     public PaymentMethod resolvedPaymentMethod() {

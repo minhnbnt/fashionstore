@@ -18,8 +18,21 @@ public record CheckoutPreviewResponse(
     long total,
 
     @Schema(description = "Tổng số tiền giảm giá từ voucher các shop, VND", example = "50000")
-    long discountAmount
+    long discountAmount,
+
+    @Schema(description = "Tổng số tiền giảm giá từ voucher toàn sàn, VND", example = "60000")
+    long adminDiscountAmount
 ) {
+
+    public CheckoutPreviewResponse(
+        List<ShopCheckoutPreview> shops,
+        long subtotal,
+        long shippingFee,
+        long total,
+        long discountAmount
+    ) {
+        this(shops, subtotal, shippingFee, total, discountAmount, 0L);
+    }
 
     public CheckoutPreviewResponse(
         List<ShopCheckoutPreview> shops,
@@ -27,6 +40,6 @@ public record CheckoutPreviewResponse(
         long shippingFee,
         long total
     ) {
-        this(shops, subtotal, shippingFee, total, 0L);
+        this(shops, subtotal, shippingFee, total, 0L, 0L);
     }
 }
