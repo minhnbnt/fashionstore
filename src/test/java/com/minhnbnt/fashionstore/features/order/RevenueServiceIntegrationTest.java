@@ -500,6 +500,57 @@ class RevenueServiceIntegrationTest {
         assertThat(daily.getFirst().orderCount()).isEqualTo(2);
     }
 
+    /**
+     * Đơn 500.000 có voucher shop 50.000 và mã sàn 45.000: người mua trả 405.000 tiền hàng,
+     * shop được hưởng 450.000.
+     */
+    private UUID deliveredAdminVoucherOrder(UUID shopId, UUID buyerId, String code) {
+        var orderId = deliveredOrder(shopId, buyerId, 500_000L, code);
+        jdbc.sql("""
+                UPDATE orders
+                SET discount_amount = 50000, admin_discount_amount = 45000, total = 405000
+                WHERE id = :id
+                """)
+            .param("id", orderId)
+            .update();
+        return orderId;
+    }
+
+    @Test
+    void fullRefundOfAdminVoucherOrderLeavesNoRevenue() {
+        var ownerId = mirroredUser();
+        var shopId = approvedShop(ownerId, "rev-adm-full-" + UUID.randomUUID().toString().substring(0, 8));
+        var buyerId = mirroredUser();
+
+        var orderId = deliveredAdminVoucherOrder(shopId, buyerId, "ORD-ADMFULL");
+        insertReturnRequest(orderId, shopId, buyerId, "COMPLETED", "REFUND", 405_000L);
+
+        var summary = revenue.getSummary(ownerId, shopId);
+        assertThat(summary.totalRevenue()).isEqualTo(0L);
+        assertThat(summary.totalOrders()).isEqualTo(1);
+
+        var daily = revenue.getDailyRevenue(ownerId, shopId);
+        assertThat(daily).hasSize(1);
+        assertThat(daily.getFirst().revenue()).isEqualTo(0L);
+    }
+
+    @Test
+    void partialRefundOfAdminVoucherOrderDeductsOnlyRefundFromShopGross() {
+        var ownerId = mirroredUser();
+        var shopId = approvedShop(ownerId, "rev-adm-part-" + UUID.randomUUID().toString().substring(0, 8));
+        var buyerId = mirroredUser();
+
+        var orderId = deliveredAdminVoucherOrder(shopId, buyerId, "ORD-ADMPART");
+        insertReturnRequest(orderId, shopId, buyerId, "COMPLETED", "REFUND", 100_000L);
+
+        var summary = revenue.getSummary(ownerId, shopId);
+        assertThat(summary.totalRevenue()).isEqualTo(350_000L);
+
+        var daily = revenue.getDailyRevenue(ownerId, shopId);
+        assertThat(daily).hasSize(1);
+        assertThat(daily.getFirst().revenue()).isEqualTo(350_000L);
+    }
+
     private void insertReturnRequest(
         UUID orderId,
         UUID shopId,
