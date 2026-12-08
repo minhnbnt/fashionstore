@@ -36,6 +36,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,6 +45,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -110,6 +114,9 @@ class OrderAdminVoucherIntegrationTest {
 
     @Autowired
     private Clock clock;
+
+    @Autowired
+    private JdbcConnectionDetails connectionDetails;
 
     private UUID createUser() {
         var id = UUID.randomUUID();
@@ -738,6 +745,144 @@ class OrderAdminVoucherIntegrationTest {
         } finally {
             executor.shutdownNow();
         }
+    }
+
+    /**
+     * Connection riêng ngoài pool Hikari (pool test chỉ có 2 connection, đã dành cho checkout và hủy đơn).
+     */
+    private Connection openDirectConnection() throws SQLException {
+        return DriverManager.getConnection(
+            connectionDetails.getJdbcUrl(),
+            connectionDetails.getUsername(),
+            connectionDetails.getPassword()
+        );
+    }
+
+    private static int backendPid(Connection connection) throws SQLException {
+        try (var statement = connection.createStatement();
+             var result = statement.executeQuery("SELECT pg_backend_pid()")) {
+            result.next();
+            return result.getInt(1);
+        }
+    }
+
+    /**
+     * Chờ tới khi có backend bị {@code blockerPid} chặn, trả về pid của backend đó.
+     */
+    private static int awaitBackendBlockedBy(Connection monitor, int blockerPid)
+        throws SQLException, InterruptedException {
+        var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
+        try (var query = monitor.prepareStatement("""
+                SELECT pid
+                FROM pg_stat_activity
+                WHERE ? = ANY(pg_blocking_pids(pid))
+                ORDER BY pid
+                LIMIT 1
+                """)) {
+            query.setInt(1, blockerPid);
+            while (System.nanoTime() < deadline) {
+                try (var result = query.executeQuery()) {
+                    if (result.next()) {
+                        return result.getInt(1);
+                    }
+                }
+                Thread.sleep(20);
+            }
+        }
+        throw new AssertionError("No backend became blocked by pid " + blockerPid);
+    }
+
+    /**
+     * Ép đúng thứ tự chen ngang gây deadlock nếu hủy đơn nhả voucher shop trước voucher sàn:
+     * checkout giữ khóa mã sàn X (khóa sẵn cho cả giỏ) rồi bị chặn ở tồn kho shop 1;
+     * trong lúc đó đơn cũ (dùng voucher shop S của shop 2 + mã sàn X) bị hủy;
+     * nhả chặn thì checkout đi tiếp sang shop 2 và cần khóa S.
+     */
+    @RepeatedTest(3)
+    void checkoutAgainstCancelOfOrderSharingVouchersDoesNotDeadlock() throws Exception {
+        var s = twoShops();
+        var suffix = suffix();
+        var shopCode = "DS" + suffix;
+        createShopVoucher(s.owner2(), s.shop2(), shopCode);
+        var adminCode = "DX" + suffix;
+        createAdminVoucher(adminCode, VoucherDiscountType.FIXED_AMOUNT, 10_000L, 0L, null);
+
+        var otherBuyer = createUser();
+        var existing = orderService.checkout(
+            otherBuyer,
+            new CheckoutRequest(
+                s.shop2(),
+                List.of(new CheckoutItemRequest(s.variant2(), 1)),
+                "A", "0900000000", "HN", PaymentMethod.COD,
+                shopCode,
+                adminCode
+            )
+        );
+        assertThat(existing.voucherId()).isNotNull();
+        assertThat(existing.adminVoucherId()).isNotNull();
+        assertThat(usedCount(adminCode)).isEqualTo(1);
+
+        var buyer = createUser();
+        cartService.addItem(buyer, new CartItemRequest(s.variant1(), 1));
+        cartService.addItem(buyer, new CartItemRequest(s.variant2(), 1));
+
+        var executor = Executors.newFixedThreadPool(2);
+        try (var gate = openDirectConnection(); var monitor = openDirectConnection()) {
+            gate.setAutoCommit(false);
+            var gatePid = backendPid(gate);
+            try (var lock = gate.prepareStatement("SELECT id FROM product_variant WHERE id = ? FOR UPDATE")) {
+                lock.setObject(1, s.variant1());
+                lock.executeQuery().close();
+            }
+
+            Future<List<OrderResponse>> checkout = executor.submit(() -> cartService.checkout(
+                buyer,
+                new CartCheckoutRequest(
+                    "An", "0901234567", "Ha Noi", null, PaymentMethod.COD,
+                    Map.of(s.shop2(), shopCode),
+                    Map.of(s.shop1(), adminCode, s.shop2(), adminCode)
+                )
+            ));
+            var checkoutPid = awaitBackendBlockedBy(monitor, gatePid);
+
+            Future<OrderResponse> cancel = executor.submit(() -> orderService.cancel(otherBuyer, existing.id()));
+            awaitBackendBlockedBy(monitor, checkoutPid);
+
+            gate.rollback();
+
+            var placed = checkout.get(30, TimeUnit.SECONDS);
+            var cancelled = cancel.get(30, TimeUnit.SECONDS);
+            assertThat(placed).hasSize(2);
+            assertThat(cancelled.status()).isEqualTo("CANCELLED");
+            assertThat(usedCount(adminCode)).isEqualTo(2);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void paymentExpiryReleasesAdminVoucherUsage() {
+        var f = fixture();
+        var code = "EXP" + suffix();
+        createAdminVoucher(code, VoucherDiscountType.FIXED_AMOUNT, 10_000L, 0L, null);
+        var order = orderService.checkout(
+            f.buyerId(),
+            new CheckoutRequest(
+                f.shopId(),
+                List.of(new CheckoutItemRequest(f.variantId(), 1)),
+                "A", "0900000000", "HN", PaymentMethod.VIETQR,
+                null,
+                code
+            )
+        );
+        assertThat(order.status()).isEqualTo("AWAITING_PAYMENT");
+        assertThat(usedCount(code)).isEqualTo(1);
+
+        var expired = orderService.systemExpireAwaitingPaymentOrder(order.id());
+
+        assertThat(expired).isTrue();
+        assertThat(orderService.getDetail(f.buyerId(), order.id()).status()).isEqualTo("CANCELLED");
+        assertThat(usedCount(code)).isZero();
     }
 
     @Test

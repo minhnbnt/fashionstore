@@ -1532,10 +1532,12 @@ public class OrderService {
      * ở bất kỳ trạng thái nào trước khi giao.
      */
     private void restockOrderItems(Order order, List<OrderItem> orderItems) {
+        // Thứ tự khóa toàn cục: mã sàn trước voucher shop (giống checkout),
+        // nhả ngược thứ tự sẽ deadlock với checkout đang giữ mã sàn và chờ voucher shop.
+        adminVouchers.releaseUsage(order.getAdminVoucherId());
         if (order.getVoucherId() != null) {
             vouchers.releaseVoucherUsage(order.getVoucherId());
         }
-        adminVouchers.releaseUsage(order.getAdminVoucherId());
         for (var item : orderItems) {
             if (item.getVariantId() == null) {
                 continue;
