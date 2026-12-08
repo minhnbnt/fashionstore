@@ -853,6 +853,8 @@ class OrderAdminVoucherIntegrationTest {
             var placed = checkout.get(30, TimeUnit.SECONDS);
             var cancelled = cancel.get(30, TimeUnit.SECONDS);
             assertThat(placed).hasSize(2);
+            // Shop 1 phải được xử lý trước (giữ mã sàn, chưa giữ voucher shop) thì test mới ép được deadlock.
+            assertThat(placed.getFirst().shopId()).isEqualTo(s.shop1());
             assertThat(cancelled.status()).isEqualTo("CANCELLED");
             assertThat(usedCount(adminCode)).isEqualTo(2);
         } finally {
