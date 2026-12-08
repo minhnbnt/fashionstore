@@ -64,6 +64,13 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
                            SELECT SUM(
                                CASE
                                    WHEN UPPER(COALESCE(rr.resolution, '')) = 'EXCHANGE' THEN 0
+                                   -- Hoàn đủ số tiền người mua đã trả (đơn có mã sàn): shop mất trọn phần hưởng,
+                                   -- khớp Order.settlementDeductionForRefund.
+                                   WHEN rr.refund_amount IS NOT NULL
+                                        AND rr.refund_amount > 0
+                                        AND o.admin_discount_amount > 0
+                                        AND rr.refund_amount >= GREATEST(0, o.subtotal - o.discount_amount - o.admin_discount_amount)
+                                       THEN (o.subtotal - o.discount_amount)
                                    WHEN rr.refund_amount IS NOT NULL AND rr.refund_amount > 0 THEN rr.refund_amount
                                    WHEN UPPER(COALESCE(rr.resolution, '')) = 'REFUND' THEN (o.subtotal - o.discount_amount)
                                    ELSE 0
@@ -90,6 +97,13 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
                            SELECT SUM(
                                CASE
                                    WHEN UPPER(COALESCE(rr.resolution, '')) = 'EXCHANGE' THEN 0
+                                   -- Hoàn đủ số tiền người mua đã trả (đơn có mã sàn): shop mất trọn phần hưởng,
+                                   -- khớp Order.settlementDeductionForRefund.
+                                   WHEN rr.refund_amount IS NOT NULL
+                                        AND rr.refund_amount > 0
+                                        AND o.admin_discount_amount > 0
+                                        AND rr.refund_amount >= GREATEST(0, o.subtotal - o.discount_amount - o.admin_discount_amount)
+                                       THEN (o.subtotal - o.discount_amount)
                                    WHEN rr.refund_amount IS NOT NULL AND rr.refund_amount > 0 THEN rr.refund_amount
                                    WHEN UPPER(COALESCE(rr.resolution, '')) = 'REFUND' THEN (o.subtotal - o.discount_amount)
                                    ELSE 0
