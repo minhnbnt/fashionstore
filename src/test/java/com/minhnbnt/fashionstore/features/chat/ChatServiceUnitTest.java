@@ -400,7 +400,7 @@ class ChatServiceUnitTest {
         var otherProduct = com.minhnbnt.fashionstore.model.Product.create(
             otherShopId, null, "Áo Shop Khác", "ao-shop-khac", "Mô tả",
             com.minhnbnt.fashionstore.model.ProductStatus.ACTIVE,
-            null, null, false, null, null, null, null, null, null, null, null, null
+            null, null, false, null, null, null, null, null, null, null, null
         );
         org.springframework.test.util.ReflectionTestUtils.setField(otherProduct, "id", otherProductId);
 
@@ -427,7 +427,7 @@ class ChatServiceUnitTest {
         var otherProduct = com.minhnbnt.fashionstore.model.Product.create(
             otherShopId, null, "Áo Shop Khác", "ao-shop-khac", "Mô tả",
             com.minhnbnt.fashionstore.model.ProductStatus.ACTIVE,
-            null, null, false, null, null, null, null, null, null, null, null, null
+            null, null, false, null, null, null, null, null, null, null, null
         );
 
         when(conversations.findById(convId)).thenReturn(Optional.of(conv));
@@ -453,7 +453,7 @@ class ChatServiceUnitTest {
         var ownProduct = com.minhnbnt.fashionstore.model.Product.create(
             shopId, null, "Áo Cùng Shop", "ao-cung-shop", "Mô tả",
             com.minhnbnt.fashionstore.model.ProductStatus.ACTIVE,
-            null, null, false, null, null, null, null, null, null, null, null, null
+            null, null, false, null, null, null, null, null, null, null, null
         );
         org.springframework.test.util.ReflectionTestUtils.setField(ownProduct, "id", ownProductId);
 

@@ -158,8 +158,7 @@ class SellerPermissionEnforcementTest {
             null,
             "Ao Perm",
             "perm-review-" + UUID.randomUUID(),
-            "",
-            ownerId
+            ""
         ));
         var review = Review.create(
             product.getId(),

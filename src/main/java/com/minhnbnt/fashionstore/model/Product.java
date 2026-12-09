@@ -38,8 +38,6 @@ public class Product implements Persistable<UUID> {
 
     private @Nullable String statusReason;
 
-    private @Nullable UUID createdBy;
-
     private @Nullable UUID videoUploadId;
 
     private @Nullable UUID garmentUploadId;
@@ -86,8 +84,7 @@ public class Product implements Persistable<UUID> {
         @Nullable Integer weightGrams,
         @Nullable Integer lengthCm,
         @Nullable Integer widthCm,
-        @Nullable Integer heightCm,
-        @Nullable UUID createdBy
+        @Nullable Integer heightCm
     ) {
         var now = Instant.now();
         return new Product(
@@ -100,7 +97,6 @@ public class Product implements Persistable<UUID> {
             initialStatus,
             null,
             null,
-            createdBy,
             videoUploadId,
             garmentUploadId,
             tryOnEnabled,
@@ -124,14 +120,12 @@ public class Product implements Persistable<UUID> {
         @Nullable UUID categoryId,
         String name,
         String slug,
-        String description,
-        @Nullable UUID createdBy
+        String description
     ) {
         return create(
             shopId, categoryId, name, slug, description,
             ProductStatus.ACTIVE,
-            null, null, false, null, null, null, null, null, null, null, null,
-            createdBy
+            null, null, false, null, null, null, null, null, null, null, null
         );
     }
 

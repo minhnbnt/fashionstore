@@ -16,8 +16,7 @@ class ProductTest {
             null,
             "Ao thun",
             "ao-thun",
-            "Mo ta",
-            UUID.randomUUID()
+            "Mo ta"
         );
     }
 

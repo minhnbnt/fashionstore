@@ -65,8 +65,7 @@ class DbAuditCleanupSchemaTest {
             null,
             "Ao Cleanup",
             "cleanup-review-" + UUID.randomUUID(),
-            "",
-            ownerId
+            ""
         ));
         var review = Review.create(
             product.getId(),

@@ -227,8 +227,7 @@ public class CatalogService {
             request.weightGrams(),
             request.lengthCm(),
             request.widthCm(),
-            request.heightCm(),
-            userId
+            request.heightCm()
         );
         try {
             products.save(product);

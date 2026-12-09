@@ -129,7 +129,7 @@ class CartServiceTest {
     }
 
     private UUID variantInPendingShop(UUID ownerId, UUID shopId, String slug, String sku) {
-        var product = products.save(Product.create(shopId, null, "Ao " + slug, slug, "", ownerId));
+        var product = products.save(Product.create(shopId, null, "Ao " + slug, slug, ""));
         var variant = variants.save(
             ProductVariant.create(shopId, product.getId(), sku, "M", "Den", 100000L, null, 10, true)
         );
