@@ -3,6 +3,7 @@ package com.minhnbnt.fashionstore.features.catalog;
 import com.minhnbnt.fashionstore.TestcontainersConfiguration;
 import com.minhnbnt.fashionstore.dto.catalog.ProductResponse;
 import com.minhnbnt.fashionstore.dto.catalog.ProductSummaryResponse;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,11 +81,12 @@ class CatalogServiceGetDetailsIntegrationTest {
     @Test
     void skipsProductsFromShopsNotApproved() {
         var pendingShopId = UUID.randomUUID();
-        jdbc.sql("INSERT INTO shop.shop (id, name, slug, status) VALUES (:id, :name, :slug, 'PENDING')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", pendingShopId)
             .param("name", "Shop Chưa Duyệt")
             .param("slug", "shop-pending-" + pendingShopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, pendingShopId, "PENDING");
         var hiddenProdId = UUID.randomUUID();
         insertProduct(pendingShopId, hiddenProdId, "Áo Shop Chưa Duyệt", Instant.now().minusSeconds(100));
 
@@ -116,11 +118,12 @@ class CatalogServiceGetDetailsIntegrationTest {
     }
 
     private void insertShop() {
-        jdbc.sql("INSERT INTO shop.shop (id, name, slug, status) VALUES (:id, :name, :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", shopId)
             .param("name", "Shop Batch")
             .param("slug", "shop-batch-" + shopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, shopId, "APPROVED");
     }
 
     private void insertCategory() {

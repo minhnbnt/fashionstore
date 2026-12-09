@@ -2,6 +2,7 @@ package com.minhnbnt.fashionstore.features.cart;
 
 import com.minhnbnt.fashionstore.features.cart.repository.CartItemRepository;
 import com.minhnbnt.fashionstore.TestcontainersConfiguration;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,10 +53,11 @@ class CartItemRepositoryTest {
             .param("buyerId", userId)
             .update();
 
-        jdbc.sql("INSERT INTO shop.shop (id, name, slug, status) VALUES (:id, 'Shop', :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, 'Shop', :slug)")
             .param("id", shopId)
             .param("slug", "cart-shop-" + shopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, shopId, "APPROVED");
 
         jdbc.sql("""
             INSERT INTO catalog.product (id, shop_id, name, slug, status)

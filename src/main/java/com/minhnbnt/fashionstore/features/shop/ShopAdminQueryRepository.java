@@ -48,7 +48,10 @@ public class ShopAdminQueryRepository {
     private static final String SELECT = """
         SELECT s.id, s.name, s.slug, s.description,
                lg.s3_key AS logo_s3_key, bg.s3_key AS banner_s3_key,
-               s.status, s.status_reason,
+               """ + ShopCurrentStatusRepository.CURRENT_STATUS_SQL + """
+                AS status,
+               """ + ShopCurrentStatusRepository.CURRENT_REASON_SQL + """
+                AS status_reason,
                u.id AS owner_id, u.email AS owner_email, u.display_name AS owner_name, u.status AS owner_status,
                s.submitted_at, s.approved_at, s.created_at, s.updated_at,
                s.phone, s.address, s.legal_name, s.id_number, s.id_issued_date, s.id_issued_place,
@@ -120,7 +123,18 @@ public class ShopAdminQueryRepository {
             counts.put(status, 0L);
         }
 
-        var rows = jdbc.sql("SELECT status, count(*) AS total FROM shop.shop GROUP BY status")
+        var rows = jdbc.sql("""
+                SELECT cur.status, count(*) AS total
+                FROM shop.shop s
+                JOIN LATERAL (
+                    SELECT h.to_status AS status
+                    FROM shop.shop_status_history h
+                    WHERE h.shop_id = s.id
+                    ORDER BY h.created_at DESC, h.id DESC
+                    LIMIT 1
+                ) cur ON true
+                GROUP BY cur.status
+                """)
             .query((rs, rowNum) -> Map.entry(ShopStatus.valueOf(rs.getString("status")), rs.getLong("total")))
             .list();
         for (var row : rows) {
@@ -160,7 +174,10 @@ public class ShopAdminQueryRepository {
             SELECT s.id
             FROM shop.shop s
             JOIN shop.shop_member m ON m.shop_id = s.id
-            WHERE m.user_id = :user AND m.role = 'OWNER' AND s.status = 'APPROVED'
+            WHERE m.user_id = :user AND m.role = 'OWNER'
+              AND
+            """ + ShopCurrentStatusRepository.CURRENT_STATUS_SQL + """
+            = 'APPROVED'
             ORDER BY s.created_at
             """;
 
@@ -179,7 +196,7 @@ public class ShopAdminQueryRepository {
         clauses.add("TRUE");
 
         if (status != null) {
-            clauses.add("s.status = :status");
+            clauses.add(ShopCurrentStatusRepository.CURRENT_STATUS_SQL + " = :status");
             params.put("status", status.name());
         }
 

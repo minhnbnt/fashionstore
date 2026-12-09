@@ -34,6 +34,9 @@ class ShopCatalogServiceUnitTest {
     private ShopRepository shops;
 
     @Mock
+    private ShopCurrentStatusRepository currentStatuses;
+
+    @Mock
     private ShopCatalogQueryRepository catalogQueries;
 
     @Mock
@@ -61,7 +64,7 @@ class ShopCatalogServiceUnitTest {
         var req = new ShopProductQueryRequest("ao", ShopProductCollectionType.NEW_ARRIVALS, null, null, 0, 10);
 
         var shop = mock(Shop.class);
-        when(shop.getStatus()).thenReturn(ShopStatus.APPROVED);
+        when(currentStatuses.findCurrent(shopId)).thenReturn(Optional.of(approved()));
         when(shops.findById(shopId)).thenReturn(Optional.of(shop));
 
         when(catalogQueries.findShopProductIds(eq(shopId), eq(req))).thenReturn(List.of(prodId));
@@ -86,7 +89,7 @@ class ShopCatalogServiceUnitTest {
         var catId = UUID.randomUUID();
 
         var shop = mock(Shop.class);
-        when(shop.getStatus()).thenReturn(ShopStatus.APPROVED);
+        when(currentStatuses.findCurrent(shopId)).thenReturn(Optional.of(approved()));
         when(shops.findById(shopId)).thenReturn(Optional.of(shop));
 
         when(catalogQueries.findShopCategories(shopId)).thenReturn(List.of(
@@ -108,7 +111,7 @@ class ShopCatalogServiceUnitTest {
         var req = new ShopProductQueryRequest(null, null, null, null, 0, 10);
 
         var shop = mock(Shop.class);
-        when(shop.getStatus()).thenReturn(ShopStatus.APPROVED);
+        when(currentStatuses.findCurrent(shopId)).thenReturn(Optional.of(approved()));
         when(shops.findById(shopId)).thenReturn(Optional.of(shop));
 
         when(catalogQueries.findShopProductIds(eq(shopId), eq(req))).thenReturn(List.of(visibleId, unavailableId));
@@ -129,7 +132,7 @@ class ShopCatalogServiceUnitTest {
         var req = new ShopProductQueryRequest(null, null, null, null, -1, 100);
 
         var shop = mock(Shop.class);
-        when(shop.getStatus()).thenReturn(ShopStatus.APPROVED);
+        when(currentStatuses.findCurrent(shopId)).thenReturn(Optional.of(approved()));
         when(shops.findById(shopId)).thenReturn(Optional.of(shop));
         when(catalogQueries.findShopProductIds(eq(shopId), eq(req))).thenReturn(List.of(prodId));
         when(catalogQueries.countShopProducts(eq(shopId), eq(req))).thenReturn(1L);
@@ -147,12 +150,20 @@ class ShopCatalogServiceUnitTest {
         var req = new ShopProductQueryRequest(null, null, null, null, 0, 10);
 
         var shop = mock(Shop.class);
-        when(shop.getStatus()).thenReturn(ShopStatus.PENDING);
+        when(currentStatuses.findCurrent(shopId)).thenReturn(Optional.of(pending()));
         when(shops.findById(shopId)).thenReturn(Optional.of(shop));
 
         assertThatThrownBy(() -> shopCatalogService.getShopProducts(shopId, req))
             .isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("Shop not found");
+    }
+
+    private ShopCurrentStatusRepository.CurrentShopStatus approved() {
+        return new ShopCurrentStatusRepository.CurrentShopStatus(ShopStatus.APPROVED, null);
+    }
+
+    private ShopCurrentStatusRepository.CurrentShopStatus pending() {
+        return new ShopCurrentStatusRepository.CurrentShopStatus(ShopStatus.PENDING, null);
     }
 
     private ProductResponse productResponse(UUID productId, UUID shopId) {

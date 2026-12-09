@@ -2,6 +2,7 @@ package com.minhnbnt.fashionstore.features.catalog;
 
 import com.minhnbnt.fashionstore.TestcontainersConfiguration;
 import com.minhnbnt.fashionstore.features.catalog.search.ImageSearchRepository;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,8 +40,7 @@ class ImageSearchRepositoryTest {
     private UUID product(
         String slug, String status, String shopStatus, float @Nullable [] vector) {
         var id = UUID.randomUUID();
-        jdbc.sql("UPDATE shop.shop SET status = :st WHERE id = :id")
-            .param("st", shopStatus).param("id", shopId).update();
+        ShopTestFixtures.seedShopStatus(jdbc, shopId, shopStatus);
         jdbc.sql("""
             INSERT INTO catalog.product (id, shop_id, name, slug, status)
             VALUES (:id, :shop, 'P', :slug, :status)

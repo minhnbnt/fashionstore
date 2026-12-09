@@ -142,7 +142,8 @@ public class ShopMemberRepository {
                 s.slug as shop_slug,
                 lg.s3_key AS logo_s3_key,
                 bg.s3_key AS banner_s3_key,
-                s.status as shop_status,
+                """ + ShopCurrentStatusRepository.CURRENT_STATUS_SQL + """
+                 as shop_status,
                 sm.role,
                 sm.role_id,
                 sr.name as role_name,

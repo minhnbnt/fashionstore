@@ -6,6 +6,7 @@ import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
 import com.minhnbnt.fashionstore.model.Shop;
 import com.minhnbnt.fashionstore.model.Upload;
 import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -74,5 +75,20 @@ public final class ShopTestFixtures {
             false,
             Instant.now()
         );
+    }
+
+    /**
+     * Ghi dòng history tổng hợp cho shop được seed bằng SQL tay: từ V59 trạng thái hiện tại =
+     * dòng mới nhất của {@code shop_status_history}, cột {@code shop.status} đã bị drop.
+     */
+    public static void seedShopStatus(JdbcClient jdbc, UUID shopId, String toStatus) {
+        jdbc.sql("""
+                INSERT INTO shop.shop_status_history (id, shop_id, to_status)
+                VALUES (:id, :shop, :status)
+                """)
+            .param("id", UUID.randomUUID())
+            .param("shop", shopId)
+            .param("status", toStatus)
+            .update();
     }
 }

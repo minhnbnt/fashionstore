@@ -1,6 +1,7 @@
 package com.minhnbnt.fashionstore.features.catalog.repository;
 
 import com.minhnbnt.fashionstore.dto.catalog.ProductSort;
+import com.minhnbnt.fashionstore.features.shop.ShopCurrentStatusRepository;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -33,7 +34,7 @@ public class ProductSearchRepository {
     private static final String BASE_FROM = """
         FROM catalog.product p
         JOIN shop.shop s ON s.id = p.shop_id
-            AND s.status = 'APPROVED'
+        """ + ShopCurrentStatusRepository.APPROVED_SHOP_JOIN_SQL + """
         LEFT JOIN catalog.category c ON c.id = p.category_id
         """;
 

@@ -2,6 +2,7 @@ package com.minhnbnt.fashionstore.features.catalog.search;
 
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import com.minhnbnt.fashionstore.features.shop.ShopCurrentStatusRepository;
 import com.pgvector.PGvector;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -47,7 +48,8 @@ public class ImageSearchRepository {
             pe.embedding <=> cast(:vec as vector) AS distance
         FROM catalog.product_embedding pe
         JOIN catalog.product p ON p.id = pe.product_id AND p.status = 'ACTIVE'
-        JOIN shop.shop s ON s.id = p.shop_id AND s.status = 'APPROVED'
+        JOIN shop.shop s ON s.id = p.shop_id
+        """ + ShopCurrentStatusRepository.APPROVED_SHOP_JOIN_SQL + """
         LEFT JOIN prices ON prices.product_id = p.id
         LEFT JOIN covers ON covers.product_id = p.id
         WHERE pe.embedding IS NOT NULL

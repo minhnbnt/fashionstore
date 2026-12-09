@@ -3,6 +3,7 @@ package com.minhnbnt.fashionstore.features.catalog;
 import com.minhnbnt.fashionstore.features.catalog.repository.ProductAdminQueryRepository;
 import com.minhnbnt.fashionstore.model.ProductStatus;
 import com.minhnbnt.fashionstore.TestcontainersConfiguration;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.parallel.ResourceAccessMode;
@@ -53,10 +54,11 @@ class ProductAdminQueryRepositoryTest {
             .param("email", "admin-product-owner-" + ownerId + "@test.local")
             .update();
 
-        jdbc.sql("INSERT INTO shop.shop (id, name, slug, status) VALUES (:id, 'Product Admin Shop', :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, 'Product Admin Shop', :slug)")
             .param("id", shopId)
             .param("slug", "admin-product-shop-" + shopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, shopId, "APPROVED");
 
         jdbc.sql("INSERT INTO catalog.category (id, name, slug, sort_order) VALUES (:id, 'Ao Nam', :slug, 9999)")
             .param("id", categoryId)

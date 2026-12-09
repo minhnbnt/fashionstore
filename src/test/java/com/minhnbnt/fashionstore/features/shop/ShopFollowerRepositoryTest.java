@@ -1,6 +1,7 @@
 package com.minhnbnt.fashionstore.features.shop;
 
 import com.minhnbnt.fashionstore.TestcontainersConfiguration;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,10 +40,11 @@ class ShopFollowerRepositoryTest {
             .param("email", "follower-" + userId + "@test.local")
             .update();
 
-        jdbc.sql("INSERT INTO shop.shop (id, name, slug, status) VALUES (:id, 'Shop', :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, 'Shop', :slug)")
             .param("id", shopId)
             .param("slug", "follower-shop-" + shopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, shopId, "APPROVED");
     }
 
     @Test

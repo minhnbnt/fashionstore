@@ -49,8 +49,8 @@ class ShopAdminQueryRepositoryTest {
             .update();
 
         jdbc.sql("""
-            INSERT INTO shop.shop (id, name, slug, status)
-            VALUES (:id, 'Admin Visible Shop', :slug, 'APPROVED')
+            INSERT INTO shop.shop (id, name, slug)
+            VALUES (:id, 'Admin Visible Shop', :slug)
             """)
             .param("id", shopId)
             .param("slug", slug)

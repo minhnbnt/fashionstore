@@ -1,6 +1,7 @@
 package com.minhnbnt.fashionstore.features.shop;
 
 import com.minhnbnt.fashionstore.TestcontainersConfiguration;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,13 +56,14 @@ class ShopStatsRepositoryTest {
 
         // 2. Shop
         jdbc.sql("""
-            INSERT INTO shop.shop (id, name, slug, status)
-            VALUES (:id, :name, :slug, 'APPROVED')
+            INSERT INTO shop.shop (id, name, slug)
+            VALUES (:id, :name, :slug)
             """)
             .param("id", shopId)
             .param("name", "Test Shop " + shopId)
             .param("slug", "test-shop-" + shopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, shopId, "APPROVED");
 
         jdbc.sql("""
             INSERT INTO shop.shop_member (shop_id, user_id, role)
@@ -251,13 +253,14 @@ class ShopStatsRepositoryTest {
     void emptyShopAggregatesReturnZeroes() {
         var emptyShopId = UUID.randomUUID();
         jdbc.sql("""
-            INSERT INTO shop.shop (id, name, slug, status)
-            VALUES (:id, :name, :slug, 'APPROVED')
+            INSERT INTO shop.shop (id, name, slug)
+            VALUES (:id, :name, :slug)
             """)
             .param("id", emptyShopId)
             .param("name", "Empty Shop " + emptyShopId)
             .param("slug", "empty-shop-" + emptyShopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, emptyShopId, "APPROVED");
 
         var from = Instant.now().minus(1, ChronoUnit.DAYS);
         var to = Instant.now().plus(1, ChronoUnit.DAYS);

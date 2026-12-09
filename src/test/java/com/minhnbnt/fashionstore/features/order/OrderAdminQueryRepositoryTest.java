@@ -3,6 +3,7 @@ package com.minhnbnt.fashionstore.features.order;
 import com.minhnbnt.fashionstore.features.order.repository.OrderAdminQueryRepository;
 import com.minhnbnt.fashionstore.model.OrderStatus;
 import com.minhnbnt.fashionstore.TestcontainersConfiguration;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,10 +56,11 @@ class OrderAdminQueryRepositoryTest {
             .param("email", "admin-order-buyer-" + buyerId + "@test.local")
             .update();
 
-        jdbc.sql("INSERT INTO shop.shop (id, name, slug, status) VALUES (:id, 'Revenue Shop', :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, 'Revenue Shop', :slug)")
             .param("id", shopId)
             .param("slug", "revenue-shop-" + shopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, shopId, "APPROVED");
 
         jdbc.sql("INSERT INTO catalog.category (id, name, slug, sort_order) VALUES (:id, 'Revenue Category', :slug, 9999)")
             .param("id", categoryId)

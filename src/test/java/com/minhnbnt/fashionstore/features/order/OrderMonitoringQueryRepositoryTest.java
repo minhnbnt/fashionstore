@@ -4,6 +4,7 @@ import com.minhnbnt.fashionstore.features.order.repository.OrderMonitoringQueryR
 import com.minhnbnt.fashionstore.TestcontainersConfiguration;
 import com.minhnbnt.fashionstore.dto.admin.AdminOrderFilter;
 import com.minhnbnt.fashionstore.features.order.OrderSlaPolicy;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,10 +51,11 @@ class OrderMonitoringQueryRepositoryTest {
             .param("email", "monitoring-buyer-" + buyerId + "@test.local")
             .update();
 
-        jdbc.sql("INSERT INTO shop.shop (id, name, slug, status) VALUES (:id, 'Monitoring Shop', :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, 'Monitoring Shop', :slug)")
             .param("id", shopId)
             .param("slug", "monitoring-shop-" + shopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, shopId, "APPROVED");
 
         jdbc.sql("""
             INSERT INTO catalog.product (id, shop_id, name, slug, status)

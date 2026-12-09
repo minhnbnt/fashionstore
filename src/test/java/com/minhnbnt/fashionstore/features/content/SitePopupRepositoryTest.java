@@ -68,7 +68,9 @@ class SitePopupRepositoryTest {
 
     @Test
     void findAllForAdminReturnsBoth() {
-        assertThat(popups.findAllForAdmin()).extracting("id").containsExactlyInAnyOrder(runningId, idleId);
+        // DB shared, test chạy parallel: class khác (SiteContentServiceTest) có thể vừa tạo popup
+        // — chỉ khẳng định 2 popup của test này có mặt, không khẳng định số dòng toàn bảng.
+        assertThat(popups.findAllForAdmin()).extracting("id").contains(runningId, idleId);
     }
 
     @Test

@@ -31,10 +31,6 @@ public class Shop implements Persistable<UUID> {
 
     private @Nullable UUID bannerUploadId;
 
-    private ShopStatus status;
-
-    private @Nullable String statusReason;
-
     private @Nullable Instant approvedAt;
 
     private Instant submittedAt;
@@ -106,8 +102,6 @@ public class Shop implements Persistable<UUID> {
         String description,
         @Nullable UUID logoUploadId,
         @Nullable UUID bannerUploadId,
-        ShopStatus status,
-        @Nullable String statusReason,
         @Nullable Instant approvedAt,
         Instant submittedAt,
         @Nullable String phone,
@@ -144,8 +138,6 @@ public class Shop implements Persistable<UUID> {
         this.description = description;
         this.logoUploadId = logoUploadId;
         this.bannerUploadId = bannerUploadId;
-        this.status = status;
-        this.statusReason = statusReason;
         this.approvedAt = approvedAt;
         if (submittedAt != null) {
             this.submittedAt = submittedAt;
@@ -235,7 +227,7 @@ public class Shop implements Persistable<UUID> {
         }
         var shop = new Shop(
             UUID.randomUUID(), name, slug, description, logoUploadId, bannerUploadId,
-            ShopStatus.PENDING, null, null, now,
+            null, now,
             phone, address, null, 2, effectiveSellerType,
             taxCode, idNumber, idFrontUploadId, businessCertUploadId,
             null, 0, 0,
@@ -249,71 +241,32 @@ public class Shop implements Persistable<UUID> {
         return shop;
     }
 
-    public void approve() {
-        if (status != ShopStatus.PENDING) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending shops can be approved");
-        }
-        status = ShopStatus.APPROVED;
-        statusReason = null;
+    /**
+     * Side-effect của việc duyệt shop; trạng thái hiện tại nằm ở {@code shop_status_history}
+     * (V59) nên guard state do {@code ShopService.transition()} đảm nhiệm, entity chỉ mutate
+     * các cột còn lại.
+     */
+    public void markApproved() {
         kycStatus = "VERIFIED";
         approvedAt = Instant.now();
-        updatedAt = Instant.now();
     }
 
-    public void reject(@Nullable String reason) {
-        if (status != ShopStatus.PENDING) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending shops can be rejected");
-        }
-        status = ShopStatus.REJECTED;
-        statusReason = reason;
+    public void markRejected(@Nullable String reason) {
         kycStatus = "REJECTED";
         kycRejectionReason = reason;
-        updatedAt = Instant.now();
-    }
-
-    public void reject() {
-        reject(null);
     }
 
     /**
      * Owner sửa hồ sơ xong gửi duyệt lại, xếp cuối hàng đợi theo submittedAt mới.
      */
-    public void resubmit() {
-        if (status != ShopStatus.REJECTED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only rejected shops can be resubmitted");
-        }
-        status = ShopStatus.PENDING;
-        statusReason = null;
+    public void markResubmitted() {
         kycStatus = "PENDING_REVIEW";
         kycRejectionReason = null;
         submittedAt = Instant.now();
-        updatedAt = Instant.now();
     }
 
-    public void suspend(@Nullable String reason) {
-        if (status != ShopStatus.APPROVED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only approved shops can be suspended");
-        }
-        status = ShopStatus.SUSPENDED;
-        statusReason = reason;
-        updatedAt = Instant.now();
-    }
-
-    public void suspend() {
-        suspend(null);
-    }
-
-    public void reinstate() {
-        if (status != ShopStatus.SUSPENDED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only suspended shops can be reinstated");
-        }
-        status = ShopStatus.APPROVED;
-        statusReason = null;
-        updatedAt = Instant.now();
-    }
-
-    public void unsuspend() {
-        reinstate();
+    public void touchUpdatedAt() {
+        this.updatedAt = Instant.now();
     }
 
     public void updateDetails(

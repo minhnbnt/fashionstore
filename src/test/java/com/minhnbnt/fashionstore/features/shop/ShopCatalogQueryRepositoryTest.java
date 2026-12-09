@@ -5,6 +5,7 @@ import com.minhnbnt.fashionstore.dto.shop.ShopCategorySummaryResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopProductCollectionType;
 import com.minhnbnt.fashionstore.dto.shop.ShopProductQueryRequest;
 import com.minhnbnt.fashionstore.dto.shop.ShopProductSort;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,11 +51,12 @@ class ShopCatalogQueryRepositoryTest {
             .update();
 
         // 2. Tạo shop
-        jdbc.sql("INSERT INTO shop.shop (id, name, slug, status) VALUES (:id, :name, :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", shopId)
             .param("name", "Shop Test")
             .param("slug", "shop-test-" + shopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, shopId, "APPROVED");
 
         // 3. Tạo sản phẩm:
         // prod1: Áo Polo Thể Thao (ACTIVE, không sale)
@@ -354,11 +356,12 @@ class ShopCatalogQueryRepositoryTest {
 
     private UUID insertShop(String name) {
         var id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO shop.shop (id, name, slug, status) VALUES (:id, :name, :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", id)
             .param("name", name)
             .param("slug", "shop-" + id)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, id, "APPROVED");
         return id;
     }
 

@@ -4,6 +4,7 @@ import com.minhnbnt.fashionstore.TestcontainersConfiguration;
 import com.minhnbnt.fashionstore.dto.admin.DailyOrderTotals;
 import com.minhnbnt.fashionstore.model.OrderStatus;
 import com.minhnbnt.fashionstore.model.ProductStatus;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -218,11 +219,12 @@ class ShopOverviewQueryRepositoryTest {
 
     private UUID shop() {
         var id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO shop.shop (id, name, slug, status) VALUES (:id, :name, :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", id)
             .param("name", "Shop " + id)
             .param("slug", "shop-" + id)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, id, "APPROVED");
         return id;
     }
 

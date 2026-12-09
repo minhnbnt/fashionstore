@@ -5,6 +5,7 @@ import com.minhnbnt.fashionstore.dto.admin.AdminOrderResponse;
 import com.minhnbnt.fashionstore.dto.admin.AdminOrderSummaryResponse;
 import com.minhnbnt.fashionstore.dto.admin.OrderTimelineResponse;
 import com.minhnbnt.fashionstore.features.order.OrderSlaPolicy;
+import com.minhnbnt.fashionstore.features.shop.ShopCurrentStatusRepository;
 import com.minhnbnt.fashionstore.infrastructure.SqlLike;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -150,7 +151,8 @@ public class OrderMonitoringQueryRepository {
     }
 
     public String shopStatusOf(UUID orderId) {
-        return jdbc.sql("SELECT s.status FROM orders.orders o JOIN shop.shop s ON s.id = o.shop_id WHERE o.id = :id")
+        return jdbc.sql("SELECT " + ShopCurrentStatusRepository.CURRENT_STATUS_SQL
+                + " FROM orders.orders o JOIN shop.shop s ON s.id = o.shop_id WHERE o.id = :id")
             .param("id", orderId)
             .query(String.class)
             .single();

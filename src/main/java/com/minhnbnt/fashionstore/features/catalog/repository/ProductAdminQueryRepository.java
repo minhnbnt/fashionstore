@@ -4,6 +4,7 @@ import com.minhnbnt.fashionstore.dto.admin.AdminProductReportResponse;
 import com.minhnbnt.fashionstore.dto.admin.AdminProductResponse;
 import com.minhnbnt.fashionstore.dto.admin.BannedKeywordResponse;
 import com.minhnbnt.fashionstore.dto.admin.ProductModerationHistoryResponse;
+import com.minhnbnt.fashionstore.features.shop.ShopCurrentStatusRepository;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import com.minhnbnt.fashionstore.infrastructure.SqlLike;
 import com.minhnbnt.fashionstore.model.ProductStatus;
@@ -43,7 +44,9 @@ public class ProductAdminQueryRepository {
         EXISTS (SELECT 1 FROM qna.product_report r WHERE r.product_id = p.id AND r.status = 'OPEN')""";
 
     private static final String SELECT = """
-        SELECT p.id, p.shop_id, s.name AS shop_name, s.slug AS shop_slug, s.status AS shop_status,
+        SELECT p.id, p.shop_id, s.name AS shop_name, s.slug AS shop_slug,
+               """ + ShopCurrentStatusRepository.CURRENT_STATUS_SQL + """
+                AS shop_status,
                p.category_id, c.name AS category_name, p.name, p.slug, p.status, p.violation_type, p.status_reason,
                coalesce(v.min_price, 0) AS min_price, coalesce(v.max_price, 0) AS max_price,
                coalesce(v.total_stock, 0) AS total_stock, coalesce(v.variant_count, 0) AS variant_count,

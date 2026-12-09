@@ -2,6 +2,7 @@ package com.minhnbnt.fashionstore.features.catalog;
 
 import com.minhnbnt.fashionstore.features.catalog.repository.ProductReportRepository;
 import com.minhnbnt.fashionstore.TestcontainersConfiguration;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.parallel.ResourceAccessMode;
@@ -61,10 +62,11 @@ class ProductReportRepositoryTest {
     }
 
     private void insertShopAndProduct() {
-        jdbc.sql("INSERT INTO shop.shop (id, name, slug, status) VALUES (:id, 'Report Shop', :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, 'Report Shop', :slug)")
             .param("id", productId)
             .param("slug", "report-shop-" + productId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, productId, "APPROVED");
 
         jdbc.sql("""
             INSERT INTO catalog.product (id, shop_id, name, slug, status)
