@@ -5,6 +5,7 @@ import com.minhnbnt.fashionstore.dto.admin.AdminShopResponse;
 import com.minhnbnt.fashionstore.dto.admin.StatusHistoryResponse;
 import com.minhnbnt.fashionstore.dto.identity.CreateUserRequest;
 import com.minhnbnt.fashionstore.dto.shop.CreateShopRequest;
+import com.minhnbnt.fashionstore.dto.shop.UpdateShopProfileRequest;
 import com.minhnbnt.fashionstore.dto.shop.UpdateShopRequest;
 import com.minhnbnt.fashionstore.features.identity.UserService;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
@@ -609,6 +610,85 @@ class ShopServiceTest {
             .hasMessageContaining("Shop has no status history")
             .satisfies(e -> assertThat(((ResponseStatusException) e).getStatusCode())
                 .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR));
+    @Test
+    void updateRejectsUnknownOrNonImageLogoUpload() {
+        var ownerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Bad Logo", "shop-bad-logo"));
+
+        assertThatThrownBy(() -> shops.update(ownerId, created.id(),
+            new UpdateShopRequest(null, null, UUID.randomUUID(), created.bannerUploadId())))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        assertThatThrownBy(() -> shops.update(ownerId, created.id(),
+            new UpdateShopRequest(null, null, uploadOf("image/svg+xml"), created.bannerUploadId())))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
+    void updateProfileRejectsBankHolderNotMatchingLegalName() {
+        var ownerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Bank Guard", "shop-bank-guard"));
+
+        var mismatch = new UpdateShopProfileRequest(
+            "0901234567", "123 Pho Hue", "Doi tra 7 ngay", 2,
+            "Vietcombank", "0123456789", "TRAN THI KHAC", null, "08:00-21:00"
+        );
+
+        assertThatThrownBy(() -> shops.updateProfile(ownerId, created.id(), mismatch))
+            .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(e.getReason()).isEqualTo("Bank account holder name must match ID card legal name");
+            });
+    }
+
+    @Test
+    void updateProfileAcceptsNormalizedMatchingBankHolderAndAllowsPartialUpdateWithoutBankHolder() {
+        var ownerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Bank Match", "shop-bank-match"));
+
+        var matching = new UpdateShopProfileRequest(
+            "0909888777", "456 Le Loi", "", 3,
+            "Techcombank", "1903999888", "  nguyễn   văn  a ", null, "09:00-22:00"
+        );
+        var updated = shops.updateProfile(ownerId, created.id(), matching);
+        assertThat(updated.phone()).isEqualTo("0909888777");
+        assertThat(updated.returnPolicy()).isEqualTo("");
+        assertThat(updated.logoUploadId()).isEqualTo(created.logoUploadId());
+        assertThat(updated.bannerUploadId()).isEqualTo(created.bannerUploadId());
+
+        var autoReply = new UpdateShopProfileRequest(
+            null, null, null, null, null, null, null, "Xin chao!", null
+        );
+        var afterAutoReply = shops.updateProfile(ownerId, created.id(), autoReply);
+        assertThat(afterAutoReply.autoReplyText()).isEqualTo("Xin chao!");
+        assertThat(afterAutoReply.bankHolder()).isEqualTo("  nguyễn   văn  a ");
+    }
+
+    @Test
+    void updateProfileRejectsBankHolderWhenLegalNameMissing() {
+        var ownerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop No Legal", "shop-no-legal"));
+
+        jdbc.sql("UPDATE shop.shop SET legal_name = NULL WHERE id = :id")
+            .param("id", created.id())
+            .update();
+
+        var withHolder = new UpdateShopProfileRequest(
+            null, null, null, null, "Vietcombank", "0123456789", "TRAN THI KHAC", null, null
+        );
+
+        assertThatThrownBy(() -> shops.updateProfile(ownerId, created.id(), withHolder))
+            .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(e.getReason())
+                    .isEqualTo("Shop legal name is missing; cannot verify bank account holder");
+            });
     }
 }
 
