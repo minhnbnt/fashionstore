@@ -29,6 +29,9 @@ public record SellerShopMembershipResponse(
     @Schema(description = "Trạng thái phê duyệt gian hàng", example = "APPROVED")
     ShopStatus shopStatus,
 
+    @Schema(description = "Lý do từ chối/tạm khóa gần nhất nếu có", nullable = true)
+    @Nullable String statusReason,
+
     @Schema(description = "Vai trò trong shop: OWNER hoặc STAFF", example = "STAFF")
     MemberRole role,
 

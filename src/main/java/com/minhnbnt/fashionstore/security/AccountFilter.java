@@ -39,6 +39,9 @@ public class AccountFilter extends OncePerRequestFilter {
 
     private static final String MY_SHOPS = "/api/shops/mine";
 
+    private static final PathPattern SHOP_REGISTRATION =
+        PathPatternParser.defaultInstance.parse("/api/shops/*/registration");
+
     private final ObjectProvider<AccountProvisioner> provisioners;
 
     private final List<PathPattern> publicGetPatterns;
@@ -106,6 +109,9 @@ public class AccountFilter extends OncePerRequestFilter {
             return true;
         }
         if (MY_SHOPS.equals(path)) {
+            return false;
+        }
+        if (SHOP_REGISTRATION.matches(container)) {
             return false;
         }
         return matchesAny(publicGetPatterns, container);

@@ -50,7 +50,8 @@ class SellerShopMembershipControllerTest {
                 "shop-owner",
                 "logo1.png",
                 null,
-                ShopStatus.APPROVED,
+                ShopStatus.REJECTED,
+                "Ảnh CCCD bị mờ",
                 MemberRole.OWNER,
                 null,
                 "Chủ gian hàng",
@@ -65,6 +66,7 @@ class SellerShopMembershipControllerTest {
                 null,
                 null,
                 ShopStatus.APPROVED,
+                null,
                 MemberRole.STAFF,
                 UUID.randomUUID(),
                 "Kho vận",
@@ -82,6 +84,7 @@ class SellerShopMembershipControllerTest {
             .andExpect(jsonPath("$.length()").value(2))
             .andExpect(jsonPath("$[0].shopId").value(shopId1.toString()))
             .andExpect(jsonPath("$[0].shopName").value("Shop Owner"))
+            .andExpect(jsonPath("$[0].statusReason").value("Ảnh CCCD bị mờ"))
             .andExpect(jsonPath("$[0].role").value("OWNER"))
             .andExpect(jsonPath("$[1].shopId").value(shopId2.toString()))
             .andExpect(jsonPath("$[1].shopName").value("Shop Staff"))

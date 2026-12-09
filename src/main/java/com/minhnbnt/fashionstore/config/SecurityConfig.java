@@ -66,7 +66,7 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(PUBLIC_PATHS.toArray(String[]::new)).permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/shops/mine").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/shops/mine", "/api/shops/*/registration").authenticated()
                 .requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS.toArray(String[]::new)).permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/shop/**").hasRole("SHOP")

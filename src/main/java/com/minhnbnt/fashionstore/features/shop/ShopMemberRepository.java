@@ -125,6 +125,7 @@ public class ShopMemberRepository {
         @Nullable String logoUrl,
         @Nullable String bannerUrl,
         ShopStatus shopStatus,
+        @Nullable String statusReason,
         MemberRole role,
         @Nullable UUID roleId,
         @Nullable String roleName,
@@ -144,6 +145,8 @@ public class ShopMemberRepository {
                 bg.s3_key AS banner_s3_key,
                 """ + ShopCurrentStatusRepository.CURRENT_STATUS_SQL + """
                  as shop_status,
+                """ + ShopCurrentStatusRepository.CURRENT_REASON_SQL + """
+                 as status_reason,
                 sm.role,
                 sm.role_id,
                 sr.name as role_name,
@@ -177,6 +180,7 @@ public class ShopMemberRepository {
                     publicUrlOf(rs.getString("logo_s3_key")),
                     publicUrlOf(rs.getString("banner_s3_key")),
                     ShopStatus.valueOf(rs.getString("shop_status")),
+                    rs.getString("status_reason"),
                     role,
                     rs.getObject("role_id", UUID.class),
                     roleName,
