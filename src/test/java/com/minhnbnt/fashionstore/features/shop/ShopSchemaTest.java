@@ -1,0 +1,39 @@
+package com.minhnbnt.fashionstore.features.shop;
+
+import com.minhnbnt.fashionstore.TestcontainersConfiguration;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * V58 — {@code shop.shop.approved_by} (V1) là dữ liệu ghi rồi chết: {@code Shop.approve()} từng
+ * gán adminId nhưng không có DTO/query/API nào đọc; "ai duyệt" đã được ghi ở
+ * {@code shop_status_history} (transition() lưu actorId). Ghim bất biến: cột đã bị drop và
+ * không được quay lại.
+ */
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+class ShopSchemaTest {
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Test
+    void shopHasNoApprovedByColumn() {
+        var count = jdbc.sql("""
+                SELECT count(*)
+                FROM information_schema.columns
+                WHERE table_schema = 'shop'
+                  AND table_name = 'shop'
+                  AND column_name = 'approved_by'
+                """)
+            .query(Long.class)
+            .single();
+
+        assertThat(count).isZero();
+    }
+}

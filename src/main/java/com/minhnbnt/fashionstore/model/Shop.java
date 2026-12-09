@@ -35,8 +35,6 @@ public class Shop implements Persistable<UUID> {
 
     private @Nullable String statusReason;
 
-    private @Nullable UUID approvedBy;
-
     private @Nullable Instant approvedAt;
 
     private Instant submittedAt;
@@ -110,7 +108,6 @@ public class Shop implements Persistable<UUID> {
         @Nullable UUID bannerUploadId,
         ShopStatus status,
         @Nullable String statusReason,
-        @Nullable UUID approvedBy,
         @Nullable Instant approvedAt,
         Instant submittedAt,
         @Nullable String phone,
@@ -149,7 +146,6 @@ public class Shop implements Persistable<UUID> {
         this.bannerUploadId = bannerUploadId;
         this.status = status;
         this.statusReason = statusReason;
-        this.approvedBy = approvedBy;
         this.approvedAt = approvedAt;
         if (submittedAt != null) {
             this.submittedAt = submittedAt;
@@ -239,7 +235,7 @@ public class Shop implements Persistable<UUID> {
         }
         var shop = new Shop(
             UUID.randomUUID(), name, slug, description, logoUploadId, bannerUploadId,
-            ShopStatus.PENDING, null, null, null, now,
+            ShopStatus.PENDING, null, null, now,
             phone, address, null, 2, effectiveSellerType,
             taxCode, idNumber, idFrontUploadId, businessCertUploadId,
             null, 0, 0,
@@ -253,14 +249,13 @@ public class Shop implements Persistable<UUID> {
         return shop;
     }
 
-    public void approve(UUID adminId) {
+    public void approve() {
         if (status != ShopStatus.PENDING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending shops can be approved");
         }
         status = ShopStatus.APPROVED;
         statusReason = null;
         kycStatus = "VERIFIED";
-        approvedBy = adminId;
         approvedAt = Instant.now();
         updatedAt = Instant.now();
     }

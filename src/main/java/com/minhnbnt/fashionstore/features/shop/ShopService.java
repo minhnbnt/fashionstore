@@ -141,7 +141,7 @@ public class ShopService {
 
     @Transactional
     public ShopResponse approve(@NonNull UUID adminId, @NonNull UUID id) {
-        return transition(adminId, id, "", shop -> shop.approve(adminId));
+        return transition(adminId, id, "", Shop::approve);
     }
 
     @Transactional

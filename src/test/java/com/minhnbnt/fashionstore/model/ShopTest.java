@@ -17,7 +17,7 @@ class ShopTest {
 
     private static Shop approved() {
         var shop = pending();
-        shop.approve(UUID.randomUUID());
+        shop.approve();
         return shop;
     }
 
