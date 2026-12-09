@@ -48,9 +48,6 @@
     "name" : "Public - Payments",
     "description" : "Danh sách phương thức thanh toán khả dụng và webhook nhận biến động số dư VietQR."
   }, {
-    "name" : "Orders",
-    "description" : "Buyer checkout COD va theo doi don"
-  }, {
     "name" : "Buyer - Returns",
     "description" : "Buyer yêu cầu đổi / trả hàng"
   }, {
@@ -68,6 +65,9 @@
   }, {
     "name" : "Admin - Banners",
     "description" : "Quản lý banner trang chủ theo vị trí + lịch chạy. Cần role admin."
+  }, {
+    "name" : "Orders",
+    "description" : "Buyer checkout (COD / VietQR) va theo doi don"
   }, {
     "name" : "Admin - Shops",
     "description" : "Duyệt shop mới và kiểm duyệt shop đang hoạt động. Cần role admin."
@@ -223,8 +223,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -233,8 +233,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -288,16 +288,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -308,8 +298,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -320,6 +310,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -490,8 +490,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -500,8 +500,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -583,8 +583,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -593,8 +593,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -690,8 +690,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -700,8 +700,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1001,8 +1001,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1011,8 +1011,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1108,8 +1108,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1118,8 +1118,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1725,8 +1725,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1735,8 +1735,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1917,8 +1917,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1927,8 +1927,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2941,8 +2941,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2951,8 +2951,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3224,8 +3224,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3234,8 +3234,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3436,8 +3436,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3446,8 +3446,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3832,8 +3832,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3842,8 +3842,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4019,8 +4019,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4029,8 +4029,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4206,8 +4206,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4216,8 +4216,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4299,8 +4299,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4309,8 +4309,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4382,8 +4382,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4392,8 +4392,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4456,16 +4456,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -4476,8 +4466,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4488,6 +4478,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4557,8 +4557,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4567,8 +4567,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4650,8 +4650,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4660,8 +4660,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4758,8 +4758,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4768,8 +4768,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4901,8 +4901,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4911,8 +4911,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -5190,8 +5190,8 @@
     "/api/shops/{id}/resubmit" : {
       "post" : {
         "tags" : [ "Shops" ],
-        "summary" : "Gửi duyệt lại shop bị từ chối",
-        "description" : "Chỉ OWNER. REJECTED → PENDING, xóa lý do cũ, xếp cuối hàng đợi duyệt. Sửa hồ sơ bằng PUT /api/shops/{id} trước khi gửi lại.",
+        "summary" : "Cập nhật và gửi duyệt lại shop bị từ chối",
+        "description" : "Chỉ OWNER. Khi gửi kèm body, cập nhật toàn bộ hồ sơ đăng ký & eKYC (giữ nguyên slug) và chuyển REJECTED → PENDING trong 1 giao dịch; không gửi body thì chỉ nộp lại trạng thái.",
         "operationId" : "resubmitShop",
         "parameters" : [ {
           "name" : "id",
@@ -5203,6 +5203,15 @@
             "format" : "uuid"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResubmitShopRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "description" : "Shop đã quay về PENDING",
@@ -5210,6 +5219,21 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Dữ liệu hồ sơ không hợp lệ hoặc tên chủ TK không khớp CCCD",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShopResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -5273,16 +5297,6 @@
                 }
               }
             }
-          },
-          "400" : {
-            "description" : "Invalid request data",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
           }
         },
         "security" : [ {
@@ -5340,8 +5354,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -5350,8 +5364,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -5414,8 +5428,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -5424,8 +5438,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -5516,8 +5530,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -5526,8 +5540,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -5741,8 +5755,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -5751,8 +5765,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -5954,8 +5968,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -5964,8 +5978,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -6389,8 +6403,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -6399,8 +6413,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -6598,8 +6612,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -6608,8 +6622,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -6813,8 +6827,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -6823,8 +6837,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7152,8 +7166,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7162,8 +7176,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7351,8 +7365,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7361,8 +7375,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7454,8 +7468,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7464,8 +7478,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7570,8 +7584,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7590,8 +7604,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7762,16 +7776,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -7782,8 +7786,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7794,6 +7798,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7847,8 +7861,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7867,8 +7881,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7984,8 +7998,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -7994,8 +8008,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -8203,16 +8217,6 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "401" : {
             "description" : "Missing or invalid JWT",
             "content" : {
@@ -8223,8 +8227,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -8235,6 +8239,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -8595,8 +8609,8 @@
     "/api/orders" : {
       "post" : {
         "tags" : [ "Orders" ],
-        "summary" : "Checkout COD",
-        "description" : "1 don dung 1 shop, tao don PENDING, chua tru kho.",
+        "summary" : "Checkout don hang (COD hoac VietQR)",
+        "description" : "1 don dung 1 shop; COD tao don PENDING, VIETQR tao don AWAITING_PAYMENT kem phien VietQR; giu va tru ton kho ngay khi dat.",
         "operationId" : "checkout",
         "requestBody" : {
           "content" : {
@@ -9051,8 +9065,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9061,8 +9075,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9161,8 +9175,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9171,8 +9185,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9565,8 +9579,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9575,8 +9589,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9658,8 +9672,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9668,8 +9682,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9722,16 +9736,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -9742,8 +9746,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9754,6 +9758,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9807,16 +9821,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -9827,8 +9831,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9839,6 +9843,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9929,8 +9943,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -9939,8 +9953,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -10127,8 +10141,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -10137,8 +10151,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -10432,8 +10446,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -10442,8 +10456,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -10746,8 +10760,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -10756,8 +10770,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -10945,8 +10959,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -10955,8 +10969,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -11133,8 +11147,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -11143,8 +11157,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -11454,8 +11468,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -11464,8 +11478,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -11571,8 +11585,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -11581,8 +11595,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -12769,8 +12783,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -12779,8 +12793,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -12867,8 +12881,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -12877,8 +12891,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -13594,8 +13608,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -13604,8 +13618,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -13659,8 +13673,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -13669,8 +13683,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -13744,8 +13758,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -13754,8 +13768,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -14090,8 +14104,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -14100,8 +14114,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -15657,6 +15671,124 @@
         } ]
       }
     },
+    "/api/admin/orders/{id}/refunded" : {
+      "patch" : {
+        "tags" : [ "Admin - Orders" ],
+        "summary" : "Xác nhận đã hoàn tiền cho đơn hàng",
+        "description" : "Dành cho đơn ở trạng thái REFUND_PENDING (ví dụ đơn COD trả hàng hoàn tiền ngoài hệ thống).",
+        "operationId" : "adminMarkOrderRefunded",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "description" : "id đơn",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MarkRefundedRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Đơn hàng đã chuyển sang trạng thái REFUNDED",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Ghi chú đối soát không hợp lệ",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không phải admin",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Đơn không tồn tại",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Đơn không ở trạng thái chờ hoàn tiền (REFUND_PENDING)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/admin/orders/{id}/cancel" : {
       "patch" : {
         "tags" : [ "Admin - Orders" ],
@@ -15813,16 +15945,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -15833,8 +15955,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -15845,6 +15967,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -15915,8 +16047,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -15925,8 +16057,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -15983,16 +16115,6 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "401" : {
             "description" : "Missing or invalid JWT",
             "content" : {
@@ -16003,8 +16125,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16015,6 +16137,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16056,8 +16188,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16076,18 +16208,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16098,6 +16220,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16202,8 +16334,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16212,8 +16344,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16255,8 +16387,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16275,18 +16407,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16297,6 +16419,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16356,16 +16488,6 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "401" : {
             "description" : "Missing or invalid JWT",
             "content" : {
@@ -16376,8 +16498,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16395,8 +16517,116 @@
                 }
               }
             }
+          },
+          "400" : {
+            "description" : "Invalid request data",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         }
+      }
+    },
+    "/api/shops/{id}/registration" : {
+      "get" : {
+        "tags" : [ "Shops" ],
+        "summary" : "Xem lại hồ sơ đăng ký & eKYC của gian hàng (OWNER)",
+        "description" : "Chỉ OWNER. Trả đầy đủ thông tin đăng ký, giấy tờ eKYC (presigned GET URL 15 phút) và lý do từ chối để mở lại biểu mẫu cập nhật hoặc đối chiếu CCCD.",
+        "operationId" : "getShopRegistration",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "description" : "id shop",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Hồ sơ đăng ký & eKYC đầy đủ của gian hàng",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShopRegistrationResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShopRegistrationResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không phải OWNER của shop",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShopRegistrationResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Shop không tồn tại",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShopRegistrationResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
       }
     },
     "/api/shops/mine" : {
@@ -16436,16 +16666,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -16456,8 +16676,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16468,6 +16688,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16575,8 +16805,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -16585,8 +16815,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -17047,8 +17277,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -17057,8 +17287,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -17149,8 +17379,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -17159,8 +17389,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -17495,8 +17725,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -17505,8 +17735,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -17710,8 +17940,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -17720,8 +17950,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -17821,8 +18051,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -17831,8 +18061,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -17914,8 +18144,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -17924,8 +18154,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18129,8 +18359,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18139,8 +18369,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18222,8 +18452,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18232,8 +18462,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18324,8 +18554,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18334,8 +18564,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18520,8 +18750,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18530,8 +18760,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18616,8 +18846,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18626,8 +18856,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18709,8 +18939,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18719,8 +18949,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18811,8 +19041,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18821,8 +19051,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18922,8 +19152,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -18932,8 +19162,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19015,8 +19245,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19025,8 +19255,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19136,8 +19366,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19146,8 +19376,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19246,8 +19476,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19256,8 +19486,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19601,8 +19831,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19611,8 +19841,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19703,8 +19933,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19713,8 +19943,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19815,8 +20045,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19825,8 +20055,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19908,8 +20138,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -19918,8 +20148,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20010,8 +20240,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20020,8 +20250,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20092,16 +20322,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -20112,8 +20332,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20124,6 +20344,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20209,8 +20439,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20219,8 +20449,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20302,8 +20532,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20312,8 +20542,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20572,8 +20802,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20582,8 +20812,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20674,8 +20904,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20684,8 +20914,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20784,16 +21014,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -20804,8 +21024,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20816,6 +21036,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20914,8 +21144,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20924,8 +21154,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -20978,16 +21208,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -20998,8 +21218,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21010,6 +21230,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21109,8 +21339,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21119,8 +21349,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21262,8 +21492,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21282,8 +21512,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21341,8 +21571,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21361,18 +21591,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21383,6 +21603,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21432,16 +21662,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -21452,8 +21672,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21464,6 +21684,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21495,8 +21725,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21515,18 +21745,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21537,6 +21757,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21568,8 +21798,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21588,18 +21818,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21610,6 +21830,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21638,8 +21868,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21658,18 +21888,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21680,6 +21900,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21711,8 +21941,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21731,18 +21961,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21753,6 +21973,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21806,16 +22036,6 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "401" : {
             "description" : "Missing or invalid JWT",
             "content" : {
@@ -21826,8 +22046,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21838,6 +22058,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21869,8 +22099,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21889,18 +22119,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21911,6 +22131,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -21970,16 +22200,6 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "401" : {
             "description" : "Missing or invalid JWT",
             "content" : {
@@ -21990,8 +22210,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22002,6 +22222,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22033,8 +22263,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22053,18 +22283,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22075,6 +22295,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22106,8 +22336,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22126,18 +22356,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22148,6 +22368,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22208,8 +22438,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22228,8 +22458,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22271,8 +22501,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22291,18 +22521,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22313,6 +22533,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22366,16 +22596,6 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "401" : {
             "description" : "Missing or invalid JWT",
             "content" : {
@@ -22386,8 +22606,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22398,6 +22618,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22450,16 +22680,6 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "401" : {
             "description" : "Missing or invalid JWT",
             "content" : {
@@ -22470,8 +22690,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22482,6 +22702,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22546,8 +22776,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22566,8 +22796,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22656,8 +22886,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22666,8 +22896,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22749,8 +22979,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22759,8 +22989,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22851,8 +23081,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22861,8 +23091,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22953,8 +23183,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -22963,8 +23193,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23016,16 +23246,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -23036,8 +23256,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23048,6 +23268,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23099,16 +23329,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -23119,8 +23339,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23131,6 +23351,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23221,8 +23451,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23231,8 +23461,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23313,8 +23543,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23323,8 +23553,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23415,8 +23645,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23425,8 +23655,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23478,16 +23708,6 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "403" : {
             "description" : "Forbidden",
             "content" : {
@@ -23498,8 +23718,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23510,6 +23730,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23544,8 +23774,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "401" : {
+            "description" : "Missing or invalid JWT",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23564,18 +23794,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Missing or invalid JWT",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request data",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23586,6 +23806,16 @@
           },
           "409" : {
             "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23639,8 +23869,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23649,8 +23879,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23714,8 +23944,8 @@
               }
             }
           },
-          "404" : {
-            "description" : "Resource not found",
+          "403" : {
+            "description" : "Forbidden",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23724,8 +23954,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Forbidden",
+          "404" : {
+            "description" : "Resource not found",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23962,8 +24192,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -23972,8 +24202,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -24045,8 +24275,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -24055,8 +24285,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -24273,8 +24503,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -24283,8 +24513,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -24519,8 +24749,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -24529,8 +24759,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -24863,8 +25093,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -24873,8 +25103,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -25139,8 +25369,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -25149,8 +25379,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -25572,8 +25802,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -25582,8 +25812,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -25666,8 +25896,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -25676,8 +25906,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -25912,8 +26142,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -25922,8 +26152,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -25988,8 +26218,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -25998,8 +26228,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -26064,8 +26294,8 @@
               }
             }
           },
-          "400" : {
-            "description" : "Invalid request data",
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -26074,8 +26304,8 @@
               }
             }
           },
-          "409" : {
-            "description" : "Data or state conflict",
+          "400" : {
+            "description" : "Invalid request data",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -26367,7 +26597,8 @@
               "type" : "string",
               "format" : "uuid"
             },
-            "maxItems" : 9
+            "maxItems" : 9,
+            "minItems" : 0
           }
         }
       },
@@ -27917,7 +28148,7 @@
           "webhookSecret" : {
             "type" : "string",
             "description" : "Khóa bí mật xác thực Webhook (write-only); null hoặc rỗng = giữ nguyên khóa cũ",
-            "example" : "demo-vietqr-secret-key",
+            "example" : "whsec_vietqr_prod_9f8e7d6c5b4a",
             "maxLength" : 200,
             "minLength" : 0
           },
@@ -28571,12 +28802,12 @@
           },
           "images" : {
             "type" : "array",
-            "description" : "Danh sách ảnh sản phẩm (tối thiểu 3, tối đa 9 ảnh)",
+            "description" : "Danh sách ảnh sản phẩm (tối thiểu 1, tối đa 9 ảnh)",
             "items" : {
               "$ref" : "#/components/schemas/ImageItemRequest"
             },
             "maxItems" : 9,
-            "minItems" : 3
+            "minItems" : 1
           },
           "videoUploadId" : {
             "type" : [ "string", "null" ],
@@ -28652,7 +28883,8 @@
               "type" : "string",
               "format" : "uuid"
             },
-            "maxItems" : 9
+            "maxItems" : 9,
+            "minItems" : 0
           }
         },
         "required" : [ "images", "name", "slug", "variants" ]
@@ -28721,6 +28953,125 @@
           }
         },
         "required" : [ "images" ]
+      },
+      "ResubmitShopRequest" : {
+        "type" : "object",
+        "description" : "Thông tin cập nhật lại hồ sơ gian hàng bị từ chối trước khi gửi duyệt lại (giữ nguyên slug)",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "example" : "Shop An",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "description" : "Mô tả giới thiệu phong cách gian hàng",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "logoUploadId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Id upload logo gian hàng"
+          },
+          "bannerUploadId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Id upload ảnh bìa gian hàng"
+          },
+          "phone" : {
+            "type" : "string",
+            "description" : "Số điện thoại kho / hotline",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "address" : {
+            "type" : "string",
+            "description" : "Địa chỉ kho lấy hàng",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "sellerType" : {
+            "type" : [ "string", "null" ],
+            "description" : "Loại hình người bán: INDIVIDUAL hoặc CORPORATE",
+            "example" : "INDIVIDUAL",
+            "pattern" : "INDIVIDUAL|CORPORATE"
+          },
+          "legalName" : {
+            "type" : "string",
+            "description" : "Họ và tên thật của chủ shop theo CCCD",
+            "example" : "NGUYEN HOANG HIEP",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "idNumber" : {
+            "type" : "string",
+            "description" : "Số Căn cước công dân (9 hoặc 12 số)",
+            "example" : "001202001234",
+            "minLength" : 1,
+            "pattern" : "^\\d{9}$|^\\d{12}$"
+          },
+          "idIssuedDate" : {
+            "type" : "string",
+            "description" : "Ngày cấp CCCD",
+            "example" : "20/05/2021",
+            "minLength" : 1,
+            "pattern" : "^\\d{2}/\\d{2}/\\d{4}$"
+          },
+          "idIssuedPlace" : {
+            "type" : "string",
+            "description" : "Nơi cấp CCCD",
+            "example" : "Cục Cảnh sát QLHC về TTXH",
+            "minLength" : 1
+          },
+          "taxCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Mã số thuế cá nhân hoặc doanh nghiệp (nếu có)"
+          },
+          "idFrontUploadId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Id upload ảnh mặt trước CCCD"
+          },
+          "idBackUploadId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Id upload ảnh mặt sau CCCD"
+          },
+          "idSelfieUploadId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Id upload ảnh chân dung cầm CCCD"
+          },
+          "businessCertUploadId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "Id upload giấy chứng nhận ĐKKD (nếu có)"
+          },
+          "bankName" : {
+            "type" : "string",
+            "description" : "Tên ngân hàng thụ hưởng",
+            "example" : "Vietcombank",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "bankAccount" : {
+            "type" : "string",
+            "description" : "Số tài khoản ngân hàng",
+            "example" : "0123456789",
+            "maxLength" : 50,
+            "minLength" : 0
+          },
+          "bankHolder" : {
+            "type" : "string",
+            "description" : "Tên chủ tài khoản ngân hàng (phải khớp legalName)",
+            "example" : "NGUYEN HOANG HIEP",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "address", "bankAccount", "bankHolder", "bankName", "bannerUploadId", "description", "idBackUploadId", "idFrontUploadId", "idIssuedDate", "idIssuedPlace", "idNumber", "idSelfieUploadId", "legalName", "logoUploadId", "name", "phone" ]
       },
       "CreateWithdrawalRequest" : {
         "type" : "object",
@@ -31540,25 +31891,6 @@
         },
         "required" : [ "note" ]
       },
-      "AdminCancelOrderRequest" : {
-        "type" : "object",
-        "properties" : {
-          "reason" : {
-            "type" : "string",
-            "description" : "Loại lý do hủy",
-            "enum" : [ "FRAUD_SUSPECTED", "SELLER_UNRESPONSIVE", "BUYER_REQUEST", "PROHIBITED_ITEM", "OTHER" ],
-            "example" : "FRAUD_SUSPECTED"
-          },
-          "note" : {
-            "type" : "string",
-            "description" : "Ghi chú hiển thị cho người mua, shop và lưu vào dòng thời gian",
-            "example" : "Tài khoản đặt 20 đơn cùng SĐT trong 1 giờ, nghi đơn ảo",
-            "maxLength" : 500,
-            "minLength" : 5
-          }
-        },
-        "required" : [ "note", "reason" ]
-      },
       "AdminOrderResponse" : {
         "type" : "object",
         "properties" : {
@@ -31653,6 +31985,25 @@
             "format" : "date-time"
           }
         }
+      },
+      "AdminCancelOrderRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "description" : "Loại lý do hủy",
+            "enum" : [ "FRAUD_SUSPECTED", "SELLER_UNRESPONSIVE", "BUYER_REQUEST", "PROHIBITED_ITEM", "OTHER" ],
+            "example" : "FRAUD_SUSPECTED"
+          },
+          "note" : {
+            "type" : "string",
+            "description" : "Ghi chú hiển thị cho người mua, shop và lưu vào dòng thời gian",
+            "example" : "Tài khoản đặt 20 đơn cùng SĐT trong 1 giờ, nghi đơn ảo",
+            "maxLength" : 500,
+            "minLength" : 5
+          }
+        },
+        "required" : [ "note", "reason" ]
       },
       "WishlistItemResponse" : {
         "type" : "object",
@@ -31876,6 +32227,146 @@
             "type" : "integer",
             "format" : "int64",
             "description" : "Số lượng sản phẩm của shop trong danh mục"
+          }
+        }
+      },
+      "ShopRegistrationResponse" : {
+        "type" : "object",
+        "description" : "Hồ sơ đăng ký gian hàng và định danh eKYC đầy đủ dành riêng cho chủ gian hàng",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Id gian hàng"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Tên gian hàng"
+          },
+          "slug" : {
+            "type" : "string",
+            "description" : "Slug gian hàng (cố định sau khi tạo)"
+          },
+          "description" : {
+            "type" : "string",
+            "description" : "Mô tả giới thiệu gian hàng"
+          },
+          "logoUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "URL logo public path-style"
+          },
+          "logoUploadId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "Id upload logo"
+          },
+          "bannerUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "URL ảnh bìa public path-style"
+          },
+          "bannerUploadId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "Id upload ảnh bìa"
+          },
+          "phone" : {
+            "type" : [ "string", "null" ],
+            "description" : "Số điện thoại kho / hotline"
+          },
+          "address" : {
+            "type" : [ "string", "null" ],
+            "description" : "Địa chỉ kho lấy hàng"
+          },
+          "sellerType" : {
+            "type" : "string",
+            "description" : "Loại hình người bán: INDIVIDUAL hoặc CORPORATE",
+            "example" : "INDIVIDUAL"
+          },
+          "legalName" : {
+            "type" : [ "string", "null" ],
+            "description" : "Họ và tên thật chủ shop theo CCCD"
+          },
+          "idNumber" : {
+            "type" : [ "string", "null" ],
+            "description" : "Số CCCD/CMND"
+          },
+          "idIssuedDate" : {
+            "type" : [ "string", "null" ],
+            "description" : "Ngày cấp CCCD (dd/MM/yyyy)"
+          },
+          "idIssuedPlace" : {
+            "type" : [ "string", "null" ],
+            "description" : "Nơi cấp CCCD"
+          },
+          "taxCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Mã số thuế (nếu có)"
+          },
+          "idFrontUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "Presigned GET URL ảnh mặt trước CCCD"
+          },
+          "idFrontUploadId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "Id upload ảnh mặt trước CCCD"
+          },
+          "idBackUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "Presigned GET URL ảnh mặt sau CCCD"
+          },
+          "idBackUploadId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "Id upload ảnh mặt sau CCCD"
+          },
+          "idSelfieUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "Presigned GET URL ảnh chân dung cầm CCCD"
+          },
+          "idSelfieUploadId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "Id upload ảnh chân dung cầm CCCD"
+          },
+          "businessCertUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "Presigned GET URL giấy phép kinh doanh (nếu có)"
+          },
+          "businessCertUploadId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "Id upload giấy phép kinh doanh (nếu có)"
+          },
+          "bankName" : {
+            "type" : [ "string", "null" ],
+            "description" : "Tên ngân hàng thụ hưởng"
+          },
+          "bankAccount" : {
+            "type" : [ "string", "null" ],
+            "description" : "Số tài khoản ngân hàng"
+          },
+          "bankHolder" : {
+            "type" : [ "string", "null" ],
+            "description" : "Tên chủ tài khoản ngân hàng"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "Trạng thái gian hàng: PENDING, APPROVED, REJECTED, SUSPENDED",
+            "example" : "REJECTED"
+          },
+          "statusReason" : {
+            "type" : [ "string", "null" ],
+            "description" : "Lý do từ chối/tạm khóa gần nhất"
+          },
+          "kycStatus" : {
+            "type" : "string",
+            "description" : "Trạng thái định danh eKYC: PENDING_REVIEW, VERIFIED, REJECTED",
+            "example" : "REJECTED"
+          },
+          "kycRejectionReason" : {
+            "type" : [ "string", "null" ],
+            "description" : "Lý do từ chối định danh eKYC nếu có"
           }
         }
       },
@@ -32934,6 +33425,10 @@
             "description" : "Trạng thái phê duyệt gian hàng",
             "enum" : [ "PENDING", "APPROVED", "REJECTED", "SUSPENDED" ],
             "example" : "APPROVED"
+          },
+          "statusReason" : {
+            "type" : [ "string", "null" ],
+            "description" : "Lý do từ chối/tạm khóa gần nhất nếu có"
           },
           "role" : {
             "type" : "string",
@@ -34138,13 +34633,6 @@
           "heightCm" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
-          },
-          "garments" : {
-            "type" : "array",
-            "description" : "Danh sách ảnh garment thử đồ ảo",
-            "items" : {
-              "$ref" : "#/components/schemas/GarmentImageResponse"
-            }
           }
         }
       },
