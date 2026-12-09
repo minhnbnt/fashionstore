@@ -429,7 +429,7 @@ class SellerPermissionEnforcementTest {
         var shopId = approvedShop(ownerId, "perm-profile-owner-" + UUID.randomUUID());
         var request = new UpdateShopProfileRequest(
             "0909123456", "123 Le Loi", "Doi tra 7 ngay", 2,
-            "Vietcombank", "0123456789", "NGUYEN VAN OWNER", null, null
+            "Vietcombank", "0123456789", "NGUYEN VAN A", null, null
         );
 
         var updated = shops.updateProfile(ownerId, shopId, request);

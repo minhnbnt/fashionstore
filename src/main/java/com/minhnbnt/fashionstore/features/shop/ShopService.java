@@ -63,14 +63,7 @@ public class ShopService {
     @Transactional
     public ShopResponse register(@NonNull UUID ownerId, @NonNull CreateShopRequest request) {
 
-        var normHolder = normalizeName(request.bankHolder());
-        var normLegal = normalizeName(request.legalName());
-        if (!normHolder.equalsIgnoreCase(normLegal)) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Bank account holder name must match ID card legal name"
-            );
-        }
+        requireBankHolderMatchesLegalName(request.bankHolder(), request.legalName());
 
         validateImageUpload(request.logoUploadId(), "Shop logo");
         validateImageUpload(request.bannerUploadId(), "Shop banner");
@@ -202,6 +195,13 @@ public class ShopService {
         var shop = lockedShop(id);
         access.requireShopRole(userId, id, MemberRole.OWNER, MemberRole.STAFF);
 
+        if (request.logoUploadId() != null) {
+            validateImageUpload(request.logoUploadId(), "Shop logo");
+        }
+        if (request.bannerUploadId() != null) {
+            validateImageUpload(request.bannerUploadId(), "Shop banner");
+        }
+
         shop.updateDetails(request.name(), request.description(), request.logoUploadId(), request.bannerUploadId());
         return toResponse(shops.save(shop));
     }
@@ -212,11 +212,13 @@ public class ShopService {
         @NonNull UUID id,
         @NonNull UpdateShopProfileRequest request
     ) {
-        var shop = shops.findById(id).orElse(null);
-        if (shop == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Shop not found");
-        }
+        var shop = lockedShop(id);
         access.requireShopRole(userId, id, MemberRole.OWNER);
+
+        if (request.bankHolder() != null) {
+            requireBankHolderMatchesLegalName(request.bankHolder(), shop.getLegalName());
+        }
+
         shop.updateProfile(
             request.phone(),
             request.address(),
@@ -402,6 +404,20 @@ public class ShopService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Shop not found");
         }
         return shop;
+    }
+
+    private static void requireBankHolderMatchesLegalName(String bankHolder, @Nullable String legalName) {
+        if (legalName == null || legalName.isBlank()) {
+            return;
+        }
+        var normHolder = normalizeName(bankHolder);
+        var normLegal = normalizeName(legalName);
+        if (!normHolder.equalsIgnoreCase(normLegal)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Bank account holder name must match ID card legal name"
+            );
+        }
     }
 
     private static String normalizeName(String name) {

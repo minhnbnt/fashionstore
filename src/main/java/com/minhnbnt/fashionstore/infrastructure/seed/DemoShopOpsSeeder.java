@@ -69,7 +69,7 @@ class DemoShopOpsSeeder {
             2,
             "Vietcombank",
             "0011002233445",
-            "DEMO OWNER",
+            "NGUYEN HOANG HIEP",
             "Chào bạn, shop đang bận chút ạ. Bạn để lại tin nhắn, shop sẽ trả lời ngay khi thấy nhé!",
             "{\"mon\":\"08:00-21:30\",\"tue\":\"08:00-21:30\",\"wed\":\"08:00-21:30\","
                 + "\"thu\":\"08:00-21:30\",\"fri\":\"08:00-22:00\",\"sat\":\"09:00-22:00\",\"sun\":\"09:00-21:00\"}"
