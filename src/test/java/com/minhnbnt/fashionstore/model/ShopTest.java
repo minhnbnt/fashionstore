@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Từ V59, trạng thái shop nằm ở dòng mới nhất của {@code shop_status_history} — entity chỉ còn
+ * Từ V57, trạng thái shop nằm ở dòng mới nhất của {@code shop_status_history} — entity chỉ còn
  * các side-effect kèm theo khi đổi trạng thái (KYC, mốc thời gian). Guard state do
  * {@code ShopService.transition()} đảm nhiệm dựa trên trạng thái derive, nên không test guard ở đây.
  */

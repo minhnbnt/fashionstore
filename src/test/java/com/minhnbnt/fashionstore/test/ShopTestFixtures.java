@@ -78,7 +78,7 @@ public final class ShopTestFixtures {
     }
 
     /**
-     * Ghi dòng history tổng hợp cho shop được seed bằng SQL tay: từ V59 trạng thái hiện tại =
+     * Ghi dòng history tổng hợp cho shop được seed bằng SQL tay: từ V57 trạng thái hiện tại =
      * dòng mới nhất của {@code shop_status_history}, cột {@code shop.status} đã bị drop.
      */
     public static void seedShopStatus(JdbcClient jdbc, UUID shopId, String toStatus) {

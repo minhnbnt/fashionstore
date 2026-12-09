@@ -243,7 +243,7 @@ public class Shop implements Persistable<UUID> {
 
     /**
      * Side-effect của việc duyệt shop; trạng thái hiện tại nằm ở {@code shop_status_history}
-     * (V59) nên guard state do {@code ShopService.transition()} đảm nhiệm, entity chỉ mutate
+     * (V57) nên guard state do {@code ShopService.transition()} đảm nhiệm, entity chỉ mutate
      * các cột còn lại.
      */
     public void markApproved() {

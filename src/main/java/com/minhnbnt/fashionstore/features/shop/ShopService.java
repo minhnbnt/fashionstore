@@ -415,7 +415,7 @@ public class ShopService {
 
     /**
      * Khóa dòng shop, đọc trạng thái hiện tại (derive từ history trong cùng lock), đổi trạng
-     * thái, ghi lịch sử — tất cả trong 1 transaction. Từ V59 trạng thái hiện tại KHÔNG còn nằm
+     * thái, ghi lịch sử — tất cả trong 1 transaction. Từ V57 trạng thái hiện tại KHÔNG còn nằm
      * trên bảng shop: dòng mới nhất của {@code shop_status_history} là nguồn chân lý duy nhất.
      */
     private ShopResponse transition(UUID actorId, UUID id, String reason, ShopMutation change) {

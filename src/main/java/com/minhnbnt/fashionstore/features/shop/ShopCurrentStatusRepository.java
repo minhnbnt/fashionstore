@@ -14,7 +14,7 @@ import java.util.UUID;
 
 /**
  * Trạng thái hiện tại của shop, derive từ dòng mới nhất của {@code shop_status_history} —
- * nguồn chân lý duy nhất kể từ V59 (cột {@code shop.status}/{@code status_reason} đã bị drop).
+ * nguồn chân lý duy nhất kể từ V57 (cột {@code shop.status}/{@code status_reason} đã bị drop).
  *
  * <p>Hai fragment SQL dưới đây nhét vào query khác và <b>giả định alias ngoài của bảng
  * {@code shop.shop} là {@code s}</b> (đúng ở mọi nơi đang dùng). "Mới nhất" là

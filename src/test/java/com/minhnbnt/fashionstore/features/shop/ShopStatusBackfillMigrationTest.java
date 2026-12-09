@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Migration test V59: trạng thái shop về một nguồn chân lý duy nhất ở
- * {@code shop_status_history}. Seed ở trạng thái V58 (cột {@code status}/{@code status_reason}
+ * Migration test V57 (file gộp V57–V59): trạng thái shop về một nguồn chân lý duy nhất ở
+ * {@code shop_status_history}. Seed ở trạng thái V54 (cột {@code status}/{@code status_reason}
  * còn nguyên): shop legacy tạo trước V6 KHÔNG có dòng history nào phải được backfill đúng 1
  * dòng tổng hợp (to_status = trạng thái cũ, reason = COALESCE(status_reason, '')); shop ĐÃ có
  * history không bị nhân đôi; sau đó 2 cột bị drop.
@@ -31,7 +31,7 @@ class ShopStatusBackfillMigrationTest {
     @BeforeAll
     static void migrateSeedAndMigrateAgain() throws SQLException {
 
-        migrateTo(MigrationVersion.fromVersion("58"));
+        migrateTo(MigrationVersion.fromVersion("54"));
         seedLegacyData();
         migrateToLatest();
     }
@@ -142,10 +142,10 @@ class ShopStatusBackfillMigrationTest {
     }
 
     @Test
-    void v59IsRecordedInFlywayHistory() throws SQLException {
+    void v57IsRecordedInFlywayHistory() throws SQLException {
 
         try (var connection = connection(); var ps = connection.prepareStatement(
-            "SELECT count(*) FROM flyway_schema_history WHERE version = '59'")) {
+            "SELECT count(*) FROM flyway_schema_history WHERE version = '57'")) {
 
             try (var rs = ps.executeQuery()) {
                 rs.next();

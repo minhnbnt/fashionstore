@@ -476,7 +476,7 @@ class ShopServiceTest {
         assertThat(updated.bannerUrl()).isNotNull();
     }
 
-    // ==== V59: trạng thái shop derive từ shop_status_history — pin các behavior cốt lõi ====
+    // ==== V57: trạng thái shop derive từ shop_status_history — pin các behavior cốt lõi ====
 
     @Test
     void registerWritesFirstHistoryRow() {

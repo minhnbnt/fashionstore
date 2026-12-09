@@ -10,12 +10,12 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * V58 — {@code shop.shop.approved_by} (V1) là dữ liệu ghi rồi chết: {@code Shop.approve()} từng
+ * V57 — {@code shop.shop.approved_by} (V1) là dữ liệu ghi rồi chết: {@code Shop.approve()} từng
  * gán adminId nhưng không có DTO/query/API nào đọc; "ai duyệt" đã được ghi ở
  * {@code shop_status_history} (transition() lưu actorId). Ghim bất biến: cột đã bị drop và
  * không được quay lại.
  *
- * <p>V59 — {@code shop.shop.status} + {@code status_reason} bị drop: trạng thái hiện tại được
+ * <p>V57 — {@code shop.shop.status} + {@code status_reason} bị drop: trạng thái hiện tại được
  * derive từ dòng mới nhất của {@code shop_status_history} (một nguồn chân lý duy nhất). Ghim
  * bất biến: 2 cột không được quay lại.
  */
