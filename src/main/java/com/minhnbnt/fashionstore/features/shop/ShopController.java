@@ -1,6 +1,8 @@
 package com.minhnbnt.fashionstore.features.shop;
 
 import com.minhnbnt.fashionstore.dto.shop.CreateShopRequest;
+import com.minhnbnt.fashionstore.dto.shop.ResubmitShopRequest;
+import com.minhnbnt.fashionstore.dto.shop.ShopRegistrationResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopResponse;
 import com.minhnbnt.fashionstore.dto.shop.UpdateShopProfileRequest;
 import com.minhnbnt.fashionstore.dto.shop.UpdateShopRequest;
@@ -11,6 +13,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -95,13 +98,36 @@ public class ShopController {
         return shops.update(userId, id, request);
     }
 
+    @GetMapping("/{id}/registration")
+    @Operation(
+        operationId = "getShopRegistration",
+        summary = "Xem lại hồ sơ đăng ký & eKYC của gian hàng (OWNER)",
+        description = "Chỉ OWNER. Trả đầy đủ thông tin đăng ký, giấy tờ eKYC (presigned GET URL 15 phút) "
+            + "và lý do từ chối để mở lại biểu mẫu cập nhật hoặc đối chiếu CCCD."
+    )
+    @ApiResponse(responseCode = "200", description = "Hồ sơ đăng ký & eKYC đầy đủ của gian hàng")
+    @ApiResponse(responseCode = "401", description = "Thiếu hoặc sai JWT")
+    @ApiResponse(responseCode = "403", description = "Không phải OWNER của shop")
+    @ApiResponse(responseCode = "404", description = "Shop không tồn tại")
+    @SecurityRequirement(name = "bearerAuth")
+    public ShopRegistrationResponse getRegistration(
+        @AuthenticationPrincipal Jwt jwt,
+        @Parameter(description = "id shop") @PathVariable UUID id
+    ) {
+        var subject = Objects.requireNonNull(jwt.getSubject());
+        var ownerId = UUID.fromString(subject);
+
+        return shops.getRegistration(ownerId, id);
+    }
+
     @PostMapping("/{id}/resubmit")
     @Operation(
-        operationId = "resubmitShop", summary = "Gửi duyệt lại shop bị từ chối",
-        description = "Chỉ OWNER. REJECTED → PENDING, xóa lý do cũ, xếp cuối hàng đợi duyệt. "
-            + "Sửa hồ sơ bằng PUT /api/shops/{id} trước khi gửi lại."
+        operationId = "resubmitShop", summary = "Cập nhật và gửi duyệt lại shop bị từ chối",
+        description = "Chỉ OWNER. Khi gửi kèm body, cập nhật toàn bộ hồ sơ đăng ký & eKYC (giữ nguyên slug) "
+            + "và chuyển REJECTED → PENDING trong 1 giao dịch; không gửi body thì chỉ nộp lại trạng thái."
     )
     @ApiResponse(responseCode = "200", description = "Shop đã quay về PENDING")
+    @ApiResponse(responseCode = "400", description = "Dữ liệu hồ sơ không hợp lệ hoặc tên chủ TK không khớp CCCD")
     @ApiResponse(responseCode = "401", description = "Thiếu hoặc sai JWT")
     @ApiResponse(responseCode = "403", description = "Không phải OWNER của shop")
     @ApiResponse(responseCode = "404", description = "Shop không tồn tại")
@@ -109,12 +135,13 @@ public class ShopController {
     @SecurityRequirement(name = "bearerAuth")
     public ShopResponse resubmit(
         @AuthenticationPrincipal Jwt jwt,
-        @Parameter(description = "id shop") @PathVariable UUID id
+        @Parameter(description = "id shop") @PathVariable UUID id,
+        @RequestBody(required = false) @Valid @Nullable ResubmitShopRequest request
     ) {
         var subject = Objects.requireNonNull(jwt.getSubject());
         var ownerId = UUID.fromString(subject);
 
-        return shops.resubmit(ownerId, id);
+        return shops.resubmit(ownerId, id, request);
     }
 
     @PatchMapping("/{id}/profile")

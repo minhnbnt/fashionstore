@@ -4,6 +4,8 @@ import com.minhnbnt.fashionstore.dto.admin.AdminShopResponse;
 import com.minhnbnt.fashionstore.dto.admin.StatusHistoryResponse;
 import com.minhnbnt.fashionstore.dto.common.PageResponse;
 import com.minhnbnt.fashionstore.dto.shop.CreateShopRequest;
+import com.minhnbnt.fashionstore.dto.shop.ResubmitShopRequest;
+import com.minhnbnt.fashionstore.dto.shop.ShopRegistrationResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopResponse;
 import com.minhnbnt.fashionstore.dto.shop.UpdateShopProfileRequest;
 import com.minhnbnt.fashionstore.dto.shop.UpdateShopRequest;
@@ -172,10 +174,76 @@ public class ShopService {
 
     @Transactional
     public ShopResponse resubmit(@NonNull UUID ownerId, @NonNull UUID id) {
+        return resubmit(ownerId, id, null);
+    }
+
+    @Transactional
+    public ShopResponse resubmit(
+        @NonNull UUID ownerId,
+        @NonNull UUID id,
+        @Nullable ResubmitShopRequest request
+    ) {
         return transition(ownerId, id, "", shop -> {
             access.requireShopRole(ownerId, id, MemberRole.OWNER);
+
+            if (request != null) {
+                if (shop.getStatus() != ShopStatus.REJECTED) {
+                    throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Only rejected shops can be resubmitted"
+                    );
+                }
+
+                requireBankHolderMatchesLegalName(request.bankHolder(), request.legalName());
+
+                validateImageUpload(request.logoUploadId(), "Shop logo");
+                validateImageUpload(request.bannerUploadId(), "Shop banner");
+                validateImageUpload(request.idFrontUploadId(), "ID front");
+                validateImageUpload(request.idBackUploadId(), "ID back");
+                validateImageUpload(request.idSelfieUploadId(), "ID selfie");
+                if (request.businessCertUploadId() != null) {
+                    validateBusinessCertUpload(request.businessCertUploadId());
+                }
+
+                var sellerType = trimOrNull(request.sellerType());
+                if (sellerType == null) {
+                    sellerType = "INDIVIDUAL";
+                }
+                shop.updateRegistration(
+                    request.name().trim(),
+                    request.description().trim(),
+                    request.logoUploadId(),
+                    request.bannerUploadId(),
+                    request.phone().trim(),
+                    request.address().trim(),
+                    sellerType,
+                    request.legalName().trim(),
+                    request.idNumber().trim(),
+                    request.idIssuedDate().trim(),
+                    request.idIssuedPlace().trim(),
+                    trimOrNull(request.taxCode()),
+                    request.idFrontUploadId(),
+                    request.idBackUploadId(),
+                    request.idSelfieUploadId(),
+                    request.businessCertUploadId(),
+                    request.bankName().trim(),
+                    request.bankAccount().trim(),
+                    request.bankHolder().trim()
+                );
+            }
+
             shop.resubmit();
         });
+    }
+
+    @Transactional(readOnly = true)
+    public ShopRegistrationResponse getRegistration(@NonNull UUID ownerId, @NonNull UUID id) {
+        var shop = shops.findById(id).orElse(null);
+        if (shop == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Shop not found");
+        }
+        access.requireShopRole(ownerId, id, MemberRole.OWNER);
+        return toRegistrationResponse(shop);
     }
 
     /**
@@ -487,6 +555,52 @@ public class ShopService {
 
         // FK bảo đảm upload tồn tại; thiếu là lỗi dữ liệu, fail loud.
         return s3Urls.publicUrl(uploads.findById(uploadId).orElseThrow().getS3Key());
+    }
+
+    /** Giấy tờ eKYC nằm dưới prefix riêng tư kyc/ nên cấp presigned GET ngắn hạn (~15 phút). */
+    private @Nullable String kycPresignedUrlOf(@Nullable UUID uploadId) {
+
+        if (uploadId == null) {
+            return null;
+        }
+
+        return s3Urls.presignKycRead(uploads.findById(uploadId).orElseThrow().getS3Key()).url();
+    }
+
+    private ShopRegistrationResponse toRegistrationResponse(Shop shop) {
+        return new ShopRegistrationResponse(
+            shop.getId(),
+            shop.getName(),
+            shop.getSlug(),
+            shop.getDescription(),
+            mediaUrlOf(shop.getLogoUploadId()),
+            shop.getLogoUploadId(),
+            mediaUrlOf(shop.getBannerUploadId()),
+            shop.getBannerUploadId(),
+            shop.getPhone(),
+            shop.getAddress(),
+            shop.getSellerType(),
+            shop.getLegalName(),
+            shop.getIdNumber(),
+            shop.getIdIssuedDate(),
+            shop.getIdIssuedPlace(),
+            shop.getTaxCode(),
+            kycPresignedUrlOf(shop.getIdFrontUploadId()),
+            shop.getIdFrontUploadId(),
+            kycPresignedUrlOf(shop.getIdBackUploadId()),
+            shop.getIdBackUploadId(),
+            kycPresignedUrlOf(shop.getIdSelfieUploadId()),
+            shop.getIdSelfieUploadId(),
+            kycPresignedUrlOf(shop.getBusinessCertUploadId()),
+            shop.getBusinessCertUploadId(),
+            shop.getBankName(),
+            shop.getBankAccount(),
+            shop.getBankHolder(),
+            shop.getStatus().name(),
+            shop.getStatusReason(),
+            shop.getKycStatus(),
+            shop.getKycRejectionReason()
+        );
     }
 
     public ShopResponse toResponse(Shop shop) {

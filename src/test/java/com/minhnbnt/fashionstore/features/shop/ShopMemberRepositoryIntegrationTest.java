@@ -133,6 +133,13 @@ class ShopMemberRepositoryIntegrationTest {
         var ownerRow = rows.stream().filter(r -> r.shopId().equals(ownedShopId)).findFirst().orElseThrow();
         assertThat(ownerRow.role().name()).isEqualTo("OWNER");
         assertThat(ownerRow.memberStatus()).isEqualTo("ACTIVE");
+        assertThat(ownerRow.statusReason()).isNull();
+
+        shops.reject(user(), ownedShopId, "Ảnh CCCD không rõ nét");
+        var updatedRows = members.findMembershipsByUser(userId);
+        var rejectedRow = updatedRows.stream().filter(r -> r.shopId().equals(ownedShopId)).findFirst().orElseThrow();
+        assertThat(rejectedRow.shopStatus().name()).isEqualTo("REJECTED");
+        assertThat(rejectedRow.statusReason()).isEqualTo("Ảnh CCCD không rõ nét");
     }
 
     private UUID user() {

@@ -280,6 +280,59 @@ public class Shop implements Persistable<UUID> {
     }
 
     /**
+     * Cập nhật lại toàn bộ hồ sơ đăng ký & eKYC khi shop đang bị từ chối (giữ nguyên slug).
+     */
+    public void updateRegistration(
+        String name,
+        String description,
+        UUID logoUploadId,
+        UUID bannerUploadId,
+        String phone,
+        String address,
+        @Nullable String sellerType,
+        String legalName,
+        String idNumber,
+        String idIssuedDate,
+        String idIssuedPlace,
+        @Nullable String taxCode,
+        UUID idFrontUploadId,
+        UUID idBackUploadId,
+        UUID idSelfieUploadId,
+        @Nullable UUID businessCertUploadId,
+        String bankName,
+        String bankAccount,
+        String bankHolder) {
+        if (status != ShopStatus.REJECTED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only rejected shops can update registration");
+        }
+        this.name = name;
+        this.description = description;
+        this.logoUploadId = logoUploadId;
+        this.bannerUploadId = bannerUploadId;
+        this.phone = phone;
+        this.address = address;
+        if (sellerType != null) {
+            this.sellerType = sellerType;
+        } else {
+            this.sellerType = "INDIVIDUAL";
+        }
+        this.legalName = legalName;
+        this.idNumber = idNumber;
+        this.idIssuedDate = idIssuedDate;
+        this.idIssuedPlace = idIssuedPlace;
+        this.taxCode = taxCode;
+        this.idDocUploadId = idFrontUploadId;
+        this.idFrontUploadId = idFrontUploadId;
+        this.idBackUploadId = idBackUploadId;
+        this.idSelfieUploadId = idSelfieUploadId;
+        this.businessCertUploadId = businessCertUploadId;
+        this.bankName = bankName;
+        this.bankAccount = bankAccount;
+        this.bankHolder = bankHolder;
+        this.updatedAt = Instant.now();
+    }
+
+    /**
      * Owner sửa hồ sơ xong gửi duyệt lại, xếp cuối hàng đợi theo submittedAt mới.
      */
     public void resubmit() {
