@@ -27,6 +27,7 @@ public class ProductQnaQueryRepository {
 
     public record SellerQuestionRow(
         ProductQuestion question,
+        UUID shopId,
         String productName,
         long answerCount,
         long shopAnswerCount
@@ -62,7 +63,6 @@ public class ProductQnaQueryRepository {
             SELECT q.id,
                    q.code,
                    q.product_id,
-                   q.shop_id,
                    q.asker_id,
                    q.asker_display_name,
                    q.content,
@@ -154,7 +154,7 @@ public class ProductQnaQueryRepository {
             SELECT q.id,
                    q.code,
                    q.product_id,
-                   q.shop_id,
+                   p.shop_id AS shop_id,
                    q.asker_id,
                    q.asker_display_name,
                    q.content,
@@ -170,7 +170,7 @@ public class ProductQnaQueryRepository {
                     WHERE a.question_id = q.id AND a.author_role = 'SHOP') AS shop_answer_count
             FROM qna.product_question q
             JOIN catalog.product p ON p.id = q.product_id
-            WHERE q.shop_id = :shopId
+            WHERE p.shop_id = :shopId
             """);
 
         var params = new LinkedHashMap<String, Object>();
@@ -240,7 +240,7 @@ public class ProductQnaQueryRepository {
             SELECT count(*)
             FROM qna.product_question q
             JOIN catalog.product p ON p.id = q.product_id
-            WHERE q.shop_id = :shopId
+            WHERE p.shop_id = :shopId
             """);
 
         var params = new LinkedHashMap<String, Object>();
@@ -330,7 +330,7 @@ public class ProductQnaQueryRepository {
             SELECT q.id,
                    q.code,
                    q.product_id,
-                   q.shop_id,
+                   p.shop_id AS shop_id,
                    q.asker_id,
                    q.asker_display_name,
                    q.content,
@@ -353,6 +353,22 @@ public class ProductQnaQueryRepository {
             .param("questionId", questionId)
             .query(ProductQnaQueryRepository::mapSellerQuestionRow)
             .optional();
+    }
+
+    /**
+     * shop của question, derive qua product (nguồn chân lý sau V60). Question tồn tại
+     * thì product tồn tại — question cascade theo product.
+     */
+    public UUID findShopIdByQuestionId(UUID questionId) {
+        return jdbc.sql("""
+            SELECT p.shop_id
+            FROM qna.product_question q
+            JOIN catalog.product p ON p.id = q.product_id
+            WHERE q.id = :questionId
+            """)
+            .param("questionId", questionId)
+            .query(UUID.class)
+            .single();
     }
 
     public List<SellerQnaProductOptionResponse> findShopQnaProductOptions(UUID shopId) {
@@ -389,7 +405,8 @@ public class ProductQnaQueryRepository {
                     SELECT 1 FROM qna.product_answer a WHERE a.question_id = q.id AND a.author_role = 'SHOP'
                 )) AS shop_replied_count
             FROM qna.product_question q
-            WHERE q.shop_id = :shopId
+            JOIN catalog.product p ON p.id = q.product_id
+            WHERE p.shop_id = :shopId
             """;
 
         return jdbc.sql(sql)
@@ -409,7 +426,6 @@ public class ProductQnaQueryRepository {
             Objects.requireNonNull(rs.getObject("id", UUID.class)),
             Objects.requireNonNull(rs.getString("code")),
             Objects.requireNonNull(rs.getObject("product_id", UUID.class)),
-            Objects.requireNonNull(rs.getObject("shop_id", UUID.class)),
             Objects.requireNonNull(rs.getObject("asker_id", UUID.class)),
             Objects.requireNonNull(rs.getString("asker_display_name")),
             Objects.requireNonNull(rs.getString("content")),
@@ -426,6 +442,7 @@ public class ProductQnaQueryRepository {
     private static SellerQuestionRow mapSellerQuestionRow(ResultSet rs, int rowNum) throws SQLException {
         return new SellerQuestionRow(
             mapProductQuestion(rs),
+            Objects.requireNonNull(rs.getObject("shop_id", UUID.class)),
             Objects.requireNonNull(rs.getString("product_name")),
             rs.getLong("answer_count"),
             rs.getLong("shop_answer_count")

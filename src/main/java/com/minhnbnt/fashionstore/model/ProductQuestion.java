@@ -25,8 +25,6 @@ public class ProductQuestion implements Persistable<UUID> {
 
     private UUID productId;
 
-    private UUID shopId;
-
     private UUID askerId;
 
     private String askerDisplayName;
@@ -52,7 +50,6 @@ public class ProductQuestion implements Persistable<UUID> {
     public static ProductQuestion create(
         String code,
         UUID productId,
-        UUID shopId,
         UUID askerId,
         String askerDisplayName,
         String content
@@ -62,7 +59,6 @@ public class ProductQuestion implements Persistable<UUID> {
             UUID.randomUUID(),
             code,
             productId,
-            shopId,
             askerId,
             askerDisplayName,
             content,
