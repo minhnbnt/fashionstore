@@ -30,3 +30,22 @@ WHERE NOT EXISTS (
 
 ALTER TABLE shop.shop DROP COLUMN status;
 ALTER TABLE shop.shop DROP COLUMN status_reason;
+
+-- === Phần bổ sung (cùng đợt rà 2026-12-10) ===
+--
+-- 4) identity.user_profile.status / status_reason (V1): cùng bệnh shop.status — lock()/unlock()
+--    đều ghi user_status_history (V6), register không ghi → derive rule: không có dòng = ACTIVE,
+--    có dòng = to_status mới nhất (ORDER BY created_at DESC, id DESC); status_reason =
+--    NULLIF(latest.reason, ''). Không cần backfill.
+--
+-- 5) shop.approved_at (V1): markApproved() set cùng transaction với dòng history
+--    to_status = 'APPROVED' do transition() ghi → derive = created_at của dòng APPROVED mới nhất.
+--
+-- 6) shop.submitted_at (V6): register và resubmit đều ghi dòng to_status = 'PENDING' qua
+--    transition() → derive = created_at của dòng PENDING mới nhất, fallback created_at của shop
+--    cho shop cũ trước V6. Hàng đợi admin xếp FIFO theo biểu thức derive này.
+ALTER TABLE identity.user_profile DROP COLUMN status;
+ALTER TABLE identity.user_profile DROP COLUMN status_reason;
+
+ALTER TABLE shop.shop DROP COLUMN approved_at;
+ALTER TABLE shop.shop DROP COLUMN submitted_at;

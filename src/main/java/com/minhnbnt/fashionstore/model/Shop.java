@@ -31,10 +31,6 @@ public class Shop implements Persistable<UUID> {
 
     private @Nullable UUID bannerUploadId;
 
-    private @Nullable Instant approvedAt;
-
-    private Instant submittedAt;
-
     private @Nullable String phone;
 
     private @Nullable String address;
@@ -102,8 +98,6 @@ public class Shop implements Persistable<UUID> {
         String description,
         @Nullable UUID logoUploadId,
         @Nullable UUID bannerUploadId,
-        @Nullable Instant approvedAt,
-        Instant submittedAt,
         @Nullable String phone,
         @Nullable String address,
         @Nullable String returnPolicy,
@@ -138,14 +132,6 @@ public class Shop implements Persistable<UUID> {
         this.description = description;
         this.logoUploadId = logoUploadId;
         this.bannerUploadId = bannerUploadId;
-        this.approvedAt = approvedAt;
-        if (submittedAt != null) {
-            this.submittedAt = submittedAt;
-        } else if (createdAt != null) {
-            this.submittedAt = createdAt;
-        } else {
-            this.submittedAt = Instant.now();
-        }
         this.phone = phone;
         this.address = address;
         this.returnPolicy = returnPolicy;
@@ -227,7 +213,6 @@ public class Shop implements Persistable<UUID> {
         }
         var shop = new Shop(
             UUID.randomUUID(), name, slug, description, logoUploadId, bannerUploadId,
-            null, now,
             phone, address, null, 2, effectiveSellerType,
             taxCode, idNumber, idFrontUploadId, businessCertUploadId,
             null, 0, 0,
@@ -244,11 +229,10 @@ public class Shop implements Persistable<UUID> {
     /**
      * Side-effect của việc duyệt shop; trạng thái hiện tại nằm ở {@code shop_status_history}
      * (V57) nên guard state do {@code ShopService.transition()} đảm nhiệm, entity chỉ mutate
-     * các cột còn lại.
+     * các cột còn lại. Thời điểm duyệt derive từ dòng history APPROVED mới nhất.
      */
     public void markApproved() {
         kycStatus = "VERIFIED";
-        approvedAt = Instant.now();
     }
 
     public void markRejected(@Nullable String reason) {
@@ -257,12 +241,12 @@ public class Shop implements Persistable<UUID> {
     }
 
     /**
-     * Owner sửa hồ sơ xong gửi duyệt lại, xếp cuối hàng đợi theo submittedAt mới.
+     * Owner sửa hồ sơ xong gửi duyệt lại, xếp cuối hàng đợi (dòng PENDING mới do
+     * {@code ShopService.transition()} ghi quyết định thứ tự).
      */
     public void markResubmitted() {
         kycStatus = "PENDING_REVIEW";
         kycRejectionReason = null;
-        submittedAt = Instant.now();
     }
 
     public void touchUpdatedAt() {

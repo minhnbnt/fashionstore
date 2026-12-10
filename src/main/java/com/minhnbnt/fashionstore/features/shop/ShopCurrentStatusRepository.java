@@ -51,6 +51,29 @@ public class ShopCurrentStatusRepository {
                 ORDER BY h.shop_id, h.created_at DESC, h.id DESC
             ) cur ON cur.shop_id = s.id AND cur.to_status = 'APPROVED'""";
 
+    /**
+     * Thời điểm duyệt gần nhất của shop {@code s} (alias ngoài) — {@code created_at} của dòng
+     * {@code to_status = 'APPROVED'} mới nhất. Chưa từng được duyệt → NULL.
+     */
+    public static final String APPROVED_AT_SQL = """
+            (SELECT h.created_at FROM shop.shop_status_history h
+             WHERE h.shop_id = s.id AND h.to_status = 'APPROVED'
+             ORDER BY h.created_at DESC, h.id DESC
+             LIMIT 1)""";
+
+    /**
+     * Lần nộp hồ sơ gần nhất của shop {@code s} — {@code created_at} của dòng
+     * {@code to_status = 'PENDING'} mới nhất (register và resubmit đều ghi), fallback
+     * {@code s.created_at} cho shop cũ trước V6.
+     */
+    public static final String SUBMITTED_AT_SQL = """
+            COALESCE(
+                (SELECT h.created_at FROM shop.shop_status_history h
+                 WHERE h.shop_id = s.id AND h.to_status = 'PENDING'
+                 ORDER BY h.created_at DESC, h.id DESC
+                 LIMIT 1),
+                s.created_at)""";
+
     private final JdbcClient jdbc;
 
     public record CurrentShopStatus(ShopStatus status, @Nullable String reason) {

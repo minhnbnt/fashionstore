@@ -6,9 +6,10 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Từ V57, trạng thái shop nằm ở dòng mới nhất của {@code shop_status_history} — entity chỉ còn
- * các side-effect kèm theo khi đổi trạng thái (KYC, mốc thời gian). Guard state do
- * {@code ShopService.transition()} đảm nhiệm dựa trên trạng thái derive, nên không test guard ở đây.
+ * Từ V57, trạng thái shop và 2 mốc thời gian ({@code approved_at}/{@code submitted_at}) nằm ở
+ * {@code shop_status_history} — entity chỉ còn các side-effect KYC kèm theo khi đổi trạng thái.
+ * Guard state do {@code ShopService.transition()} đảm nhiệm dựa trên trạng thái derive,
+ * nên không test guard ở đây.
  */
 class ShopTest {
 
@@ -17,22 +18,19 @@ class ShopTest {
     }
 
     @Test
-    void newShopHasPendingReviewKycAndSubmittedNow() {
+    void newShopHasPendingReviewKyc() {
         var shop = pending();
 
         assertThat(shop.getKycStatus()).isEqualTo("PENDING_REVIEW");
-        assertThat(shop.getSubmittedAt()).isNotNull();
-        assertThat(shop.getApprovedAt()).isNull();
     }
 
     @Test
-    void markApprovedSetsKycVerifiedAndApprovedAt() {
+    void markApprovedSetsKycVerified() {
         var shop = pending();
 
         shop.markApproved();
 
         assertThat(shop.getKycStatus()).isEqualTo("VERIFIED");
-        assertThat(shop.getApprovedAt()).isNotNull();
     }
 
     @Test
@@ -46,15 +44,13 @@ class ShopTest {
     }
 
     @Test
-    void markResubmittedResetsKycAndBumpsSubmittedAt() {
+    void markResubmittedResetsKyc() {
         var shop = pending();
         shop.markRejected("Logo không hợp lệ");
-        var firstSubmit = shop.getSubmittedAt();
 
         shop.markResubmitted();
 
         assertThat(shop.getKycStatus()).isEqualTo("PENDING_REVIEW");
         assertThat(shop.getKycRejectionReason()).isNull();
-        assertThat(shop.getSubmittedAt()).isAfterOrEqualTo(firstSubmit);
     }
 }

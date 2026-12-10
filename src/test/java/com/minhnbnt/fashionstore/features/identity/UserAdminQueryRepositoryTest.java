@@ -43,8 +43,8 @@ class UserAdminQueryRepositoryTest {
         email = "admin-user-" + userId + "@test.local";
 
         jdbc.sql("""
-            INSERT INTO identity.user_profile (id, email, display_name, role, status)
-            VALUES (:id, :email, 'Admin User', 'CUSTOMER', 'ACTIVE')
+            INSERT INTO identity.user_profile (id, email, display_name, role)
+            VALUES (:id, :email, 'Admin User', 'CUSTOMER')
             """)
             .param("id", userId)
             .param("email", email)

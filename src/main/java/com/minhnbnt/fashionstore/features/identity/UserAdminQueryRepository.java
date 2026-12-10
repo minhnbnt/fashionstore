@@ -35,7 +35,12 @@ public class UserAdminQueryRepository {
 
     private static final String SELECT = """
         SELECT u.id, u.email, u.display_name, av.s3_key AS avatar_s3_key,
-               u.role, u.status, u.status_reason, u.created_at
+               u.role,
+               """ + UserCurrentStatusRepository.CURRENT_STATUS_SQL + """
+                AS status,
+               """ + UserCurrentStatusRepository.CURRENT_REASON_SQL + """
+                AS status_reason,
+               u.created_at
         FROM identity.user_profile u
         LEFT JOIN upload.upload av ON av.id = u.avatar_upload_id
         """;
@@ -102,7 +107,13 @@ public class UserAdminQueryRepository {
             counts.put(status, 0L);
         }
 
-        var rows = jdbc.sql("SELECT status, count(*) AS total FROM identity.user_profile GROUP BY status")
+        var rows = jdbc.sql("""
+                SELECT
+                """ + UserCurrentStatusRepository.CURRENT_STATUS_SQL + """
+                    AS status, count(*) AS total
+                FROM identity.user_profile u
+                GROUP BY status
+                """)
             .query((rs, rowNum) -> Map.entry(AccountStatus.valueOf(rs.getString("status")), rs.getLong("total")))
             .list();
         for (var row : rows) {
@@ -156,7 +167,7 @@ public class UserAdminQueryRepository {
         clauses.add("TRUE");
 
         if (status != null) {
-            clauses.add("u.status = :status");
+            clauses.add(UserCurrentStatusRepository.CURRENT_STATUS_SQL + " = :status");
             params.put("status", status.name());
         }
 

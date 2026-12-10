@@ -2,6 +2,7 @@ package com.minhnbnt.fashionstore.features.shop;
 
 import com.minhnbnt.fashionstore.dto.admin.AdminShopResponse;
 import com.minhnbnt.fashionstore.dto.admin.StatusHistoryResponse;
+import com.minhnbnt.fashionstore.features.identity.UserCurrentStatusRepository;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import com.minhnbnt.fashionstore.infrastructure.SqlLike;
 import com.minhnbnt.fashionstore.model.ShopStatus;
@@ -52,8 +53,14 @@ public class ShopAdminQueryRepository {
                 AS status,
                """ + ShopCurrentStatusRepository.CURRENT_REASON_SQL + """
                 AS status_reason,
-               u.id AS owner_id, u.email AS owner_email, u.display_name AS owner_name, u.status AS owner_status,
-               s.submitted_at, s.approved_at, s.created_at, s.updated_at,
+               u.id AS owner_id, u.email AS owner_email, u.display_name AS owner_name,
+               """ + UserCurrentStatusRepository.CURRENT_STATUS_SQL + """
+                AS owner_status,
+               """ + ShopCurrentStatusRepository.SUBMITTED_AT_SQL + """
+                AS submitted_at,
+               """ + ShopCurrentStatusRepository.APPROVED_AT_SQL + """
+                AS approved_at,
+               s.created_at, s.updated_at,
                s.phone, s.address, s.legal_name, s.id_number, s.id_issued_date, s.id_issued_place,
                s.tax_code, df.s3_key AS id_front_s3_key, db.s3_key AS id_back_s3_key,
                ds.s3_key AS id_selfie_s3_key, bc.s3_key AS business_cert_s3_key,
@@ -213,7 +220,7 @@ public class ShopAdminQueryRepository {
      */
     private static String orderOf(@Nullable ShopStatus status) {
         if (status == ShopStatus.PENDING) {
-            return "s.submitted_at ASC, s.id";
+            return ShopCurrentStatusRepository.SUBMITTED_AT_SQL + " ASC, s.id";
         }
         return "s.updated_at DESC, s.id";
     }
