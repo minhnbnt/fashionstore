@@ -38,7 +38,7 @@ public class OrderMonitoringQueryRepository {
         CASE
             WHEN o.status = 'PENDING' AND o.created_at <= :confirmCutoff THEN 'CONFIRM_LATE'
             WHEN o.status = 'CONFIRMED' AND o.created_at <= :handoverCutoff THEN 'HANDOVER_LATE'
-            WHEN o.status = 'SHIPPING' AND o.shipped_at <= :deliveryCutoff THEN 'DELIVERY_LATE'
+            WHEN o.status = 'SHIPPING' AND sh.shipped_at <= :deliveryCutoff THEN 'DELIVERY_LATE'
             WHEN o.status = 'DELIVERED' AND ret.status IN ('REQUESTED', 'APPROVED') THEN 'RETURN_OPEN'
         END""";
 
@@ -53,6 +53,11 @@ public class OrderMonitoringQueryRepository {
             ORDER BY r.created_at DESC, r.id
             LIMIT 1
         ) ret ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT MAX(h.created_at) AS shipped_at
+            FROM orders.order_status_history h
+            WHERE h.order_id = o.id AND h.to_status = 'SHIPPING'
+        ) sh ON TRUE
         """;
 
     private static final String SELECT = """

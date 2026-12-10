@@ -187,6 +187,15 @@ public class OrderAdminQueryRepository {
             WITH recent AS (
                 SELECT * FROM orders.orders WHERE created_at >= :from
             ),
+            milestones AS (
+                SELECT r.id,
+                       r.created_at,
+                       MAX(h.created_at) FILTER (WHERE h.to_status = 'CONFIRMED') AS confirmed_at,
+                       MAX(h.created_at) FILTER (WHERE h.to_status = 'DELIVERED') AS delivered_at
+                FROM recent r
+                LEFT JOIN orders.order_status_history h ON h.order_id = r.id
+                GROUP BY r.id, r.created_at
+            ),
             buyers AS (
                 SELECT buyer_id, count(*) AS placed
                 FROM recent
@@ -195,12 +204,12 @@ public class OrderAdminQueryRepository {
             )
             SELECT
                 coalesce(
-                    (SELECT avg(extract(epoch FROM confirmed_at - created_at)) FROM recent
+                    (SELECT avg(extract(epoch FROM confirmed_at - created_at)) FROM milestones
                      WHERE confirmed_at IS NOT NULL),
                     0
                 ) / 3600.0 AS confirm_hours,
                 coalesce(
-                    (SELECT avg(extract(epoch FROM delivered_at - created_at)) FROM recent
+                    (SELECT avg(extract(epoch FROM delivered_at - created_at)) FROM milestones
                      WHERE delivered_at IS NOT NULL),
                     0
                 ) / 3600.0 AS delivery_hours,

@@ -119,7 +119,10 @@ class OrderAutoCompleteJobTest {
         returnRequests.reject(ownerId, rejected.id(), new RejectReturnRequest("Khong ho tro"));
 
         var eightDaysAgo = Timestamp.from(Instant.now().minus(8, ChronoUnit.DAYS));
-        jdbc.sql("UPDATE orders.orders SET delivered_at = ? WHERE id IN (?, ?, ?)")
+        jdbc.sql("""
+                UPDATE orders.order_status_history SET created_at = ?
+                WHERE order_id IN (?, ?, ?) AND to_status = 'DELIVERED'
+                """)
             .params(eightDaysAgo, dueOrder.id(), blockedOrder.id(), rejectedThenDue.id())
             .update();
 

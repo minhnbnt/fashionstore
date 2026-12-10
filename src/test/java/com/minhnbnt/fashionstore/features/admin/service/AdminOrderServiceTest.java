@@ -39,6 +39,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -50,6 +51,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AdminOrderServiceTest {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    /** Cột mốc trạng thái đã drop (V61) → dòng order_status_history tương ứng. */
+    private static final Map<String, String> MILESTONE_TO_STATUS = Map.of(
+        "confirmed_at", "CONFIRMED",
+        "shipped_at", "SHIPPING",
+        "delivered_at", "DELIVERED",
+        "cancelled_at", "CANCELLED"
+    );
 
     @Autowired
 
@@ -132,10 +141,24 @@ class AdminOrderServiceTest {
 
     /**
      * Đẩy mốc của đơn qua cutoff 1 phút. Cutoff tính theo ngày làm việc nên không lùi cố định N giờ được
-     * (hôm trước là Chủ nhật/lễ thì N giờ chưa đủ).
+     * (hôm trước là Chủ nhật/lễ thì N giờ chưa đủ). Cột mốc trạng thái ({@code shipped_at}...)
+     * đã drop (V61) — đẩy {@code created_at} của dòng {@code order_status_history} tương ứng.
      */
     private void agePast(UUID orderId, String column, Function<OrderSlaPolicy.Cutoffs, Instant> cutoff) {
         var instant = cutoff.apply(sla.cutoffsAt(Instant.now())).minus(Duration.ofMinutes(1));
+        var toStatus = MILESTONE_TO_STATUS.get(column);
+        if (toStatus != null) {
+            jdbc.sql("""
+                    UPDATE orders.order_status_history SET created_at = :at
+                    WHERE order_id = :id AND to_status = :status
+                    """)
+                .param("at", OffsetDateTime.ofInstant(instant, ZoneOffset.UTC))
+                .param("id", orderId)
+                .param("status", toStatus)
+                .update();
+            return;
+        }
+
         jdbc.sql("UPDATE orders.orders SET " + column + " = :at WHERE id = :id")
             .param("at", OffsetDateTime.ofInstant(instant, ZoneOffset.UTC))
             .param("id", orderId)

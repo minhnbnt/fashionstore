@@ -312,16 +312,24 @@ class ShopOverviewQueryRepositoryTest {
     }
 
     private void markTimes(UUID orderId, Instant confirmedAt, @Nullable Instant deliveredAt) {
-        Timestamp delivered = null;
-        if (deliveredAt != null) {
-            delivered = Timestamp.from(deliveredAt);
-        }
-
-        jdbc.sql("UPDATE orders.orders SET confirmed_at = :confirmed, delivered_at = :delivered WHERE id = :id")
-            .param("confirmed", Timestamp.from(confirmedAt))
-            .param("delivered", delivered)
-            .param("id", orderId)
+        // Cột *_at đã drop (V61) — seed mốc bằng dòng order_status_history.
+        jdbc.sql("""
+                INSERT INTO orders.order_status_history (order_id, from_status, to_status, note, created_at)
+                VALUES (:orderId, NULL, 'CONFIRMED', '', :confirmedAt)
+                """)
+            .param("orderId", orderId)
+            .param("confirmedAt", Timestamp.from(confirmedAt))
             .update();
+
+        if (deliveredAt != null) {
+            jdbc.sql("""
+                    INSERT INTO orders.order_status_history (order_id, from_status, to_status, note, created_at)
+                    VALUES (:orderId, 'CONFIRMED', 'DELIVERED', '', :deliveredAt)
+                    """)
+                .param("orderId", orderId)
+                .param("deliveredAt", Timestamp.from(deliveredAt))
+                .update();
+        }
     }
 
     private void visit(Instant at) {

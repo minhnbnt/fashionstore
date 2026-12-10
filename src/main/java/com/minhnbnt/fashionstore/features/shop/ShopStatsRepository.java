@@ -137,6 +137,16 @@ public class ShopStatsRepository {
 
     public ShopPerformanceRow shopPerformance(UUID shopId) {
         var orderSql = """
+            WITH metrics AS (
+                SELECT o.id,
+                       o.status,
+                       MAX(h.created_at) FILTER (WHERE h.to_status = 'SHIPPING') AS shipped_at,
+                       MAX(h.created_at) FILTER (WHERE h.to_status = 'DELIVERED') AS delivered_at
+                FROM orders.orders o
+                LEFT JOIN orders.order_status_history h ON h.order_id = o.id
+                WHERE o.shop_id = :shopId
+                GROUP BY o.id, o.status
+            )
             SELECT
                 COUNT(*) AS total_orders,
                 COUNT(CASE WHEN status = 'CANCELLED' THEN 1 END) AS cancelled_orders,
@@ -145,8 +155,7 @@ public class ShopStatsRepository {
                     WHEN status = 'DELIVERED' AND (shipped_at IS NULL
                         OR delivered_at IS NULL
                         OR delivered_at <= shipped_at + INTERVAL '7 days') THEN 1 END) AS on_time_orders
-            FROM orders.orders
-            WHERE shop_id = :shopId
+            FROM metrics
             """;
 
         record OrderMetrics(long total, long cancelled, long delivered, long onTime) {}

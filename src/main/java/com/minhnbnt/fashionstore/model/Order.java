@@ -59,15 +59,7 @@ public class Order implements Persistable<UUID> {
 
     private @Nullable OrderCanceller cancelledBy;
 
-    private @Nullable Instant confirmedAt;
-
-    private @Nullable Instant shippedAt;
-
-    private @Nullable Instant deliveredAt;
-
     private @Nullable Instant receivedAt;
-
-    private @Nullable Instant cancelledAt;
 
     private Instant createdAt;
 
@@ -107,10 +99,6 @@ public class Order implements Persistable<UUID> {
             null,
             null,
             null,
-            null,
-            null,
-            null,
-            null,
             now,
             now,
             true);
@@ -121,7 +109,6 @@ public class Order implements Persistable<UUID> {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending orders can be confirmed");
         }
         status = OrderStatus.CONFIRMED;
-        confirmedAt = Instant.now();
         updatedAt = Instant.now();
     }
 
@@ -145,7 +132,6 @@ public class Order implements Persistable<UUID> {
         this.shippingCarrier = resolvedCarrier;
         this.trackingCode = resolvedCode;
         var now = Instant.now();
-        shippedAt = now;
         updatedAt = now;
     }
 
@@ -155,7 +141,6 @@ public class Order implements Persistable<UUID> {
         }
         status = OrderStatus.DELIVERED;
         paymentStatus = PaymentStatus.COLLECTED;
-        deliveredAt = Instant.now();
         updatedAt = Instant.now();
     }
 
@@ -172,7 +157,6 @@ public class Order implements Persistable<UUID> {
         cancelNote = note;
         cancelledBy = OrderCanceller.BUYER;
         var now = Instant.now();
-        cancelledAt = now;
         updatedAt = now;
     }
 
@@ -185,7 +169,6 @@ public class Order implements Persistable<UUID> {
         cancelReason = reason;
         cancelNote = note;
         cancelledBy = OrderCanceller.SELLER;
-        cancelledAt = Instant.now();
         updatedAt = Instant.now();
     }
 
@@ -201,7 +184,6 @@ public class Order implements Persistable<UUID> {
         cancelReason = reason.name();
         cancelNote = note;
         cancelledBy = OrderCanceller.ADMIN;
-        cancelledAt = Instant.now();
         updatedAt = Instant.now();
     }
 
@@ -213,7 +195,6 @@ public class Order implements Persistable<UUID> {
         cancelReason = reason;
         cancelNote = note;
         cancelledBy = OrderCanceller.SYSTEM;
-        cancelledAt = Instant.now();
         updatedAt = Instant.now();
     }
 
