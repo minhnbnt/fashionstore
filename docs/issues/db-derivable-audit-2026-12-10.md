@@ -16,6 +16,10 @@ Kết luận nhanh: **5 nhóm derivable đáng drop, 6 cột chết (không ai g
 (checkout, confirm, ship, deliver, cancel buyer/seller/admin…) → `status` = `to_status` của dòng
 mới nhất; 4 cột `*_at` = `created_at` của dòng tương ứng theo `to_status`.
 
+**Kết quả 2026-12-10:** 4 cột `*_at` đã drop (V61, commit `89ecfc0`). Còn `status`: user chốt
+**GIỮ** vì hiệu năng — ~39 chỗ SQL filter trên bảng nóng (checkout/cart/search/monitoring),
+derive sẽ thay 1 cột bằng subquery-per-row ở mọi query. Chuyển sang nhóm C.
+
 **Giữ lại (KHÔNG derive được):**
 - `received_at` — event buyer xác nhận đã nhận hàng, không có dòng history tương ứng.
 - `cancel_reason`/`cancel_note`/`cancelled_by` — cancel của buyer/seller KHÔNG ghi note vào
@@ -28,6 +32,9 @@ Derive qua `product_id → catalog.product.shop_id`; product không đổi shop;
 `(shop_id, product_id) REFERENCES product(shop_id, id)` đã chặn drift. ~10 chỗ
 `question.getShopId()` đổi lấy từ product; 3 query `WHERE q.shop_id` đổi sang join.
 
+**Kết quả 2026-12-10:** ✅ xong (V60, commit `f7f503a` — FK riêng `product_id → product(id)
+ON DELETE CASCADE` dựng lại vì composite FK cũ là neo duy nhất của `product_id`).
+
 ### A3. `identity.user_profile.status` + `status_reason` → `user_status_history`
 
 Cùng bệnh V57 của shop: trạng thái hiện tại lưu trùng dòng mới nhất của history.
@@ -38,21 +45,23 @@ Cùng bệnh V57 của shop: trạng thái hiện tại lưu trùng dòng mới 
 - **Đánh giá:** chỉ 2 trạng thái (ACTIVE/LOCKED) → value thấp hơn shop; derive tốn +1 query
   trên auth path. Ưu tiên thấp-trung.
 
+**Kết quả 2026-12-10:** ✅ xong (gộp vào file V57, commit `ebf2bb5`) — drop 2 cột;
+`UserCurrentStatusRepository` (fragment + `findCurrent`), guard lock/unlock chuyển từ entity
+xuống `UserService` (3 test guard port theo), `UserAdminQueryRepository` SELECT/filter/GROUP BY
+đều derive qua fragment.
+
 ### A4. `catalog.product.status` + `status_reason` + `violation_type` → `product_moderation_history`
 
-Cùng bệnh, nhưng **nặng hơn**: history hiện THIẾU coverage — 3 path đổi status KHÔNG ghi dòng
-history nào:
-1. **Create** — `CatalogService:185-190` set `initialStatus` (ACTIVE trusted / PENDING / HIDDEN)
-   lúc INSERT, không ghi history.
-2. **Delete (mềm)** — `CatalogService:1355-1370` set DELETED, chỉ ghi `product_audit_log`,
-   không ghi moderation history.
-3. **Seller bulk toggle** — `bulkUpdateProductStatus` (`CatalogService:1547-1600`)
-   `product.activate()/hide()` + save, không ghi history.
+Cùng bệnh, nhưng **nặng hơn**: history hiện THIẾU coverage — 5 path đổi status KHÔNG ghi dòng
+history nào (audit ban đầu đếm 3, recon kỹ ra 5):
+create (anchor), seller toggle, soft delete, bulk toggle, bulk delete.
 
-Chỉ admin ban/restore/approve/reject (`CatalogService:839-882`) mới ghi history.
-
-→ Làm **2 bước**: (1) hoàn thiện coverage (ghi history ở 3 path + backfill row tổng hợp cho
-data cũ) — bản thân nó đã là fix lỗ hổng audit; (2) derive + drop 3 cột. Same template V57.
+**Kết quả 2026-12-10:** ✅ **coverage đã vá** (V64, commit `eb767c7`): 5 path đều ghi history
++ migration backfill 1 dòng anchor cho sản phẩm chưa có dòng nào. **3 cột GIỮ** — user chốt
+giữ vì hiệu năng: `product.status` lọc ở 14 chỗ SQL + BM25 search + image search; hơn nữa
+`violation_type`/`status_reason` chỉ có giá trị "lần gỡ gần nhất" mà vẫn phải đọc khi hiển thị
+admin list. Coverage đầy đủ khiến cột không còn là "trạng thái stale" — history là audit trail
+song song, đồng bộ tuyệt đối.
 
 ### A5. `shop.shop.approved_at` → dòng history APPROVED mới nhất
 
@@ -61,12 +70,18 @@ history `to_status = APPROVED` do `transition()` ghi. Reader: `ShopAdminQueryRep
 (admin list/detail) → chuyển sang derive trong lateral join (query đã join history sẵn).
 Sau V57 thì `approved_by` đã drop, `approved_at` là phần còn sót của cùng cụm.
 
+**Kết quả 2026-12-10:** ✅ xong (gộp vào file V57, commit `ebf2bb5`) — fragment
+`ShopCurrentStatusRepository.APPROVED_AT_SQL`.
+
 ### A6. `shop.shop.submitted_at` (optional)
 
 Derive = `created_at` của dòng `to_status = 'PENDING'` mới nhất (register và resubmit đều ghi
 history ✓ — `ShopService.resubmit:205-209` qua `transition()`). Hàng đợi admin sort theo
 `submitted_at` mà query đã join history. Lưu ý precision: lúc register `submitted_at = created_at`
 còn history ghi `Instant.now()` app-side — lệch micro-giây. Value thấp → optional.
+
+**Kết quả 2026-12-10:** ✅ xong (cùng commit `ebf2bb5`) — fragment `SUBMITTED_AT_SQL`
+(fallback `s.created_at` cho shop cũ trước V6), FIFO hàng đợi admin sort theo biểu thức derive.
 
 ### A7. Transitive-FK family — con copy `shop_id` của cha
 
@@ -77,6 +92,12 @@ còn history ghi `Instant.now()` app-side — lệch micro-giây. Value thấp �
 | `catalog.stock_movement.shop_id` | product_variant.shop_id | `StockMovementRepository:15` | drop + join |
 | `catalog.product_audit_log.shop_id` | product | **0 reader** | vừa derivable vừa chết |
 | `catalog.product_variant.shop_id` | product | `ProductVariantRepository:19-23` + 2 SQL repo | **DEBATABLE** — composite FK đã chặn drift, variant là hot path (cart/order/search); giữ cũng có lý để tránh join nóng. User quyết. |
+
+**Kết quả 2026-12-10:** ✅ 3 bảng đầu xong (V58, commit `058482f`): `return_request` derive qua
+JOIN `orders.orders` (order_id FK RESTRICT nên order luôn tồn tại; service load order 1 lần
+dùng chung permission/audit/notification/response), 2 reader chết (`findByShopId` của stock,
+`findByShopIdOrderByCreatedAtDesc` của audit log) xoá thẳng. `product_variant.shop_id`:
+user chốt **GIỮ** (hot path, composite FK chặn drift) → nhóm C.
 
 ---
 
@@ -119,7 +140,9 @@ còn history ghi `Instant.now()` app-side — lệch micro-giây. Value thấp �
 ### B6. Ghi chú: `catalog.product_audit_log` toàn bảng write-only
 
 Không có query nào đọc bảng này (chỉ model + write). Là audit append-only — giữ hay bỏ thuộc
-quyết định compliance của user. Nếu giữ: drop cột `shop_id` (A7) vì derivable + vô dụng.
+quyết định compliance của user. (Update 2026-12-10: cột `shop_id` đã drop theo A7/V58;
+reader `listProductAuditLogs` của admin tuy nhiên có thật — đếm "0 reader" ban đầu sai,
+response của nó derive `shopId` từ product sau V58.)
 
 ---
 
@@ -134,6 +157,9 @@ quyết định compliance của user. Nếu giữ: drop cột `shop_id` (A7) v�
 | `product_embedding.product_id` | `product_image.product_id` | ANN hot path tránh join thêm |
 | `product_embedding.upload_id` | `product_image.upload_id` | **Optimistic-lock guard** của embed-worker (`db.test.ts:63` — chống ABA khi ảnh đổi) |
 | Snapshot: `order_item.product_name/sku/unit_price`, `cart_item.price_at_added`, `review.variant_label/buyer_display_name`, `qna.*.author_display_name/verified_buyer` | — | Ghi thời điểm write, KHÔNG derive ngược được (nguồn thay đổi theo thời gian) |
+| `orders.orders.status` | `order_status_history.to_status` mới nhất | **User chốt 2026-12-10** — ~39 chỗ SQL filter trên bảng nóng; derive sẽ thay 1 cột bằng subquery-per-row ở mọi query (search/cart/monitoring/scheduler) |
+| `catalog.product_variant.shop_id` | `product.shop_id` | **User chốt 2026-12-10** — hot path cart/order/search; composite FK `(shop_id, id)` đã chặn drift |
+| `catalog.product.status` + `violation_type` + `status_reason` | `product_moderation_history` | **User chốt 2026-12-10** — 14 chỗ SQL filter + BM25 + image search; coverage history đã vá đủ (V64) nên cột không còn stale |
 
 `auth.*` (GoTrue) và `pgmq.*` — third-party, out of scope.
 
@@ -162,9 +188,35 @@ quyết định compliance của user. Nếu giữ: drop cột `shop_id` (A7) v�
   `DbOrderMilestoneColumnsSchemaTest` + integration test milestone (confirm → `confirmedAt`,
   cancel → `cancelledAt` đều bằng `created_at` dòng history). Lưu ý: test seed mốc giờ ghi
   `order_status_history` thay vì UPDATE cột (đã đổi 4 chỗ).
-- ⚠️ DB live (`backend-postgres-1`) chưa có V60/V61 — flyway tự migrate khi chạy app/testcontainers
-  lần tới; dump schema trong `/tmp/opencode/schema-*.txt` đã cũ.
-- Full suite xanh sau cả 2 commit. Working tree chỉ còn WIP user (5 modified + untracked).
+
+## Tiến độ 2026-12-10 (buổi cuối — hết queue derivable)
+
+- ✅ **V63 + V65a xong, commit `ebf2bb5`** (gộp vào file `V57__drop_dead_columns.sql` theo rule
+  "migration ngắn thì sửa thẳng file cũ"): drop `user_profile.status`/`status_reason` +
+  `shop.approved_at`/`submitted_at`. `UserCurrentStatusRepository` mới (fragment
+  `CURRENT_STATUS_SQL`/`CURRENT_REASON_SQL` + `findCurrent`); guard lock/unlock chuyển từ
+  entity xuống `UserService` (validation qua `findCurrent`, 3 test guard port theo);
+  `ShopCurrentStatusRepository` thêm `APPROVED_AT_SQL`/`SUBMITTED_AT_SQL` (fallback
+  `s.created_at`), FIFO hàng đợi admin sort theo biểu thức derive. Pin test
+  `DbUserShopDerivableColumnsSchemaTest`.
+- ✅ **V65b xong, commit `058482f`** (file `V58__drop_transitive_fk_columns.sql`): drop
+  `return_request.shop_id`/`buyer_id` (derive qua JOIN `orders.orders` — order_id FK RESTRICT
+  nên order luôn tồn tại; 3 derived query của repo đổi sang `@Query` JOIN; service load order
+  1 lần dùng chung permission/audit/notification/response), `stock_movement.shop_id` (derive
+  qua `product_variant.shop_id` — nhóm C được giữ), `product_audit_log.shop_id` (derive qua
+  `product.shop_id`). 2 reader chết xoá thẳng (`StockMovementRepository.findByShopId`,
+  `ProductAuditLogRepository.findByShopIdOrderByCreatedAtDesc` — audit ban đầu đếm reader
+  audit-log sai, `listProductAuditLogs` của admin có đọc). Pin test
+  `DbTransitiveFkColumnsSchemaTest` (ghim cả FK RESTRICT của `return_request.order_id`).
+- ✅ **V64 (phần coverage) xong, commit `eb767c7`** (file `V64__product_moderation_history_backfill.sql`):
+  5 path đổi `product.status` trước đây không ghi history (create, seller toggle, soft delete,
+  bulk toggle, bulk delete) đều ghi dòng `product_moderation_history`; migration backfill 1
+  dòng anchor cho sản phẩm chưa có dòng nào. **3 cột `status`/`status_reason`/`violation_type`
+  GIỮ** theo quyết định hiệu năng (14 chỗ SQL filter + BM25/image search) — không drop.
+- ⚠️ DB live (`backend-postgres-1`) chưa apply V57 (bổ sung)/V58/V64 — flyway tự migrate khi
+  chạy app/testcontainers lần tới; dump schema trong `/tmp/opencode/schema-*.txt` đã cũ.
+- Full suite xanh sau cả 3 commit (1151 tests). Working tree chỉ còn WIP user + `docs/data.md`
+  (edit nhưng KHÔNG commit).
 
 ### Theo dõi hiệu năng (nhắc lại khi bảng to)
 
@@ -179,10 +231,12 @@ quyết định compliance của user. Nếu giữ: drop cột `shop_id` (A7) v�
 
 | # | Nội dung | Độ lớn | Ghi chú |
 |---|---|---|---|
-| V60 | `product_question.shop_id` | nhỏ | đã chốt, recon xong |
-| V61 | `orders.status` + 4 `*_at` | lớn | đã chốt, coverage đủ |
-| V62 | Cột chết đợt 1: B1-B5 (rating×3, view_count, updated_by×5, wishlist updated_at) | nhỏ | nhanh, fix "API nói dối" |
-| V63 | `user_profile.status` + `status_reason` (A3) | vừa | template V57 |
-| V64 | `product.status` + `status_reason` + `violation_type` (A4, 2 bước) | vừa-lớn | phải fix audit gap trước |
-| V65 | `shop.approved_at` + `submitted_at` + transitive-FK (A5-A7, trừ product_variant) | vừa | |
-| ? | `product_variant.shop_id` | lớn | debatable — user quyết giữ/drop |
+| V60 | `product_question.shop_id` | nhỏ | ✅ xong `f7f503a` |
+| V61 | `orders.status` + 4 `*_at` | lớn | ✅ xong `89ecfc0` — `status` sau đó được user chuyển sang nhóm C (giữ vì hiệu năng) |
+| V62 | ~~Cột chết đợt 1: B1-B5~~ | — | **STALE — xoá khỏi queue**: user quyết nhóm B GIỮ NGUYÊN (2026-12-10) |
+| V63 | `user_profile.status` + `status_reason` (A3) | vừa | ✅ xong `ebf2bb5` (gộp vào file V57) |
+| V64 | `product.status` + `status_reason` + `violation_type` (A4, 2 bước) | vừa-lớn | ✅ xong `eb767c7` — chỉ bước (1) coverage + backfill; bước (2) drop bị user bãi bỏ (giữ cột vì hiệu năng) |
+| V65 | `shop.approved_at` + `submitted_at` + transitive-FK (A5-A7, trừ product_variant) | vừa | ✅ xong `ebf2bb5` (A5+A6) + `058482f` (A7) |
+| ? | `product_variant.shop_id` | lớn | **User chốt GIỮ** → nhóm C, không làm |
+
+**Hết queue derivable.** Việc còn treo: push nhánh (7+3 commit unpushed, chờ user).
