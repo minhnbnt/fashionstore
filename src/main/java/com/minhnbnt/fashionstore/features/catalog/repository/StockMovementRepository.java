@@ -11,7 +11,4 @@ public interface StockMovementRepository extends CrudRepository<StockMovement, U
 
     @Query("SELECT * FROM catalog.stock_movement WHERE variant_id = :variantId ORDER BY created_at DESC")
     List<StockMovement> findByVariantId(UUID variantId);
-
-    @Query("SELECT * FROM catalog.stock_movement WHERE shop_id = :shopId ORDER BY created_at DESC LIMIT :limit")
-    List<StockMovement> findByShopId(UUID shopId, int limit);
 }

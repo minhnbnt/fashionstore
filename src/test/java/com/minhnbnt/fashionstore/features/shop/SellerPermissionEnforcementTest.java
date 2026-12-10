@@ -147,7 +147,7 @@ class SellerPermissionEnforcementTest {
 
     private UUID pendingReturn(UUID shopId, UUID buyerId) {
         var orderId = pendingOrder(shopId, buyerId);
-        var request = ReturnRequest.create(orderId, shopId, buyerId, "DEFECT", null);
+        var request = ReturnRequest.create(orderId, "DEFECT", null);
 
         return returnRepository.save(request).getId();
     }

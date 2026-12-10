@@ -22,8 +22,6 @@ public class StockMovement implements Persistable<UUID> {
 
     private UUID variantId;
 
-    private UUID shopId;
-
     private int delta;
 
     private String reason;
@@ -36,8 +34,8 @@ public class StockMovement implements Persistable<UUID> {
     private boolean newRecord;
 
     public static StockMovement record(
-        UUID variantId, UUID shopId, int delta, String reason, @Nullable UUID referenceId) {
-        return new StockMovement(UUID.randomUUID(), variantId, shopId, delta, reason, referenceId, Instant.now(), true);
+        UUID variantId, int delta, String reason, @Nullable UUID referenceId) {
+        return new StockMovement(UUID.randomUUID(), variantId, delta, reason, referenceId, Instant.now(), true);
     }
 
     @Override

@@ -24,10 +24,6 @@ public class ReturnRequest implements Persistable<UUID> {
 
     private UUID orderId;
 
-    private UUID shopId;
-
-    private UUID buyerId;
-
     private String reason;
 
     private @Nullable String description;
@@ -47,14 +43,11 @@ public class ReturnRequest implements Persistable<UUID> {
     @Transient
     private boolean newRecord;
 
-    public static ReturnRequest create(
-        UUID orderId, UUID shopId, UUID buyerId, String reason, @Nullable String description) {
+    public static ReturnRequest create(UUID orderId, String reason, @Nullable String description) {
         var now = Instant.now();
         return new ReturnRequest(
             UUID.randomUUID(),
             orderId,
-            shopId,
-            buyerId,
             reason,
             description,
             ReturnStatus.REQUESTED,

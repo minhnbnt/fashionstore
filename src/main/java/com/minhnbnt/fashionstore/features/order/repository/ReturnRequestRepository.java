@@ -11,8 +11,26 @@ import java.util.UUID;
 
 public interface ReturnRequestRepository extends CrudRepository<ReturnRequest, UUID> {
 
+    /**
+     * Từ V58, {@code shop_id}/{@code buyer_id} bị drop khỏi {@code return_request} — derive qua
+     * JOIN {@code orders.orders} (order_id FK RESTRICT nên order luôn tồn tại).
+     */
+    @Query("""
+        SELECT rr.*
+        FROM orders.return_request rr
+        JOIN orders.orders o ON o.id = rr.order_id
+        WHERE o.shop_id = :shopId
+        ORDER BY rr.created_at DESC
+        """)
     List<ReturnRequest> findByShopIdOrderByCreatedAtDesc(UUID shopId);
 
+    @Query("""
+        SELECT rr.*
+        FROM orders.return_request rr
+        JOIN orders.orders o ON o.id = rr.order_id
+        WHERE o.shop_id = :shopId AND rr.status = :status
+        ORDER BY rr.created_at DESC
+        """)
     List<ReturnRequest> findByShopIdAndStatusOrderByCreatedAtDesc(UUID shopId, ReturnStatus status);
 
     List<ReturnRequest> findByOrderId(UUID orderId);
@@ -21,6 +39,13 @@ public interface ReturnRequestRepository extends CrudRepository<ReturnRequest, U
 
     List<ReturnRequest> findByOrderIdInOrderByCreatedAtDesc(Collection<UUID> orderIds);
 
+    @Query("""
+        SELECT rr.*
+        FROM orders.return_request rr
+        JOIN orders.orders o ON o.id = rr.order_id
+        WHERE o.buyer_id = :buyerId
+        ORDER BY rr.created_at DESC
+        """)
     List<ReturnRequest> findByBuyerIdOrderByCreatedAtDesc(UUID buyerId);
 
     @Query("""

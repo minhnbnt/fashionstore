@@ -393,14 +393,13 @@ class ShopStatsRepositoryTest {
     }
 
     private void createReturnRequest(UUID orderId, String status, long refundAmount) {
+        // V58: return_request không còn shop_id/buyer_id — derive qua order khi truy vấn.
         jdbc.sql("""
-            INSERT INTO orders.return_request (id, order_id, shop_id, buyer_id, reason, status, refund_amount)
-            VALUES (:id, :orderId, :shopId, :buyerId, 'Damaged item', :status, :refund)
+            INSERT INTO orders.return_request (id, order_id, reason, status, refund_amount)
+            VALUES (:id, :orderId, 'Damaged item', :status, :refund)
             """)
             .param("id", UUID.randomUUID())
             .param("orderId", orderId)
-            .param("shopId", shopId)
-            .param("buyerId", buyer1Id)
             .param("status", status)
             .param("refund", refundAmount)
             .update();

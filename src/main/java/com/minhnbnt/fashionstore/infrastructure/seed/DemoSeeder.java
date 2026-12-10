@@ -52,7 +52,7 @@ import java.util.UUID;
  * <pre>
  * DELETE FROM shop.seller_settlement WHERE shop_id IN (SELECT id FROM shop.shop WHERE slug = 'net-lab');
  * DELETE FROM shop.seller_withdrawal WHERE shop_id IN (SELECT id FROM shop.shop WHERE slug = 'net-lab');
- * DELETE FROM orders.return_request WHERE shop_id IN (SELECT id FROM shop.shop WHERE slug = 'net-lab');
+ * DELETE FROM orders.return_request WHERE order_id IN (SELECT id FROM orders.orders WHERE shop_id IN (SELECT id FROM shop.shop WHERE slug = 'net-lab'));
  * DELETE FROM orders.orders WHERE shop_id IN (SELECT id FROM shop.shop WHERE slug = 'net-lab');
  * DELETE FROM shop.shop WHERE slug = 'net-lab';
  * DELETE FROM identity.user_profile WHERE email LIKE '%@demo.local' OR email = 'demo-owner@local';

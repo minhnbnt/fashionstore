@@ -121,8 +121,6 @@ class ReturnRequestServiceUnitTest {
 
         var ret = ReturnRequest.create(
             orderId,
-            shopId,
-            userId,
             "DAMAGED",
             "Item broken"
         );
@@ -147,14 +145,16 @@ class ReturnRequestServiceUnitTest {
         var userId = UUID.randomUUID();
         var shopId = UUID.randomUUID();
         var returnId = UUID.randomUUID();
+        var orderId = UUID.randomUUID();
 
         var ret = ReturnRequest.create(
-            UUID.randomUUID(),
-            shopId,
-            userId,
+            orderId,
             "DAMAGED",
             "Broken"
         );
+        // V58: shop_id/buyer_id derive từ order — service load qua findAllById.
+        var order = Order.create("ORD-03", shopId, userId, 100000L, 0L, "Buyer", "0900", "Address");
+        when(orders.findAllById(List.of(orderId))).thenReturn(List.of(order));
 
         when(returns.findById(returnId)).thenReturn(Optional.of(ret));
         when(returns.save(any(ReturnRequest.class))).thenReturn(ret);
@@ -173,14 +173,15 @@ class ReturnRequestServiceUnitTest {
         var userId = UUID.randomUUID();
         var shopId = UUID.randomUUID();
         var returnId = UUID.randomUUID();
+        var orderId = UUID.randomUUID();
 
         var ret = ReturnRequest.create(
-            UUID.randomUUID(),
-            shopId,
-            userId,
+            orderId,
             "DAMAGED",
             "Broken"
         );
+        var order = Order.create("ORD-04", shopId, userId, 100000L, 0L, "Buyer", "0900", "Address");
+        when(orders.findAllById(List.of(orderId))).thenReturn(List.of(order));
 
         when(returns.findById(returnId)).thenReturn(Optional.of(ret));
         when(returns.save(any(ReturnRequest.class))).thenReturn(ret);
@@ -252,8 +253,6 @@ class ReturnRequestServiceUnitTest {
 
         var entity = ReturnRequest.create(
             order.getId(),
-            shopId,
-            buyerId,
             "DAMAGED",
             "Rach tay ao"
         );
@@ -288,8 +287,6 @@ class ReturnRequestServiceUnitTest {
 
         var rejectedEntity = ReturnRequest.create(
             order.getId(),
-            shopId,
-            buyerId,
             "WRONG_ITEM",
             "Sai size"
         );

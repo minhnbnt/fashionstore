@@ -200,7 +200,6 @@ public class OrderService {
             if (snapshot.variantId() != null) {
                 productStock.recordStockMovement(
                     snapshot.variantId(),
-                    request.shopId(),
                     snapshot.quantity(),
                     "ORDER_CREATED",
                     order.getId()
@@ -1122,7 +1121,6 @@ public class OrderService {
             productStock.incrementVariantStock(item.getVariantId(), item.getQuantity());
             productStock.recordStockMovement(
                 item.getVariantId(),
-                order.getShopId(),
                 item.getQuantity(),
                 "ORDER_CANCEL",
                 order.getId()

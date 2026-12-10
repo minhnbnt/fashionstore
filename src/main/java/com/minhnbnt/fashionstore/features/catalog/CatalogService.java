@@ -532,7 +532,6 @@ public class CatalogService {
         }
         auditLogs.save(ProductAuditLog.record(
             saved.getId(),
-            shopId,
             userId,
             "UPDATE_PRODUCT",
             summary,
@@ -1090,7 +1089,8 @@ public class CatalogService {
             .map(log -> new ProductAuditLogResponse(
                 log.getId(),
                 log.getProductId(),
-                log.getShopId(),
+                // V58: shop_id của log derive từ product (bảng log không còn cột này).
+                product.getShopId(),
                 log.getChangedBy(),
                 log.getAction(),
                 log.getChangesSummary(),
@@ -1131,7 +1131,6 @@ public class CatalogService {
 
         auditLogs.save(ProductAuditLog.record(
             productId,
-            shopId,
             userId,
             "TOGGLE_STATUS",
             "Chuyển trạng thái sản phẩm từ " + oldStatus + " sang " + newStatus,
@@ -1363,7 +1362,6 @@ public class CatalogService {
 
         auditLogs.save(ProductAuditLog.record(
             productId,
-            shopId,
             userId,
             "DELETE",
             "Xóa mềm sản phẩm",
@@ -1600,7 +1598,6 @@ public class CatalogService {
             products.save(product);
             auditLogs.save(ProductAuditLog.record(
                 product.getId(),
-                shopId,
                 userId,
                 "BULK_UPDATE_STATUS",
                 "Cập nhật hàng loạt trạng thái: " + oldStatus + " -> " + targetStatus.name(),
@@ -1663,7 +1660,6 @@ public class CatalogService {
 
             auditLogs.save(ProductAuditLog.record(
                 productId,
-                shopId,
                 userId,
                 "BULK_DELETE",
                 "Xóa mềm sản phẩm hàng loạt",
@@ -1741,7 +1737,6 @@ public class CatalogService {
             }
             auditLogs.save(ProductAuditLog.record(
                 productId,
-                shopId,
                 userId,
                 "BULK_UPDATE_PRICE",
                 summary,
@@ -1803,7 +1798,7 @@ public class CatalogService {
                 }
                 var delta = newStock - v.getStockQuantity();
                 v.setStockQuantity(newStock);
-                movements.save(StockMovement.record(v.getId(), shopId, delta, "BULK_ADJUST", null));
+                movements.save(StockMovement.record(v.getId(), delta, "BULK_ADJUST", null));
             }
             variants.saveAll(variantList);
 
@@ -1815,7 +1810,6 @@ public class CatalogService {
             }
             auditLogs.save(ProductAuditLog.record(
                 productId,
-                shopId,
                 userId,
                 "BULK_UPDATE_STOCK",
                 summary,
@@ -1897,7 +1891,7 @@ public class CatalogService {
         if (request.reason() != null && !request.reason().isBlank()) {
             reason = request.reason();
         }
-        movements.save(StockMovement.record(variant.getId(), shopId, delta, reason, null));
+        movements.save(StockMovement.record(variant.getId(), delta, reason, null));
 
         var prod = products.findById(variant.getProductId()).orElse(null);
         var prodName = "Unknown";
@@ -1953,7 +1947,8 @@ public class CatalogService {
             .map(m -> new StockMovementResponse(
                 m.getId(),
                 m.getVariantId(),
-                m.getShopId(),
+                // V58: shop_id của movement derive từ variant (bảng movement không còn cột này).
+                variant.getShopId(),
                 m.getDelta(),
                 m.getReason(),
                 m.getReferenceId(),
@@ -2152,23 +2147,6 @@ public class CatalogService {
     @Transactional
     public void incrementVariantStock(@NonNull UUID variantId, int quantity) {
         variants.incrementStock(variantId, quantity);
-    }
-
-    @Transactional
-    public void recordStockMovement(
-        @NonNull UUID variantId,
-        @NonNull UUID shopId,
-        int quantity,
-        @NonNull String type,
-        @NonNull UUID referenceId
-    ) {
-        movements.save(StockMovement.record(
-            variantId,
-            shopId,
-            quantity,
-            type,
-            referenceId
-        ));
     }
 
     @Transactional(readOnly = true)

@@ -160,10 +160,9 @@ class ProductStockServiceUnitTest {
     @DisplayName("recordStockMovement saves StockMovement entity")
     void recordStockMovement_savesEntity() {
         var variantId = UUID.randomUUID();
-        var shopId = UUID.randomUUID();
         var orderId = UUID.randomUUID();
 
-        service.recordStockMovement(variantId, shopId, 2, "ORDER_CHECKOUT", orderId);
+        service.recordStockMovement(variantId, 2, "ORDER_CHECKOUT", orderId);
 
         verify(movements).save(any(StockMovement.class));
     }
