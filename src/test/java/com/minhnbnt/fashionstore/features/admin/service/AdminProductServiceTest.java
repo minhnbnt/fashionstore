@@ -203,16 +203,23 @@ class AdminProductServiceTest {
         assertThat(detail.product().minPrice()).isEqualTo(100000L);
         assertThat(detail.product().totalStock()).isEqualTo(10);
         assertThat(detail.variants()).hasSize(1);
-        assertThat(detail.history()).hasSize(2);
+        // V64: tạo sản phẩm ghi thêm dòng anchor (from = to = ACTIVE).
+        assertThat(detail.history()).hasSize(3);
 
-        var ban = detail.history().get(0);
+        var anchor = detail.history().get(0);
+        assertThat(anchor.fromStatus()).isEqualTo("ACTIVE");
+        assertThat(anchor.toStatus()).isEqualTo("ACTIVE");
+        assertThat(anchor.reason()).isEqualTo("Product created");
+        assertThat(anchor.changedByEmail()).isEqualTo("u-" + ownerId + "@t.local");
+
+        var ban = detail.history().get(1);
         assertThat(ban.fromStatus()).isEqualTo("ACTIVE");
         assertThat(ban.toStatus()).isEqualTo("BANNED");
         assertThat(ban.violationType()).isEqualTo("IP_INFRINGEMENT");
         assertThat(ban.reason()).isEqualTo("Dùng logo thương hiệu");
         assertThat(ban.changedByEmail()).isEqualTo("u-" + adminId + "@t.local");
 
-        var restore = detail.history().get(1);
+        var restore = detail.history().get(2);
         assertThat(restore.fromStatus()).isEqualTo("BANNED");
         assertThat(restore.toStatus()).isEqualTo("HIDDEN");
     }

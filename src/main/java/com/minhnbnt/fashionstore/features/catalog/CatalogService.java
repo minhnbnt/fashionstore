@@ -235,6 +235,16 @@ public class CatalogService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Slug already taken");
         }
 
+        // V64: anchor cho trail kiểm duyệt — from = to = trạng thái khởi tạo.
+        moderationHistories.save(ProductModerationHistory.record(
+            product.getId(),
+            initialStatus,
+            initialStatus,
+            null,
+            userId,
+            "Product created"
+        ));
+
         var createdVariants = request.variants().stream()
             .map(variant -> ProductVariant.create(
                 shopId,
@@ -1129,6 +1139,16 @@ public class CatalogService {
         }
         var saved = products.save(product);
 
+        // V64: seller toggle cũng phải có dòng history (trước đây chỉ path admin ghi).
+        moderationHistories.save(ProductModerationHistory.record(
+            productId,
+            ProductStatus.valueOf(oldStatus),
+            saved.getStatus(),
+            null,
+            userId,
+            ""
+        ));
+
         auditLogs.save(ProductAuditLog.record(
             productId,
             userId,
@@ -1352,6 +1372,16 @@ public class CatalogService {
         var oldStatus = product.getStatus();
         product.delete();
         products.save(product);
+
+        // V64: soft delete là transition (→ DELETED) nên ghi history.
+        moderationHistories.save(ProductModerationHistory.record(
+            productId,
+            oldStatus,
+            ProductStatus.DELETED,
+            null,
+            userId,
+            ""
+        ));
 
         var variantList = variants.findByProductIdOrderByCreatedAtAsc(productId);
         var delSuffix = "-del-" + UUID.randomUUID().toString().substring(0, 8);
@@ -1596,6 +1626,16 @@ public class CatalogService {
             }
 
             products.save(product);
+
+            // V64: bulk toggle ghi history từng sản phẩm.
+            moderationHistories.save(ProductModerationHistory.record(
+                product.getId(),
+                ProductStatus.valueOf(oldStatus),
+                targetStatus,
+                null,
+                userId,
+                ""
+            ));
             auditLogs.save(ProductAuditLog.record(
                 product.getId(),
                 userId,
@@ -1648,8 +1688,19 @@ public class CatalogService {
                 continue;
             }
 
+            var oldStatus = product.getStatus();
             product.delete();
             products.save(product);
+
+            // V64: bulk delete cũng là transition (→ DELETED).
+            moderationHistories.save(ProductModerationHistory.record(
+                product.getId(),
+                oldStatus,
+                ProductStatus.DELETED,
+                null,
+                userId,
+                ""
+            ));
 
             var variantList = variants.findByProductIdOrderByCreatedAtAsc(productId);
             var delSuffix = "-del-" + UUID.randomUUID().toString().substring(0, 8);
