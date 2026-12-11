@@ -684,6 +684,7 @@ public class ShopStaffService {
                 r.logoUrl(),
                 r.bannerUrl(),
                 r.shopStatus(),
+                r.statusReason(),
                 r.role(),
                 r.roleId(),
                 roleName,

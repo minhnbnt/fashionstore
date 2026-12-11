@@ -4,6 +4,8 @@ import com.minhnbnt.fashionstore.dto.admin.AdminShopResponse;
 import com.minhnbnt.fashionstore.dto.admin.StatusHistoryResponse;
 import com.minhnbnt.fashionstore.dto.common.PageResponse;
 import com.minhnbnt.fashionstore.dto.shop.CreateShopRequest;
+import com.minhnbnt.fashionstore.dto.shop.ResubmitShopRequest;
+import com.minhnbnt.fashionstore.dto.shop.ShopRegistrationResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopResponse;
 import com.minhnbnt.fashionstore.dto.shop.UpdateShopProfileRequest;
 import com.minhnbnt.fashionstore.dto.shop.UpdateShopRequest;
@@ -15,6 +17,7 @@ import com.minhnbnt.fashionstore.model.ShopMember;
 import com.minhnbnt.fashionstore.model.ShopPermission;
 import com.minhnbnt.fashionstore.model.ShopStatus;
 import com.minhnbnt.fashionstore.model.ShopStatusHistory;
+import com.minhnbnt.fashionstore.model.Upload;
 import com.minhnbnt.fashionstore.security.ShopAccessChecker;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -66,22 +69,15 @@ public class ShopService {
     @Transactional
     public ShopResponse register(@NonNull UUID ownerId, @NonNull CreateShopRequest request) {
 
-        var normHolder = normalizeName(request.bankHolder());
-        var normLegal = normalizeName(request.legalName());
-        if (!normHolder.equalsIgnoreCase(normLegal)) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Bank account holder name must match ID card legal name"
-            );
-        }
+        requireBankHolderMatchesLegalName(request.bankHolder(), request.legalName());
 
         validateImageUpload(request.logoUploadId(), "Shop logo");
         validateImageUpload(request.bannerUploadId(), "Shop banner");
-        validateImageUpload(request.idFrontUploadId(), "ID front");
-        validateImageUpload(request.idBackUploadId(), "ID back");
-        validateImageUpload(request.idSelfieUploadId(), "ID selfie");
+        validateKycImageUpload(request.idFrontUploadId(), "ID front", ownerId);
+        validateKycImageUpload(request.idBackUploadId(), "ID back", ownerId);
+        validateKycImageUpload(request.idSelfieUploadId(), "ID selfie", ownerId);
         if (request.businessCertUploadId() != null) {
-            validateBusinessCertUpload(request.businessCertUploadId());
+            validateBusinessCertUpload(request.businessCertUploadId(), ownerId);
         }
 
         var sellerType = trimOrNull(request.sellerType());
@@ -203,12 +199,75 @@ public class ShopService {
 
     @Transactional
     public ShopResponse resubmit(@NonNull UUID ownerId, @NonNull UUID id) {
+        return resubmit(ownerId, id, null);
+    }
+
+    @Transactional
+    public ShopResponse resubmit(
+        @NonNull UUID ownerId,
+        @NonNull UUID id,
+        @Nullable ResubmitShopRequest request
+    ) {
         return transition(ownerId, id, "", (shop, from) -> {
             access.requireShopRole(ownerId, id, MemberRole.OWNER);
             requireState(from == ShopStatus.REJECTED, "Only rejected shops can be resubmitted");
+
+            if (request != null) {
+                requireBankHolderMatchesLegalName(request.bankHolder(), request.legalName());
+
+                validateImageUpload(request.logoUploadId(), "Shop logo");
+                validateImageUpload(request.bannerUploadId(), "Shop banner");
+                validateKycImageUpload(request.idFrontUploadId(), "ID front", ownerId);
+                validateKycImageUpload(request.idBackUploadId(), "ID back", ownerId);
+                validateKycImageUpload(request.idSelfieUploadId(), "ID selfie", ownerId);
+                if (request.businessCertUploadId() != null) {
+                    validateBusinessCertUpload(request.businessCertUploadId(), ownerId);
+                }
+
+                var sellerType = trimOrNull(request.sellerType());
+                if (sellerType == null) {
+                    sellerType = "INDIVIDUAL";
+                }
+                shop.updateRegistration(
+                    request.name().trim(),
+                    request.description().trim(),
+                    request.logoUploadId(),
+                    request.bannerUploadId(),
+                    request.phone().trim(),
+                    request.address().trim(),
+                    sellerType,
+                    request.legalName().trim(),
+                    request.idNumber().trim(),
+                    parseIdIssuedDate(request.idIssuedDate()),
+                    request.idIssuedPlace().trim(),
+                    trimOrNull(request.taxCode()),
+                    request.idFrontUploadId(),
+                    request.idBackUploadId(),
+                    request.idSelfieUploadId(),
+                    request.businessCertUploadId(),
+                    request.bankName().trim(),
+                    request.bankAccount().trim(),
+                    request.bankHolder().trim()
+                );
+            }
+
             shop.markResubmitted();
             return ShopStatus.PENDING;
         });
+    }
+
+    @Transactional(readOnly = true)
+    public ShopRegistrationResponse getRegistration(@NonNull UUID ownerId, @NonNull UUID id) {
+        var shop = shops.findById(id).orElse(null);
+        if (shop == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Shop not found");
+        }
+        access.requireShopRole(ownerId, id, MemberRole.OWNER);
+        var current = currentStatuses.findCurrent(shop.getId()).orElse(null);
+        if (current == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Shop has no status history");
+        }
+        return toRegistrationResponse(shop, current);
     }
 
     /**
@@ -228,6 +287,13 @@ public class ShopService {
         var shop = lockedShop(id);
         access.requireShopPermission(userId, id, ShopPermission.SHOP_WRITE);
 
+        if (request.logoUploadId() != null) {
+            validateImageUpload(request.logoUploadId(), "Shop logo");
+        }
+        if (request.bannerUploadId() != null) {
+            validateImageUpload(request.bannerUploadId(), "Shop banner");
+        }
+
         shop.updateDetails(request.name(), request.description(), request.logoUploadId(), request.bannerUploadId());
         return toResponse(shops.save(shop));
     }
@@ -238,11 +304,13 @@ public class ShopService {
         @NonNull UUID id,
         @NonNull UpdateShopProfileRequest request
     ) {
-        var shop = shops.findById(id).orElse(null);
-        if (shop == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Shop not found");
-        }
+        var shop = lockedShop(id);
         access.requireShopRole(userId, id, MemberRole.OWNER);
+
+        if (request.bankHolder() != null) {
+            requireBankHolderMatchesLegalName(request.bankHolder(), shop.getLegalName());
+        }
+
         shop.updateProfile(
             request.phone(),
             request.address(),
@@ -452,6 +520,23 @@ public class ShopService {
         return shop;
     }
 
+    private static void requireBankHolderMatchesLegalName(String bankHolder, @Nullable String legalName) {
+        if (legalName == null || legalName.isBlank()) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Shop legal name is missing; cannot verify bank account holder"
+            );
+        }
+        var normHolder = normalizeName(bankHolder);
+        var normLegal = normalizeName(legalName);
+        if (!normHolder.equalsIgnoreCase(normLegal)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Bank account holder name must match ID card legal name"
+            );
+        }
+    }
+
     private static String normalizeName(String name) {
         if (name == null) {
             return "";
@@ -482,31 +567,75 @@ public class ShopService {
         return LocalDate.parse(value.trim(), DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 
-    /** Upload phải tồn tại và content-type {@code image/*}. */
+    /** Upload media: tồn tại, content-type ảnh hợp lệ và không nằm dưới prefix kyc/ riêng tư. */
     private void validateImageUpload(UUID uploadId, String field) {
 
-        var upload = uploads.findById(uploadId)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, field + " upload not found"));
+        var upload = requireUploadRow(uploadId, field);
 
         if (!isSupportedImage(upload.getContentType())) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST, field + " upload is not a supported image");
         }
+        requireNotKycPrefix(upload, field);
     }
 
-    /** Giấy chứng nhận ĐKKD: ảnh hoặc PDF. */
-    private void validateBusinessCertUpload(UUID uploadId) {
+    /**
+     * Giấy tờ eKYC: ảnh hợp lệ, key dưới prefix {@code kyc/} và segment owner trong key
+     * (nếu có) phải là chính chủ shop đang gửi.
+     */
+    private void validateKycImageUpload(UUID uploadId, String field, UUID ownerId) {
 
-        var upload = uploads.findById(uploadId)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Business certificate upload not found"));
+        var upload = requireUploadRow(uploadId, field);
+
+        if (!isSupportedImage(upload.getContentType())) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, field + " upload is not a supported image");
+        }
+        requireKycUpload(upload, field, ownerId);
+    }
+
+    /** Giấy chứng nhận ĐKKD: ảnh hoặc PDF, dưới prefix kyc/ và đúng owner như giấy tờ eKYC. */
+    private void validateBusinessCertUpload(UUID uploadId, UUID ownerId) {
+
+        var upload = requireUploadRow(uploadId, "Business certificate");
 
         var contentType = upload.getContentType();
         var supported = isSupportedImage(contentType) || contentType.equals("application/pdf");
         if (!supported) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST, "Business certificate upload must be an image or PDF");
+        }
+        requireKycUpload(upload, "Business certificate", ownerId);
+    }
+
+    private Upload requireUploadRow(UUID uploadId, String field) {
+
+        return uploads.findById(uploadId)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, field + " upload not found"));
+    }
+
+    private static void requireKycUpload(Upload upload, String field, UUID ownerId) {
+
+        var key = upload.getS3Key();
+        if (!key.startsWith("kyc/")) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, field + " upload must be a KYC document upload");
+        }
+        // Key mới do presign mint có dạng kyc/{ownerId}/...; segment owner khác chủ shop
+        // hiện tại thì chặn. Key cũ/seeder dạng kyc/{file} (2 đoạn) giữ tương thích.
+        var parts = key.split("/");
+        if (parts.length > 2 && !parts[1].equals(ownerId.toString())) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, field + " upload does not belong to current user");
+        }
+    }
+
+    private static void requireNotKycPrefix(Upload upload, String field) {
+
+        if (upload.getS3Key().startsWith("kyc/")) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, field + " upload must not be a KYC document");
         }
     }
 
@@ -525,8 +654,66 @@ public class ShopService {
             return null;
         }
 
-        // FK bảo đảm upload tồn tại; thiếu là lỗi dữ liệu, fail loud.
-        return s3Urls.publicUrl(uploads.findById(uploadId).orElseThrow().getS3Key());
+        var upload = uploads.findById(uploadId).orElse(null);
+        if (upload == null) {
+            return null;
+        }
+        return s3Urls.publicUrl(upload.getS3Key());
+    }
+
+    /** Giấy tờ eKYC nằm dưới prefix riêng tư kyc/ nên cấp presigned GET ngắn hạn (~15 phút). */
+    private @Nullable String kycPresignedUrlOf(@Nullable UUID uploadId) {
+
+        if (uploadId == null) {
+            return null;
+        }
+
+        var upload = uploads.findById(uploadId).orElse(null);
+        if (upload == null) {
+            return null;
+        }
+        return s3Urls.presignKycRead(upload.getS3Key()).url();
+    }
+
+    private ShopRegistrationResponse toRegistrationResponse(
+        Shop shop, ShopCurrentStatusRepository.CurrentShopStatus current) {
+        String idIssuedDate = null;
+        if (shop.getIdIssuedDate() != null) {
+            idIssuedDate = shop.getIdIssuedDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        }
+        return new ShopRegistrationResponse(
+            shop.getId(),
+            shop.getName(),
+            shop.getSlug(),
+            shop.getDescription(),
+            mediaUrlOf(shop.getLogoUploadId()),
+            shop.getLogoUploadId(),
+            mediaUrlOf(shop.getBannerUploadId()),
+            shop.getBannerUploadId(),
+            shop.getPhone(),
+            shop.getAddress(),
+            shop.getSellerType(),
+            shop.getLegalName(),
+            shop.getIdNumber(),
+            idIssuedDate,
+            shop.getIdIssuedPlace(),
+            shop.getTaxCode(),
+            kycPresignedUrlOf(shop.getIdFrontUploadId()),
+            shop.getIdFrontUploadId(),
+            kycPresignedUrlOf(shop.getIdBackUploadId()),
+            shop.getIdBackUploadId(),
+            kycPresignedUrlOf(shop.getIdSelfieUploadId()),
+            shop.getIdSelfieUploadId(),
+            kycPresignedUrlOf(shop.getBusinessCertUploadId()),
+            shop.getBusinessCertUploadId(),
+            shop.getBankName(),
+            shop.getBankAccount(),
+            shop.getBankHolder(),
+            current.status().name(),
+            current.reason(),
+            shop.getKycStatus(),
+            shop.getKycRejectionReason()
+        );
     }
 
     public ShopResponse toResponse(Shop shop) {

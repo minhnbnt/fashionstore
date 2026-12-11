@@ -5,9 +5,12 @@ import com.minhnbnt.fashionstore.dto.admin.AdminShopResponse;
 import com.minhnbnt.fashionstore.dto.admin.StatusHistoryResponse;
 import com.minhnbnt.fashionstore.dto.identity.CreateUserRequest;
 import com.minhnbnt.fashionstore.dto.shop.CreateShopRequest;
+import com.minhnbnt.fashionstore.dto.shop.ResubmitShopRequest;
+import com.minhnbnt.fashionstore.dto.shop.UpdateShopProfileRequest;
 import com.minhnbnt.fashionstore.dto.shop.UpdateShopRequest;
 import com.minhnbnt.fashionstore.features.identity.UserService;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
+import com.minhnbnt.fashionstore.model.ShopMember;
 import com.minhnbnt.fashionstore.model.ShopStatus;
 import com.minhnbnt.fashionstore.model.Upload;
 import com.minhnbnt.fashionstore.test.ShopTestFixtures;
@@ -41,6 +44,9 @@ class ShopServiceTest {
     private ShopService shops;
 
     @Autowired
+    private ShopMemberRepository members;
+
+    @Autowired
     private UserService users;
 
     @Autowired
@@ -57,8 +63,19 @@ class ShopServiceTest {
 
     /** Row upload thật trong DB để register/update validate qua DB, không phải mock. */
     private UUID uploadOf(String contentType) {
-        var extension = contentType.endsWith("pdf") ? ".pdf" : ".webp";
+        var extension = ".webp";
+        if (contentType.endsWith("pdf")) {
+            extension = ".pdf";
+        }
         return uploads.save(Upload.create(UUID.randomUUID() + extension, contentType)).getId();
+    }
+
+    private UUID uploadOfKyc(String contentType) {
+        var extension = ".webp";
+        if (contentType.endsWith("pdf")) {
+            extension = ".pdf";
+        }
+        return uploads.save(Upload.create("kyc/" + UUID.randomUUID() + extension, contentType)).getId();
     }
 
     @Test
@@ -294,7 +311,7 @@ class ShopServiceTest {
             "Name", "slug-test", "desc", uploadOf("image/webp"), uploadOf("image/webp"),
             "0901234567", "Hanoi", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "01/01/2021", "CA", null,
-            uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             "VCB", "123", "TRAN THI B"
         );
         assertThatThrownBy(() -> shops.register(ownerId, req))
@@ -323,7 +340,7 @@ class ShopServiceTest {
             "  Shop Pad  ", "shop-pad", "  Mo ta pad  ", uploadOf("image/webp"), uploadOf("image/webp"),
             " 0901234567 ", " 123 Pho Hue ", "INDIVIDUAL",
             "  Nguyễn  Văn  Pad ", " 001202001234 ", " 01/01/2021 ", " Cục QLHC ",
-            null, uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            null, uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             " Vietcombank ", " 0123456789 ", " nguyen van pad "
         );
 
@@ -341,7 +358,7 @@ class ShopServiceTest {
             "Shop Blank", "shop-blank-opt", "Mo ta", uploadOf("image/webp"), uploadOf("image/webp"),
             "0901234567", "123 Pho Hue", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC",
-            "   ", uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            "   ", uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             "Vietcombank", "0123456789", "NGUYEN VAN A"
         );
 
@@ -384,7 +401,7 @@ class ShopServiceTest {
             "Shop Ghost", "shop-ghost-upload", "Mo ta", UUID.randomUUID(), uploadOf("image/webp"),
             "0901234567", "Hanoi", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC", null,
-            uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             "Vietcombank", "0123456789", "NGUYEN VAN A"
         );
 
@@ -400,7 +417,7 @@ class ShopServiceTest {
             "Shop Video", "shop-video-logo", "Mo ta", uploadOf("video/mp4"), uploadOf("image/webp"),
             "0901234567", "Hanoi", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC", null,
-            uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             "Vietcombank", "0123456789", "NGUYEN VAN A"
         );
 
@@ -436,7 +453,7 @@ class ShopServiceTest {
             "Shop Url", "shop-media-url", "Mo ta", logoId, uploadOf("image/webp"),
             "0901234567", "Hanoi", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC", null,
-            uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             "Vietcombank", "0123456789", "NGUYEN VAN A"
         );
 
@@ -609,6 +626,297 @@ class ShopServiceTest {
             .hasMessageContaining("Shop has no status history")
             .satisfies(e -> assertThat(((ResponseStatusException) e).getStatusCode())
                 .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR));
+    }
+
+    @Test
+    void updateRejectsUnknownOrNonImageLogoUpload() {
+        var ownerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Bad Logo", "shop-bad-logo"));
+
+        assertThatThrownBy(() -> shops.update(ownerId, created.id(),
+            new UpdateShopRequest(null, null, UUID.randomUUID(), created.bannerUploadId())))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        assertThatThrownBy(() -> shops.update(ownerId, created.id(),
+            new UpdateShopRequest(null, null, uploadOf("image/svg+xml"), created.bannerUploadId())))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
+    void updateProfileRejectsBankHolderNotMatchingLegalName() {
+        var ownerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Bank Guard", "shop-bank-guard"));
+
+        var mismatch = new UpdateShopProfileRequest(
+            "0901234567", "123 Pho Hue", "Doi tra 7 ngay", 2,
+            "Vietcombank", "0123456789", "TRAN THI KHAC", null, "08:00-21:00"
+        );
+
+        assertThatThrownBy(() -> shops.updateProfile(ownerId, created.id(), mismatch))
+            .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(e.getReason()).isEqualTo("Bank account holder name must match ID card legal name");
+            });
+    }
+
+    @Test
+    void updateProfileAcceptsNormalizedMatchingBankHolderAndAllowsPartialUpdateWithoutBankHolder() {
+        var ownerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Bank Match", "shop-bank-match"));
+
+        var matching = new UpdateShopProfileRequest(
+            "0909888777", "456 Le Loi", "", 3,
+            "Techcombank", "1903999888", "  nguyễn   văn  a ", null, "09:00-22:00"
+        );
+        var updated = shops.updateProfile(ownerId, created.id(), matching);
+        assertThat(updated.phone()).isEqualTo("0909888777");
+        assertThat(updated.returnPolicy()).isEqualTo("");
+        assertThat(updated.logoUploadId()).isEqualTo(created.logoUploadId());
+        assertThat(updated.bannerUploadId()).isEqualTo(created.bannerUploadId());
+
+        var autoReply = new UpdateShopProfileRequest(
+            null, null, null, null, null, null, null, "Xin chao!", null
+        );
+        var afterAutoReply = shops.updateProfile(ownerId, created.id(), autoReply);
+        assertThat(afterAutoReply.autoReplyText()).isEqualTo("Xin chao!");
+        assertThat(afterAutoReply.bankHolder()).isEqualTo("  nguyễn   văn  a ");
+    }
+
+    private CreateShopRequest registerRequest(UUID logoId, UUID idFrontId) {
+        return new CreateShopRequest(
+            "Shop Guard", "shop-guard-" + UUID.randomUUID().toString().substring(0, 8), "Mo ta",
+            logoId, uploadOf("image/webp"),
+            "0901234567", "Ha Noi", "INDIVIDUAL",
+            "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC", null,
+            idFrontId, uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
+            "Vietcombank", "0123456789", "NGUYEN VAN A"
+        );
+    }
+
+    @Test
+    void registerRejectsNonKycUploadAsIdFront() {
+        var ownerId = mirroredUser();
+        var req = registerRequest(uploadOf("image/webp"), uploadOf("image/webp"));
+
+        assertThatThrownBy(() -> shops.register(ownerId, req))
+            .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(e.getReason()).isEqualTo("ID front upload must be a KYC document upload");
+            });
+    }
+
+    @Test
+    void registerRejectsKycUploadAsShopLogo() {
+        var ownerId = mirroredUser();
+        var req = registerRequest(uploadOfKyc("image/webp"), uploadOfKyc("image/webp"));
+
+        assertThatThrownBy(() -> shops.register(ownerId, req))
+            .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(e.getReason()).isEqualTo("Shop logo upload must not be a KYC document");
+            });
+    }
+
+    @Test
+    void registerRejectsIdUploadOwnedByAnotherUser() {
+        var ownerId = mirroredUser();
+        var otherId = mirroredUser();
+        var foreignKycId = uploads.save(Upload.create(
+            "kyc/" + otherId + "/" + UUID.randomUUID() + ".webp", "image/webp")).getId();
+        var req = registerRequest(uploadOf("image/webp"), foreignKycId);
+
+        assertThatThrownBy(() -> shops.register(ownerId, req))
+            .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(e.getReason()).isEqualTo("ID front upload does not belong to current user");
+            });
+    }
+
+    @Test
+    void updateProfileRejectsBankHolderWhenLegalNameMissing() {
+        var ownerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop No Legal", "shop-no-legal"));
+
+        jdbc.sql("UPDATE shop.shop SET legal_name = NULL WHERE id = :id")
+            .param("id", created.id())
+            .update();
+
+        var withHolder = new UpdateShopProfileRequest(
+            null, null, null, null, "Vietcombank", "0123456789", "TRAN THI KHAC", null, null
+        );
+
+        assertThatThrownBy(() -> shops.updateProfile(ownerId, created.id(), withHolder))
+            .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(e.getReason())
+                    .isEqualTo("Shop legal name is missing; cannot verify bank account holder");
+            });
+    }
+
+    @Test
+    void ownerReadsFullRegistrationWithPresignedKycUrlsAndReason() {
+        var ownerId = mirroredUser();
+        var adminId = mirroredUser();
+        var certId = uploadOfKyc("application/pdf");
+        var req = new CreateShopRequest(
+            "Shop Doc Kyc", "shop-doc-kyc", "Mo ta shop", uploadOf("image/webp"), uploadOf("image/webp"),
+            "0901234567", "123 Pho Hue, Ha Noi", "INDIVIDUAL",
+            "NGUYEN VAN A", "001202001234", "15/08/2021", "Cuc QLHC", "8392019281",
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), certId,
+            "Vietcombank", "0123456789", "NGUYEN VAN A"
+        );
+        var created = shops.register(ownerId, req);
+        shops.reject(adminId, created.id(), "Ảnh CCCD bị mờ");
+
+        var reg = shops.getRegistration(ownerId, created.id());
+
+        assertThat(reg.id()).isEqualTo(created.id());
+        assertThat(reg.name()).isEqualTo("Shop Doc Kyc");
+        assertThat(reg.slug()).isEqualTo("shop-doc-kyc");
+        assertThat(reg.status()).isEqualTo("REJECTED");
+        assertThat(reg.statusReason()).isEqualTo("Ảnh CCCD bị mờ");
+        assertThat(reg.kycRejectionReason()).isEqualTo("Ảnh CCCD bị mờ");
+        assertThat(reg.legalName()).isEqualTo("NGUYEN VAN A");
+        assertThat(reg.idNumber()).isEqualTo("001202001234");
+        assertThat(reg.idIssuedDate()).isEqualTo("15/08/2021");
+        assertThat(reg.idIssuedPlace()).isEqualTo("Cuc QLHC");
+        assertThat(reg.taxCode()).isEqualTo("8392019281");
+        assertThat(reg.logoUploadId()).isEqualTo(req.logoUploadId());
+        assertThat(reg.bannerUploadId()).isEqualTo(req.bannerUploadId());
+        assertThat(reg.idFrontUploadId()).isEqualTo(req.idFrontUploadId());
+        assertThat(reg.idBackUploadId()).isEqualTo(req.idBackUploadId());
+        assertThat(reg.idSelfieUploadId()).isEqualTo(req.idSelfieUploadId());
+        assertThat(reg.businessCertUploadId()).isEqualTo(certId);
+        assertThat(reg.idFrontUrl()).isNotBlank().contains("X-Amz-Signature");
+        assertThat(reg.idBackUrl()).isNotBlank().contains("X-Amz-Signature");
+        assertThat(reg.idSelfieUrl()).isNotBlank().contains("X-Amz-Signature");
+        assertThat(reg.businessCertUrl()).isNotBlank().contains("X-Amz-Signature");
+    }
+
+    @Test
+    void nonOwnerAndStaffCannotReadRegistration() {
+        var ownerId = mirroredUser();
+        var staffId = mirroredUser();
+        var strangerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Secret Kyc", "shop-secret-kyc"));
+        members.add(ShopMember.staff(created.id(), staffId, null, ownerId));
+
+        assertThatThrownBy(() -> shops.getRegistration(staffId, created.id()))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+
+        assertThatThrownBy(() -> shops.getRegistration(strangerId, created.id()))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void ownerResubmitsRejectedShopWithUpdatedRegistrationData() {
+        var ownerId = mirroredUser();
+        var adminId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Cu", "shop-cu-fixed"));
+        shops.reject(adminId, created.id(), "Ảnh CCCD bị mờ");
+
+        var newLogo = uploadOf("image/webp");
+        var newBanner = uploadOf("image/webp");
+        var newFront = uploadOfKyc("image/webp");
+        var newBack = uploadOfKyc("image/webp");
+        var newSelfie = uploadOfKyc("image/webp");
+        var resubmitReq = new ResubmitShopRequest(
+            "Shop Moi Da Sua",
+            "Mo ta moi ro rang",
+            newLogo,
+            newBanner,
+            "0988777666",
+            "99 Nguyen Hue, TP.HCM",
+            "INDIVIDUAL",
+            "TRAN VAN B",
+            "001202009999",
+            "20/05/2022",
+            "Cuc QLHC",
+            "   ",
+            newFront,
+            newBack,
+            newSelfie,
+            null,
+            "Techcombank",
+            "1903999888",
+            "TRAN VAN B"
+        );
+
+        var resubmitted = shops.resubmit(ownerId, created.id(), resubmitReq);
+
+        assertThat(resubmitted.status()).isEqualTo("PENDING");
+        assertThat(resubmitted.statusReason()).isNull();
+        assertThat(resubmitted.kycStatus()).isEqualTo("PENDING_REVIEW");
+        assertThat(resubmitted.kycRejectionReason()).isNull();
+        assertThat(resubmitted.slug()).isEqualTo("shop-cu-fixed");
+        assertThat(resubmitted.name()).isEqualTo("Shop Moi Da Sua");
+        assertThat(resubmitted.logoUploadId()).isEqualTo(newLogo);
+        assertThat(resubmitted.bannerUploadId()).isEqualTo(newBanner);
+
+        var reg = shops.getRegistration(ownerId, created.id());
+        assertThat(reg.legalName()).isEqualTo("TRAN VAN B");
+        assertThat(reg.idNumber()).isEqualTo("001202009999");
+        assertThat(reg.taxCode()).isNull();
+        assertThat(reg.idFrontUploadId()).isEqualTo(newFront);
+        assertThat(reg.idBackUploadId()).isEqualTo(newBack);
+        assertThat(reg.idSelfieUploadId()).isEqualTo(newSelfie);
+        assertThat(reg.businessCertUploadId()).isNull();
+        assertThat(reg.bankName()).isEqualTo("Techcombank");
+        assertThat(reg.bankAccount()).isEqualTo("1903999888");
+        assertThat(reg.bankHolder()).isEqualTo("TRAN VAN B");
+    }
+
+    @Test
+    void resubmitWithPayloadRejectsMismatchedBankHolderNonRejectedStatusAndNonOwner() {
+        var ownerId = mirroredUser();
+        var adminId = mirroredUser();
+        var staffId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Resubmit Guard", "shop-resubmit-guard"));
+        members.add(ShopMember.staff(created.id(), staffId, null, ownerId));
+
+        var validPayload = new ResubmitShopRequest(
+            "Shop Resubmit Guard", "Mo ta", uploadOf("image/webp"), uploadOf("image/webp"),
+            "0901234567", "Ha Noi", "INDIVIDUAL",
+            "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC", null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
+            "Vietcombank", "0123456789", "NGUYEN VAN A"
+        );
+
+        // PENDING shop -> 409 Conflict
+        assertThatThrownBy(() -> shops.resubmit(ownerId, created.id(), validPayload))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+
+        shops.reject(adminId, created.id(), "Thieu thong tin");
+
+        // Mismatched bankHolder -> 400 Bad Request, shop stays REJECTED
+        var mismatchPayload = new ResubmitShopRequest(
+            "Shop Changed", "Mo ta", uploadOf("image/webp"), uploadOf("image/webp"),
+            "0901234567", "Ha Noi", "INDIVIDUAL",
+            "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC", null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
+            "Vietcombank", "0123456789", "LE THI KHAC"
+        );
+        assertThatThrownBy(() -> shops.resubmit(ownerId, created.id(), mismatchPayload))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        assertThat(shops.getRegistration(ownerId, created.id()).name()).isEqualTo("Shop Resubmit Guard");
+
+        // STAFF -> 403 Forbidden
+        assertThatThrownBy(() -> shops.resubmit(staffId, created.id(), validPayload))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
     }
 }
 

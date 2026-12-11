@@ -8,10 +8,15 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Objects;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/uploads")
@@ -32,7 +37,11 @@ public class UploadController {
     @ApiResponse(responseCode = "400", description = "Content-type không phải ảnh/video hoặc purpose không hợp lệ")
     @ApiResponse(responseCode = "401", description = "Thiếu hoặc sai JWT")
     @SecurityRequirement(name = "bearerAuth")
-    public PresignResponse presign(@Valid @RequestBody PresignRequest request) {
-        return uploads.presign(request);
+    public PresignResponse presign(
+        @AuthenticationPrincipal Jwt jwt,
+        @Valid @RequestBody PresignRequest request
+    ) {
+        var ownerId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
+        return uploads.presign(request, ownerId);
     }
 }

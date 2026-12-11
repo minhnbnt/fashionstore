@@ -92,6 +92,14 @@ class AccountFilterTest {
     }
 
     @Test
+    void lockedAccountIsBlockedFromShopRegistration() throws Exception {
+        accountIs(AccountStatus.LOCKED);
+
+        mockMvc.perform(get("/api/shops/{id}/registration", UUID.randomUUID()).with(user()))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
     void lockedAccountCanStillReadOwnProfile() throws Exception {
         accountIs(AccountStatus.LOCKED);
         when(users.getById(USER_ID)).thenReturn(new UserResponse(

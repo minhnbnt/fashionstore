@@ -241,6 +241,58 @@ public class Shop implements Persistable<UUID> {
     }
 
     /**
+     * Cập nhật lại toàn bộ hồ sơ đăng ký & eKYC khi gửi duyệt lại (giữ nguyên slug).
+     * Guard trạng thái REJECTED do {@code ShopService.transition()} đảm nhiệm (V57:
+     * trạng thái hiện tại derive từ {@code shop_status_history}).
+     */
+    public void updateRegistration(
+        String name,
+        String description,
+        UUID logoUploadId,
+        UUID bannerUploadId,
+        String phone,
+        String address,
+        @Nullable String sellerType,
+        String legalName,
+        String idNumber,
+        LocalDate idIssuedDate,
+        String idIssuedPlace,
+        @Nullable String taxCode,
+        UUID idFrontUploadId,
+        UUID idBackUploadId,
+        UUID idSelfieUploadId,
+        @Nullable UUID businessCertUploadId,
+        String bankName,
+        String bankAccount,
+        String bankHolder) {
+        this.name = name;
+        this.description = description;
+        this.logoUploadId = logoUploadId;
+        this.bannerUploadId = bannerUploadId;
+        this.phone = phone;
+        this.address = address;
+        if (sellerType != null) {
+            this.sellerType = sellerType;
+        } else {
+            this.sellerType = "INDIVIDUAL";
+        }
+        this.legalName = legalName;
+        this.idNumber = idNumber;
+        this.idIssuedDate = idIssuedDate;
+        this.idIssuedPlace = idIssuedPlace;
+        this.taxCode = taxCode;
+        this.idDocUploadId = idFrontUploadId;
+        this.idFrontUploadId = idFrontUploadId;
+        this.idBackUploadId = idBackUploadId;
+        this.idSelfieUploadId = idSelfieUploadId;
+        this.businessCertUploadId = businessCertUploadId;
+        this.bankName = bankName;
+        this.bankAccount = bankAccount;
+        this.bankHolder = bankHolder;
+        this.updatedAt = Instant.now();
+    }
+
+    /**
      * Owner sửa hồ sơ xong gửi duyệt lại, xếp cuối hàng đợi (dòng PENDING mới do
      * {@code ShopService.transition()} ghi quyết định thứ tự).
      */

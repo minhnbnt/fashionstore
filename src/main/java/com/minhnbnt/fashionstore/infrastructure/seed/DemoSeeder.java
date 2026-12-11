@@ -170,18 +170,18 @@ public class DemoSeeder implements ApplicationRunner {
                 "0901234567",
                 "123 Đường Thời Trang, Hà Nội",
                 "INDIVIDUAL",
-                "NGUYEN HOANG HIEP",
+                "DEMO OWNER",
                 "001202001234",
                 "01/01/2021",
                 "Cục Cảnh sát QLHC về TTXH",
                 null,
-                seedUploadId("demo/id-front.webp", "image/webp"),
-                seedUploadId("demo/id-back.webp", "image/webp"),
-                seedUploadId("demo/id-selfie.webp", "image/webp"),
+                seedUploadId("kyc/demo-id-front.webp", "image/webp"),
+                seedUploadId("kyc/demo-id-back.webp", "image/webp"),
+                seedUploadId("kyc/demo-id-selfie.webp", "image/webp"),
                 null,
                 "Vietcombank",
                 "0123456789",
-                "NGUYEN HOANG HIEP"
+                "DEMO OWNER"
             )
         );
         shopService.approve(ownerId, shop.id());
