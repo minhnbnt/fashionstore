@@ -45,6 +45,7 @@ opencode.json
 
 # Local browser profile, scraped manifests and downloaded marketplace images
 tools/marketplace-browser/.profile/
+tools/marketplace-browser/lib/.profile/
 data/marketplace-import/
 tools/marketplace-browser/node_modules/
 

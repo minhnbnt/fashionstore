@@ -386,6 +386,14 @@ public class Shop implements Persistable<UUID> {
         this.updatedAt = Instant.now();
     }
 
+    /** Importer ghi đè số liệu hiển thị của shop (rating/số đánh giá/follower) từ manifest. */
+    public void updateMetrics(@Nullable Double newRating, int newRatingCount, int newFollowerCount) {
+        this.rating = newRating;
+        this.ratingCount = newRatingCount;
+        this.followerCount = newFollowerCount;
+        this.updatedAt = Instant.now();
+    }
+
     @Override
     public UUID getId() {
         return id;
