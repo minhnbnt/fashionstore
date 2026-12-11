@@ -338,6 +338,17 @@ public class RevenueService {
             );
         }
 
+        // Re-check số dư tại thời điểm duyệt: settlement có thể đã bị clawback
+        // (trả hàng hoàn tất) sau khi seller tạo yêu cầu rút. availableBalance đã trừ
+        // mọi withdrawal chưa REJECTED (gồm lệnh này) khỏi RELEASED — âm là không đủ trả.
+        settlements.lockReleasedByShopId(withdrawal.getShopId());
+        if (availableBalance(withdrawal.getShopId()) < 0L) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Insufficient available balance: settlement was clawed back after the withdrawal request"
+            );
+        }
+
         var oldSnapshot = toWithdrawalAuditSnapshot(withdrawal);
         withdrawal.complete();
         var saved = withdrawals.save(withdrawal);

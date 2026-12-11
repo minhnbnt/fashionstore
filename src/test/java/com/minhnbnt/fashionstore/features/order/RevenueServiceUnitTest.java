@@ -13,6 +13,7 @@ import com.minhnbnt.fashionstore.model.SellerSettlement;
 import com.minhnbnt.fashionstore.model.SellerWithdrawal;
 import com.minhnbnt.fashionstore.model.SettlementStatus;
 import com.minhnbnt.fashionstore.model.ShopPermission;
+import com.minhnbnt.fashionstore.model.WithdrawalStatus;
 import com.minhnbnt.fashionstore.security.ShopAccessChecker;
 import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -206,6 +208,28 @@ class RevenueServiceUnitTest {
             .isInstanceOf(ResponseStatusException.class)
             .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
             .isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void approveWithdrawalRejectsWhenSettlementClawedBackAfterRequest() {
+        var adminId = UUID.randomUUID();
+        var shopId = UUID.randomUUID();
+        var w1 = SellerWithdrawal.request(shopId, 100000L, "Vietcombank", "999888777", "Nguyen Van A");
+        when(withdrawals.findById(w1.getId())).thenReturn(Optional.of(w1));
+        org.mockito.Mockito.lenient()
+            .when(withdrawals.save(any(SellerWithdrawal.class)))
+            .thenAnswer(inv -> inv.getArgument(0));
+        // Sau khi tạo yêu cầu rút 100k, settlement bị clawback (trả hàng hoàn tất):
+        // RELEASED chỉ còn 40k nhưng tổng đã cam kết vẫn là 100k -> số dư khả dụng âm.
+        when(settlements.sumAvailableBalance(shopId)).thenReturn(40000L);
+        when(withdrawals.sumActiveAmount(shopId)).thenReturn(100000L);
+
+        assertThatThrownBy(() -> revenueService.approveWithdrawal(adminId, w1.getId()))
+            .isInstanceOf(ResponseStatusException.class)
+            .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+            .isEqualTo(HttpStatus.CONFLICT);
+        assertThat(w1.getStatus()).isEqualTo(WithdrawalStatus.REQUESTED);
+        verify(withdrawals, never()).save(any(SellerWithdrawal.class));
     }
 
     @Test
