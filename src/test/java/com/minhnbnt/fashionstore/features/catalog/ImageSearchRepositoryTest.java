@@ -2,6 +2,7 @@ package com.minhnbnt.fashionstore.features.catalog;
 
 import com.minhnbnt.fashionstore.TestcontainersConfiguration;
 import com.minhnbnt.fashionstore.features.catalog.search.ImageSearchRepository;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,17 +33,16 @@ class ImageSearchRepositoryTest {
     void setUp() {
         // Mỗi context có database riêng nên không truncate; seed demo chưa có vector nên không lẫn.
         shopId = UUID.randomUUID();
-        jdbc.sql("INSERT INTO shop (id, name, slug) VALUES (:id, 'S', :slug)")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, 'S', :slug)")
             .param("id", shopId).param("slug", "s-" + shopId).update();
     }
 
     private UUID product(
         String slug, String status, String shopStatus, float @Nullable [] vector) {
         var id = UUID.randomUUID();
-        jdbc.sql("UPDATE shop SET status = :st WHERE id = :id")
-            .param("st", shopStatus).param("id", shopId).update();
+        ShopTestFixtures.seedShopStatus(jdbc, shopId, shopStatus);
         jdbc.sql("""
-            INSERT INTO product (id, shop_id, name, slug, status)
+            INSERT INTO catalog.product (id, shop_id, name, slug, status)
             VALUES (:id, :shop, 'P', :slug, :status)
             """)
             .param("id", id).param("shop", shopId).param("slug", slug).param("status", status).update();
@@ -55,12 +55,12 @@ class ImageSearchRepositoryTest {
     private void image(UUID productId, float[] vector) {
         var uploadId = UUID.randomUUID();
         var imageId = UUID.randomUUID();
-        jdbc.sql("INSERT INTO upload (id, s3_key, content_type) VALUES (:id, :key, 'image/jpeg')")
+        jdbc.sql("INSERT INTO upload.upload (id, s3_key, content_type) VALUES (:id, :key, 'image/jpeg')")
             .param("id", uploadId).param("key", "img-" + uploadId).update();
-        jdbc.sql("INSERT INTO product_image (id, product_id, upload_id) VALUES (:id, :product, :upload)")
+        jdbc.sql("INSERT INTO catalog.product_image (id, product_id, upload_id) VALUES (:id, :product, :upload)")
             .param("id", imageId).param("product", productId).param("upload", uploadId).update();
         jdbc.sql("""
-            INSERT INTO product_embedding (product_image_id, product_id, embedding)
+            INSERT INTO catalog.product_embedding (product_image_id, product_id, embedding)
             VALUES (:imageId, :productId, cast(:vec as vector))
             """)
             .param("imageId", imageId)

@@ -16,7 +16,7 @@ import java.util.UUID;
  * Báo cáo sản phẩm nghi vi phạm. Đóng hàng loạt theo sản phẩm bằng SQL khi admin gỡ/bác bỏ,
  * nên entity chỉ dùng để tạo mới.
  */
-@Table("product_report")
+@Table(schema = "qna", name = "product_report")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class ProductReport implements Persistable<UUID> {

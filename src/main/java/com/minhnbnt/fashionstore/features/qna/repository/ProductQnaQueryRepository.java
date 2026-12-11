@@ -27,6 +27,7 @@ public class ProductQnaQueryRepository {
 
     public record SellerQuestionRow(
         ProductQuestion question,
+        UUID shopId,
         String productName,
         long answerCount,
         long shopAnswerCount
@@ -62,7 +63,6 @@ public class ProductQnaQueryRepository {
             SELECT q.id,
                    q.code,
                    q.product_id,
-                   q.shop_id,
                    q.asker_id,
                    q.asker_display_name,
                    q.content,
@@ -72,7 +72,7 @@ public class ProductQnaQueryRepository {
                    q.edited_at,
                    q.created_at,
                    q.updated_at
-            FROM product_question q
+            FROM qna.product_question q
             WHERE q.product_id = :productId
             """);
 
@@ -84,7 +84,7 @@ public class ProductQnaQueryRepository {
                  AND (
                      q.content ILIKE :pattern ESCAPE '\\'
                      OR EXISTS (
-                         SELECT 1 FROM product_answer a
+                         SELECT 1 FROM qna.product_answer a
                          WHERE a.question_id = q.id AND a.content ILIKE :pattern ESCAPE '\\'
                      )
                  )
@@ -107,7 +107,7 @@ public class ProductQnaQueryRepository {
     public long countProductQuestions(UUID productId, @Nullable String keyword) {
         var sql = new StringBuilder("""
             SELECT count(*)
-            FROM product_question q
+            FROM qna.product_question q
             WHERE q.product_id = :productId
             """);
 
@@ -119,7 +119,7 @@ public class ProductQnaQueryRepository {
                  AND (
                      q.content ILIKE :pattern ESCAPE '\\'
                      OR EXISTS (
-                         SELECT 1 FROM product_answer a
+                         SELECT 1 FROM qna.product_answer a
                          WHERE a.question_id = q.id AND a.content ILIKE :pattern ESCAPE '\\'
                      )
                  )
@@ -154,7 +154,7 @@ public class ProductQnaQueryRepository {
             SELECT q.id,
                    q.code,
                    q.product_id,
-                   q.shop_id,
+                   p.shop_id AS shop_id,
                    q.asker_id,
                    q.asker_display_name,
                    q.content,
@@ -165,12 +165,12 @@ public class ProductQnaQueryRepository {
                    q.created_at,
                    q.updated_at,
                    p.name AS product_name,
-                   (SELECT COUNT(*) FROM product_answer a WHERE a.question_id = q.id) AS answer_count,
-                   (SELECT COUNT(*) FROM product_answer a
+                   (SELECT COUNT(*) FROM qna.product_answer a WHERE a.question_id = q.id) AS answer_count,
+                   (SELECT COUNT(*) FROM qna.product_answer a
                     WHERE a.question_id = q.id AND a.author_role = 'SHOP') AS shop_answer_count
-            FROM product_question q
-            JOIN product p ON p.id = q.product_id
-            WHERE q.shop_id = :shopId
+            FROM qna.product_question q
+            JOIN catalog.product p ON p.id = q.product_id
+            WHERE p.shop_id = :shopId
             """);
 
         var params = new LinkedHashMap<String, Object>();
@@ -202,7 +202,7 @@ public class ProductQnaQueryRepository {
                      OR q.asker_display_name ILIKE :pattern ESCAPE '\\'
                      OR q.content ILIKE :pattern ESCAPE '\\'
                      OR EXISTS (
-                         SELECT 1 FROM product_variant v
+                         SELECT 1 FROM catalog.product_variant v
                          WHERE v.product_id = p.id AND v.sku ILIKE :pattern ESCAPE '\\'
                      )
                  )
@@ -238,9 +238,9 @@ public class ProductQnaQueryRepository {
     ) {
         var sql = new StringBuilder("""
             SELECT count(*)
-            FROM product_question q
-            JOIN product p ON p.id = q.product_id
-            WHERE q.shop_id = :shopId
+            FROM qna.product_question q
+            JOIN catalog.product p ON p.id = q.product_id
+            WHERE p.shop_id = :shopId
             """);
 
         var params = new LinkedHashMap<String, Object>();
@@ -272,7 +272,7 @@ public class ProductQnaQueryRepository {
                      OR q.asker_display_name ILIKE :pattern ESCAPE '\\'
                      OR q.content ILIKE :pattern ESCAPE '\\'
                      OR EXISTS (
-                         SELECT 1 FROM product_variant v
+                         SELECT 1 FROM catalog.product_variant v
                          WHERE v.product_id = p.id AND v.sku ILIKE :pattern ESCAPE '\\'
                      )
                  )
@@ -294,7 +294,7 @@ public class ProductQnaQueryRepository {
      */
     public int markAnsweredIfOpen(UUID questionId) {
         return jdbc.sql("""
-            UPDATE product_question
+            UPDATE qna.product_question
             SET status = 'ANSWERED', updated_at = now()
             WHERE id = :id AND status <> 'CLOSED'
             """)
@@ -309,15 +309,15 @@ public class ProductQnaQueryRepository {
     public int markUnansweredIfNoShopAnswer(UUID questionId) {
         return jdbc.sql("""
             WITH locked AS (
-                SELECT id FROM product_question WHERE id = :id FOR UPDATE
+                SELECT id FROM qna.product_question WHERE id = :id FOR UPDATE
             )
-            UPDATE product_question q
+            UPDATE qna.product_question q
             SET status = 'UNANSWERED', updated_at = now()
             FROM locked
             WHERE q.id = locked.id
               AND q.status = 'ANSWERED'
               AND NOT EXISTS (
-                  SELECT 1 FROM product_answer a
+                  SELECT 1 FROM qna.product_answer a
                   WHERE a.question_id = q.id AND a.author_role = 'SHOP'
               )
             """)
@@ -330,7 +330,7 @@ public class ProductQnaQueryRepository {
             SELECT q.id,
                    q.code,
                    q.product_id,
-                   q.shop_id,
+                   p.shop_id AS shop_id,
                    q.asker_id,
                    q.asker_display_name,
                    q.content,
@@ -341,11 +341,11 @@ public class ProductQnaQueryRepository {
                    q.created_at,
                    q.updated_at,
                    p.name AS product_name,
-                   (SELECT COUNT(*) FROM product_answer a WHERE a.question_id = q.id) AS answer_count,
-                   (SELECT COUNT(*) FROM product_answer a
+                   (SELECT COUNT(*) FROM qna.product_answer a WHERE a.question_id = q.id) AS answer_count,
+                   (SELECT COUNT(*) FROM qna.product_answer a
                     WHERE a.question_id = q.id AND a.author_role = 'SHOP') AS shop_answer_count
-            FROM product_question q
-            JOIN product p ON p.id = q.product_id
+            FROM qna.product_question q
+            JOIN catalog.product p ON p.id = q.product_id
             WHERE q.id = :questionId
             """;
 
@@ -355,13 +355,29 @@ public class ProductQnaQueryRepository {
             .optional();
     }
 
+    /**
+     * shop của question, derive qua product (nguồn chân lý sau V60). Question tồn tại
+     * thì product tồn tại — question cascade theo product.
+     */
+    public UUID findShopIdByQuestionId(UUID questionId) {
+        return jdbc.sql("""
+            SELECT p.shop_id
+            FROM qna.product_question q
+            JOIN catalog.product p ON p.id = q.product_id
+            WHERE q.id = :questionId
+            """)
+            .param("questionId", questionId)
+            .query(UUID.class)
+            .single();
+    }
+
     public List<SellerQnaProductOptionResponse> findShopQnaProductOptions(UUID shopId) {
         var sql = """
             SELECT p.id,
                    p.name,
                    COUNT(q.id) AS question_count
-            FROM product p
-            LEFT JOIN product_question q ON q.product_id = p.id
+            FROM catalog.product p
+            LEFT JOIN qna.product_question q ON q.product_id = p.id
             WHERE p.shop_id = :shopId
               AND (p.status <> 'DELETED' OR q.id IS NOT NULL)
             GROUP BY p.id, p.name
@@ -386,10 +402,11 @@ public class ProductQnaQueryRepository {
                 COUNT(*) FILTER (WHERE q.status = 'ANSWERED') AS answered_count,
                 COUNT(*) FILTER (WHERE q.status = 'CLOSED') AS closed_count,
                 COUNT(*) FILTER (WHERE EXISTS (
-                    SELECT 1 FROM product_answer a WHERE a.question_id = q.id AND a.author_role = 'SHOP'
+                    SELECT 1 FROM qna.product_answer a WHERE a.question_id = q.id AND a.author_role = 'SHOP'
                 )) AS shop_replied_count
-            FROM product_question q
-            WHERE q.shop_id = :shopId
+            FROM qna.product_question q
+            JOIN catalog.product p ON p.id = q.product_id
+            WHERE p.shop_id = :shopId
             """;
 
         return jdbc.sql(sql)
@@ -409,7 +426,6 @@ public class ProductQnaQueryRepository {
             Objects.requireNonNull(rs.getObject("id", UUID.class)),
             Objects.requireNonNull(rs.getString("code")),
             Objects.requireNonNull(rs.getObject("product_id", UUID.class)),
-            Objects.requireNonNull(rs.getObject("shop_id", UUID.class)),
             Objects.requireNonNull(rs.getObject("asker_id", UUID.class)),
             Objects.requireNonNull(rs.getString("asker_display_name")),
             Objects.requireNonNull(rs.getString("content")),
@@ -426,6 +442,7 @@ public class ProductQnaQueryRepository {
     private static SellerQuestionRow mapSellerQuestionRow(ResultSet rs, int rowNum) throws SQLException {
         return new SellerQuestionRow(
             mapProductQuestion(rs),
+            Objects.requireNonNull(rs.getObject("shop_id", UUID.class)),
             Objects.requireNonNull(rs.getString("product_name")),
             rs.getLong("answer_count"),
             rs.getLong("shop_answer_count")

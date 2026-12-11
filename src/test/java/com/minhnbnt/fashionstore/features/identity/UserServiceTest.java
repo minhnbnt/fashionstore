@@ -174,6 +174,38 @@ class UserServiceTest {
             .isInstanceOf(ResponseStatusException.class);
     }
 
+    /** Guard từ entity (trước V57) chuyển xuống service vì trạng thái derive từ history. */
+    @Test
+    void lockTwiceFails() {
+        var adminId = mirroredUser();
+        var userId = mirroredUser();
+        userService.lock(adminId, userId, "Spam đánh giá");
+
+        assertThatThrownBy(() -> userService.lock(adminId, userId, "Spam lần nữa"))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+    }
+
+    @Test
+    void adminCannotBeLocked() {
+        var adminId = mirroredUser();
+        userService.grantRole(adminId, UserRole.ADMIN);
+
+        assertThatThrownBy(() -> userService.lock(adminId, adminId, "Spam"))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+    }
+
+    @Test
+    void unlockActiveAccountFails() {
+        var adminId = mirroredUser();
+        var userId = mirroredUser();
+
+        assertThatThrownBy(() -> userService.unlock(adminId, userId))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+    }
+
     @Test
     void searchFiltersByQueryAndStatus() {
         var adminId = mirroredUser();

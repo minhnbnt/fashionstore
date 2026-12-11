@@ -16,7 +16,7 @@ import java.util.UUID;
 /**
  * Từ khóa cấm: tên/mô tả sản phẩm chứa từ này thì hệ thống gắn cờ chờ admin xem.
  */
-@Table("banned_keyword")
+@Table(schema = "ai", name = "banned_keyword")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class BannedKeyword implements Persistable<UUID> {

@@ -13,7 +13,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
-@Table("seller_settlement")
+@Table(schema = "shop", name = "seller_settlement")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class SellerSettlement implements Persistable<UUID> {

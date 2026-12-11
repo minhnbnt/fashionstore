@@ -14,13 +14,13 @@ public interface ReviewReplyTemplateRepository extends CrudRepository<ReviewRepl
     long countByShopId(UUID shopId);
 
     @Query("""
-        SELECT COUNT(*) > 0 FROM review_reply_template
+        SELECT COUNT(*) > 0 FROM review.review_reply_template
         WHERE shop_id = :shopId AND lower(btrim(title)) = lower(:title)
         """)
     boolean existsDuplicateTitle(UUID shopId, String title);
 
     @Query("""
-        SELECT COUNT(*) > 0 FROM review_reply_template
+        SELECT COUNT(*) > 0 FROM review.review_reply_template
         WHERE shop_id = :shopId AND lower(btrim(title)) = lower(:title) AND id <> :excludeId
         """)
     boolean existsDuplicateTitleExcludingId(UUID shopId, String title, UUID excludeId);

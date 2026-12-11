@@ -19,6 +19,8 @@ public class AccountProvisioner {
 
     private final UserProfileRepository users;
 
+    private final UserCurrentStatusRepository currentStatuses;
+
     public AccountStatus ensureAccount(
         UUID id,
         @Nullable String email,
@@ -44,6 +46,6 @@ public class AccountProvisioner {
             users.updateRole(id, tokenRole.name());
         }
 
-        return profile.getStatus();
+        return currentStatuses.findCurrent(id).status();
     }
 }

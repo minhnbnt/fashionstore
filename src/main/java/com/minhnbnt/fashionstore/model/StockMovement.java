@@ -12,7 +12,7 @@ import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("stock_movement")
+@Table(schema = "catalog", name = "stock_movement")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class StockMovement implements Persistable<UUID> {
@@ -21,8 +21,6 @@ public class StockMovement implements Persistable<UUID> {
     private UUID id;
 
     private UUID variantId;
-
-    private UUID shopId;
 
     private int delta;
 
@@ -36,8 +34,8 @@ public class StockMovement implements Persistable<UUID> {
     private boolean newRecord;
 
     public static StockMovement record(
-        UUID variantId, UUID shopId, int delta, String reason, @Nullable UUID referenceId) {
-        return new StockMovement(UUID.randomUUID(), variantId, shopId, delta, reason, referenceId, Instant.now(), true);
+        UUID variantId, int delta, String reason, @Nullable UUID referenceId) {
+        return new StockMovement(UUID.randomUUID(), variantId, delta, reason, referenceId, Instant.now(), true);
     }
 
     @Override

@@ -18,7 +18,6 @@ import com.minhnbnt.fashionstore.features.shop.ShopService;
 import com.minhnbnt.fashionstore.features.shop.ShopStaffService;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
-import com.minhnbnt.fashionstore.model.ShopStatus;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -148,7 +147,7 @@ class DemoSeederTest {
         }
 
         var shop = shops.findBySlug("net-lab").orElseThrow();
-        assertThat(shop.getStatus()).isEqualTo(ShopStatus.APPROVED);
+        assertThat(shopService.isShopApproved(shop.getId())).isTrue();
         assertThat(categories.count()).isGreaterThanOrEqualTo(5);
 
         // Trang gian hàng demo phải có bố cục đã xuất bản (khách thấy ngay), còn bản nháp để seller thử.

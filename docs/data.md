@@ -25,9 +25,48 @@
 - `V51__rbac_permissions_enforce.sql`: thêm permission `SHOP_WRITE`, cấp cho role hệ thống "Quản lý (Manager)" — sửa chi tiết shop (tên/mô tả/logo/banner) chuyển từ check coarse OWNER/STAFF sang `requireShopPermission` (xem Authz).
 - `V52__db_audit_cleanup.sql`: backstop trigger `set_updated_at` cho mọi bảng có cột `updated_at` (trước đây chỉ 4 bảng V1; `review.helpful_count` cập nhật raw SQL đã bị lệch); `shop.id_issued_date` `TEXT` → `DATE` (format API giữ dd/MM/yyyy, parse/format ở biên).
 - `V53__db_audit_on_delete_policy.sql`: 6 FK từ bảng tiền/chứng cứ (`seller_settlement`, `seller_withdrawal`, `return_request`) đổi `CASCADE` → `RESTRICT` — xoá shop/order không mất sổ rút tiền và chứng cứ đổi trả. Luật đầy đủ xem bullet ON DELETE ở section aggregate.
+- `V54__domain_schemas.sql`: 55 bảng app rời `public` vào 16 schema theo domain (xem section Domain schemas); tạo lại `enqueue_embed_job` với body qualified.
+- `V55__cart_buyer_fk.sql`: `cart.buyer_id` (V4 chỉ có `UNIQUE`) bổ sung FK còn thiếu sang `user_profile` — finding 2026-12-06 mục 1: dọn giỏ mồ côi rồi thêm `fk_cart_buyer` `ON DELETE CASCADE` (cùng nhánh dữ liệu tạm với `wishlist_item`/`address`). Ghim ở `DbAuditYellowSchemaTest`.
+- `V56__db_index_cleanup.sql`: rà index 2026-12-06 mục 3 — thêm `idx_review_buyer (buyer_id, updated_at DESC, created_at DESC)` cho "đánh giá của tôi" (trước đây seq scan vì không index nào dẫn đầu `buyer_id`), drop 7 index bị bao trọn prefix (`idx_review_product`, `idx_shop_audit_shop`, `idx_cart_item_cart`, `idx_wishlist_buyer`, `idx_variant_product`, `idx_chat_conversation_shop`, `idx_shop_role_shop`) theo cùng luật V31/V50. Ghim ở `DbIndexCleanupSchemaTest`.
+- `V57__drop_dead_columns.sql`: gộp 3 lần dọn "ghi rồi chết" — drop `product.created_by` (không ai đọc), `shop.approved_by` (actor đã lưu trong `shop_status_history`), `shop.status`/`status_reason` (trùng dòng mới nhất của `shop_status_history`). Backfill cho shop cũ trước V6 (chưa có dòng history nào) dựng trail với timestamp thật đọc từ chính các cột sắp drop: dòng PENDING `created_at = COALESCE(submitted_at, created_at)`, dòng APPROVED `created_at = approved_at, changed_by = approved_by` (drop approved_at/submitted_at/approved_by sau cùng trong cùng file để backfill kịp đọc); `updated_at` chỉ best-effort cho mốc chưa từng có cột riêng (REJECTED/SUSPENDED) — ghim ở `ShopStatusBackfillMigrationTest` bằng seed 3 mốc tách bạch. Trạng thái shop hiện tại = dòng mới nhất của history, đọc qua `ShopCurrentStatusRepository`.
+- `V57` (bổ sung 2026-12-10, cùng file): drop `identity.user_profile.status`/`status_reason` — derive từ `user_status_history` (không có dòng = ACTIVE; register không ghi history), đọc qua `UserCurrentStatusRepository`; guard lock/unlock chuyển từ entity `UserProfile` xuống `UserService`. Drop `shop.approved_at`/`submitted_at` — derive từ dòng APPROVED/PENDING mới nhất của `shop_status_history` (fragment `APPROVED_AT_SQL`/`SUBMITTED_AT_SQL`, `submitted_at` fallback `s.created_at` cho shop cũ trước V6); FIFO hàng đợi duyệt shop sort theo biểu thức derive.
+- `V58__drop_transitive_fk_columns.sql`: drop 4 cột transitive-FK — `return_request.shop_id`/`buyer_id` (JOIN `orders.orders`; `order_id` FK RESTRICT nên order luôn tồn tại; 3 derived query của `ReturnRequestRepository` đổi sang `@Query` JOIN), `stock_movement.shop_id` (JOIN `product_variant`, cột `product_variant.shop_id` được giữ), `product_audit_log.shop_id` (JOIN `product`; response derive từ product). Ghim ở `DbTransitiveFkColumnsSchemaTest` (kể cả FK RESTRICT của `return_request.order_id`).
+- `V60__drop_product_question_shop_id.sql`: drop `qna.product_question.shop_id` (transitive-FK của `catalog.product.shop_id`, product không đổi shop). Composite FK `(shop_id, product_id)` chết cùng cột mà nó là neo DUY NHẤT của `product_id`, nên migration dựng lại FK riêng `product_id → catalog.product(id) ON DELETE CASCADE`. Seller QNA derive shop qua JOIN `catalog.product` (`SellerQuestionRow.shopId`, `findShopIdByQuestionId`). Ghim ở `DbProductQuestionShopIdSchemaTest`.
+- `V61__drop_order_milestone_columns.sql`: drop 4 mốc `orders.confirmed_at/shipped_at/delivered_at/cancelled_at` — derive từ `created_at` dòng `order_status_history` tương ứng (mọi transition kể cả auto-cancel/auto-complete đều ghi history). Đọc qua `OrderHistoryQueryRepository` (DTO) và CTE/EXISTS trong SQL stats + scheduler; partial index `idx_orders_delivered_unreceived` (V35) mất theo cột, scheduler vẫn đi `idx_orders_status_created`. GIỮ: `status`, `received_at`, bộ `cancel_*` (không derive được). Ghim ở `DbOrderMilestoneColumnsSchemaTest`.
+- `V64__product_moderation_history_backfill.sql`: chỉ backfill, không drop — 5 path đổi `product.status` trước đây không ghi `product_moderation_history` (create, seller toggle, soft delete, bulk toggle, bulk delete) đã được vá ghi đủ (create ghi dòng anchor `from = to`); backfill 1 dòng anchor cho sản phẩm chưa có dòng nào. `product.status`/`status_reason`/`violation_type` GIỮ (14 chỗ SQL filter + BM25/image search). Coverage test ở `ProductModerationHistoryCoverageTest`.
 - `V37__upload_centralization.sql` + `V38`–`V44`: tập trung file vào bảng `upload` — backfill dedupe key từ 16 cột/mảng của 12 bảng, thay cột key bằng `*_upload_id` FK (avatar, KYC, product media/video/garment, banner/popup, chat, review, return evidence); queue pgmq `upload_gc` + trigger producer (chi tiết mục S3 / file).
 - `V48__shipping_fee_settings.sql`: thêm key `shipping.base_fee` (30000) + `shipping.extra_item_fee` (0) vào `system_setting`. Từ đây `orders.shipping_fee` do server tính (`ShippingFeeService`, công thức ở `docs/cart.md` #85a), client không gửi phí ship nữa.
 - Repository Spring Data JDBC: derived query sắp nhiều cột (`OrderByAAscBAsc`) làm AOT repository sinh code không compile được → viết `@Query` SQL tay.
+
+## Domain schemas (V54)
+
+55 bảng app nằm trong 16 schema theo domain, khớp 1:1 với packages `features/*` và `dto/*`. Bản đồ pin một nguồn ở `DomainSchemas` (test), guard bởi 2 test:
+
+| Schema | Bảng |
+|---|---|
+| identity | address, user_profile, user_status_history |
+| shop | shop, shop_decoration, shop_follower, shop_invitation, shop_member, shop_member_audit, shop_role, shop_status_history, shop_visit_log, seller_settlement, seller_withdrawal |
+| catalog | category, product, product_audit_log, product_embedding, product_image, product_moderation_history, product_variant, stock_movement |
+| orders | orders, order_item, order_status_history, order_tracking_event, return_request, return_evidence |
+| review | review, review_helpful, review_media, review_reply_template |
+| qna | product_question, product_answer, product_report |
+| cart | cart, cart_item |
+| wishlist | wishlist_item |
+| chat | chat_conversation, chat_message |
+| ai | ai_conversation, ai_message, banned_keyword |
+| notification | user_notification |
+| upload | upload |
+| location | province, ward |
+| holiday | public_holiday, holiday_sync |
+| content | site_banner, site_page, site_popup, faq_item |
+| settings | system_setting, admin_config_audit |
+
+Luật qualification (từ V54):
+
+- Mọi SQL tham chiếu bảng app phải schema-qualified — runtime query lẫn DDL. V55+ tạo bảng viết `CREATE TABLE <domain>.<t> ...`. Không dùng `search_path` — SQL tự đọc tự hiểu, không phụ thuộc session config.
+- Ngoài 16 domain: `flyway_schema_history` (`public`), extension `vector`/`pg_textsearch` (`public`), `pgmq` + các queue (schema riêng) — extension gắn database, không theo bảng.
+- V1..V53 bất khả xâm: bảng sinh ra ở `public`, V54 dời. Body plpgsql resolve tên bảng lúc **fire** — hàm `enqueue_embed_job` (V46) đọc `upload` unqualified nên được V54 tạo lại với body qualified; `set_updated_at` (V1) chỉ đụng `NEW`, `enqueue_upload_gc` (V37) chỉ gọi `pgmq` nên giữ nguyên.
+- Guard kép: `DbSchemaQualificationTest` quét mã nguồn (cấm SQL thiếu prefix; seed của 9 migration-replay test được phép `public.` vì chúng cố ý thao tác trạng thái pre-V54) + `DbDomainSchemaTest` đối chiếu `information_schema` (đủ 55 bảng đúng schema, `public` không còn bảng app — bắt luôn pin stale kiểu `product_review` đã bị V11 drop).
 
 ## Authz seller — luật phân quyền
 

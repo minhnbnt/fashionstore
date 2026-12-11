@@ -78,7 +78,7 @@ class RevenueServiceIntegrationTest {
 
     private void setCreatedAt(UUID orderId, String isoInstant) {
         var at = OffsetDateTime.ofInstant(Instant.parse(isoInstant), ZoneOffset.UTC);
-        jdbc.sql("UPDATE orders SET created_at = :at, updated_at = :at WHERE id = :id")
+        jdbc.sql("UPDATE orders.orders SET created_at = :at, updated_at = :at WHERE id = :id")
             .param("at", at)
             .param("id", orderId)
             .update();
@@ -117,8 +117,8 @@ class RevenueServiceIntegrationTest {
         var shopId = approvedShop(ownerId, "rev-top");
         var buyerId = mirroredUser();
 
-        var shirt = products.save(Product.create(shopId, null, "Ao Thun", "rev-top-shirt", "", ownerId)).getId();
-        var jeans = products.save(Product.create(shopId, null, "Quan Jean", "rev-top-jeans", "", ownerId)).getId();
+        var shirt = products.save(Product.create(shopId, null, "Ao Thun", "rev-top-shirt", "")).getId();
+        var jeans = products.save(Product.create(shopId, null, "Quan Jean", "rev-top-jeans", "")).getId();
 
         var orderA = deliveredOrder(shopId, buyerId, 250000L, "ORD-TOP01");
         items.save(OrderItem.snapshot(orderA, shirt, null, "Ao Thun", "M / Den", "REV-SKU1", 100000L, 2));
@@ -150,8 +150,8 @@ class RevenueServiceIntegrationTest {
         var shopId = approvedShop(ownerId, "rev-clamp");
         var buyerId = mirroredUser();
 
-        var shirt = products.save(Product.create(shopId, null, "Ao Thun", "rev-clamp-shirt", "", ownerId)).getId();
-        var jeans = products.save(Product.create(shopId, null, "Quan Jean", "rev-clamp-jeans", "", ownerId)).getId();
+        var shirt = products.save(Product.create(shopId, null, "Ao Thun", "rev-clamp-shirt", "")).getId();
+        var jeans = products.save(Product.create(shopId, null, "Quan Jean", "rev-clamp-jeans", "")).getId();
 
         var order = deliveredOrder(shopId, buyerId, 250000L, "ORD-CLAMP01");
         items.save(OrderItem.snapshot(order, jeans, null, "Quan Jean", "L / Xanh", "REV-SKU4", 50000L, 1));

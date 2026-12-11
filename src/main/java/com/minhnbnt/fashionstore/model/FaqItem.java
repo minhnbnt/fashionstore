@@ -15,7 +15,7 @@ import java.util.UUID;
 /**
  * Một cặp hỏi–đáp trên trang FAQ. Câu trả lời là Markdown.
  */
-@Table("faq_item")
+@Table(schema = "content", name = "faq_item")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class FaqItem implements Persistable<UUID> {

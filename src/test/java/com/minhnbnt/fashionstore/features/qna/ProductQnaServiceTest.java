@@ -111,7 +111,7 @@ class ProductQnaServiceTest {
     private List<NotificationRecord> findNotificationsByRefId(UUID refId) {
         return jdbc.sql("""
             SELECT id, user_id, category, type, title, body, link, ref_id
-            FROM user_notification
+            FROM notification.user_notification
             WHERE ref_id = :ref
             """)
             .param("ref", refId)
@@ -319,7 +319,7 @@ class ProductQnaServiceTest {
             .satisfies(e -> assertStatus((ResponseStatusException) e, HttpStatus.NOT_FOUND));
 
         // Inactive / hidden product -> 404
-        jdbc.sql("UPDATE product SET status = 'HIDDEN' WHERE id = :id")
+        jdbc.sql("UPDATE catalog.product SET status = 'HIDDEN' WHERE id = :id")
             .param("id", productId)
             .update();
         assertThatThrownBy(() -> qnaService.createQuestion(

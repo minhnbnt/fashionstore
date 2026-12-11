@@ -15,7 +15,7 @@ import java.util.UUID;
 /**
  * Banner admin đặt theo vị trí trên storefront, có lịch chạy. Ảnh tham chiếu row upload.
  */
-@Table("site_banner")
+@Table(schema = "content", name = "site_banner")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class SiteBanner implements Persistable<UUID> {

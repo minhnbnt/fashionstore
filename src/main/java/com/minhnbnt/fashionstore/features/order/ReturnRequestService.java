@@ -103,8 +103,6 @@ public class ReturnRequestService {
 
         var returnReq = ReturnRequest.create(
             order.getId(),
-            order.getShopId(),
-            buyerId,
             reason,
             request.description()
         );
@@ -112,12 +110,12 @@ public class ReturnRequestService {
         var saved = returns.save(returnReq);
         saveEvidence(saved.getId(), evidenceUploadIds);
         notifications.create(
-            shops.findActiveUserIdsByShop(saved.getShopId()),
+            shops.findActiveUserIdsByShop(order.getShopId()),
             NotificationCategory.SELLING,
             "RETURN_REQUESTED",
             "Yêu cầu đổi/trả cho đơn #" + order.getCode(),
             "Khách hàng vừa gửi yêu cầu đổi/trả cho đơn #" + order.getCode() + ".",
-            "/shop?shopId=" + saved.getShopId() + "&tab=returns&orderId=" + saved.getOrderId(),
+            "/shop?shopId=" + order.getShopId() + "&tab=returns&orderId=" + saved.getOrderId(),
             saved.getId()
         );
 
@@ -159,7 +157,12 @@ public class ReturnRequestService {
         if (req == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Return request not found");
         }
-        access.requireShopPermission(userId, req.getShopId(), ShopPermission.RETURN_PROCESS);
+        // V58: shop_id derive từ order (FK order_id RESTRICT nên order luôn tồn tại).
+        var order = findOrderOrNull(req.getOrderId());
+        if (order == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+        access.requireShopPermission(userId, order.getShopId(), ShopPermission.RETURN_PROCESS);
         return toResponses(List.of(req)).getFirst();
     }
 
@@ -173,7 +176,13 @@ public class ReturnRequestService {
         if (req == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Return request not found");
         }
-        access.requireShopPermission(userId, req.getShopId(), ShopPermission.RETURN_PROCESS);
+        // V58: shop_id/buyer_id derive từ order — load 1 lần dùng cho permission, audit,
+        // notification và response (trước đây load 2 lần).
+        var order = findOrderOrNull(req.getOrderId());
+        if (order == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+        access.requireShopPermission(userId, order.getShopId(), ShopPermission.RETURN_PROCESS);
 
         req.approve(request.resolution(), request.refundAmount(), request.sellerNote());
         var saved = returns.save(req);
@@ -182,12 +191,11 @@ public class ReturnRequestService {
         if (request.sellerNote() != null && !request.sellerNote().isBlank()) {
             approveDetail = approveDetail + " | Ghi chú người bán: " + request.sellerNote();
         }
-        audit.record(saved.getShopId(), userId, "RETURN_APPROVE", "RETURN", saved.getId(), approveDetail);
+        audit.record(order.getShopId(), userId, "RETURN_APPROVE", "RETURN", saved.getId(), approveDetail);
 
-        var order = findOrderOrNull(saved.getOrderId());
         var label = orderLabel(order);
         notifications.create(
-            Set.of(saved.getBuyerId()),
+            Set.of(order.getBuyerId()),
             NotificationCategory.ORDER,
             "RETURN_APPROVED",
             "Yêu cầu đổi/trả " + label + " đã được chấp thuận",
@@ -209,7 +217,11 @@ public class ReturnRequestService {
         if (req == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Return request not found");
         }
-        access.requireShopPermission(userId, req.getShopId(), ShopPermission.RETURN_PROCESS);
+        var order = findOrderOrNull(req.getOrderId());
+        if (order == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+        access.requireShopPermission(userId, order.getShopId(), ShopPermission.RETURN_PROCESS);
 
         req.reject(request.sellerNote());
         var saved = returns.save(req);
@@ -218,12 +230,11 @@ public class ReturnRequestService {
         if (sellerNote != null && !sellerNote.isBlank()) {
             detail = "Từ chối yêu cầu trả hàng | Lý do: " + sellerNote;
         }
-        audit.record(saved.getShopId(), userId, "RETURN_REJECT", "RETURN", saved.getId(), detail);
+        audit.record(order.getShopId(), userId, "RETURN_REJECT", "RETURN", saved.getId(), detail);
 
-        var order = findOrderOrNull(saved.getOrderId());
         var label = orderLabel(order);
         notifications.create(
-            Set.of(saved.getBuyerId()),
+            Set.of(order.getBuyerId()),
             NotificationCategory.ORDER,
             "RETURN_REJECTED",
             "Yêu cầu đổi/trả " + label + " bị từ chối",
@@ -245,7 +256,11 @@ public class ReturnRequestService {
         if (req == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Return request not found");
         }
-        access.requireShopPermission(userId, req.getShopId(), ShopPermission.RETURN_PROCESS);
+        var order = findOrderOrNull(req.getOrderId());
+        if (order == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+        access.requireShopPermission(userId, order.getShopId(), ShopPermission.RETURN_PROCESS);
 
         req.complete(note);
         var saved = returns.save(req);
@@ -253,12 +268,11 @@ public class ReturnRequestService {
         if (note != null && !note.isBlank()) {
             completeDetail = completeDetail + " | Ghi chú: " + note;
         }
-        audit.record(saved.getShopId(), userId, "RETURN_COMPLETE", "RETURN", saved.getId(), completeDetail);
+        audit.record(order.getShopId(), userId, "RETURN_COMPLETE", "RETURN", saved.getId(), completeDetail);
 
-        var order = findOrderOrNull(saved.getOrderId());
         var label = orderLabel(order);
         notifications.create(
-            Set.of(saved.getBuyerId()),
+            Set.of(order.getBuyerId()),
             NotificationCategory.ORDER,
             "RETURN_COMPLETED",
             "Đổi/trả " + label + " đã hoàn tất",
@@ -329,7 +343,8 @@ public class ReturnRequestService {
         for (var req : requests) {
             result.add(toResponse(
                 req,
-                ordersById.get(req.getOrderId()),
+                // FK order_id RESTRICT bảo đảm order tồn tại; thiếu là lỗi dữ liệu, fail loud.
+                Objects.requireNonNull(ordersById.get(req.getOrderId()), "Missing order " + req.getOrderId()),
                 grouped.getOrDefault(req.getId(), List.of()),
                 urls));
         }
@@ -414,15 +429,16 @@ public class ReturnRequestService {
         return urlMapFor(all);
     }
 
-    private ReturnRequestResponse toSingleResponse(ReturnRequest req, @Nullable Order order) {
+    private ReturnRequestResponse toSingleResponse(ReturnRequest req, Order order) {
 
         var evidenceList = evidence.findByReturnRequestIdOrderBySortOrderAsc(req.getId());
         return toResponse(req, order, evidenceList, urlMapFor(evidenceList));
     }
 
+    /** V58: {@code shopId}/{@code buyerId} derive từ order (FK order_id RESTRICT — luôn tồn tại). */
     private ReturnRequestResponse toResponse(
         ReturnRequest req,
-        @Nullable Order order,
+        Order order,
         List<ReturnEvidence> evidenceList,
         Map<UUID, String> urls
     ) {
@@ -431,20 +447,14 @@ public class ReturnRequestService {
             // FK + validate phía request bảo đảm upload tồn tại; thiếu là lỗi dữ liệu, fail loud.
             evidenceResponses.add(new ReturnEvidenceResponse(Objects.requireNonNull(urls.get(e.getUploadId()))));
         }
-        String orderCode = "";
-        String orderStatus = OrderStatus.DELIVERED.name();
-        if (order != null) {
-            orderCode = order.getCode();
-            orderStatus = order.getStatus().name();
-        }
 
         return new ReturnRequestResponse(
             req.getId(),
             req.getOrderId(),
-            orderCode,
-            orderStatus,
-            req.getShopId(),
-            req.getBuyerId(),
+            order.getCode(),
+            order.getStatus().name(),
+            order.getShopId(),
+            order.getBuyerId(),
             req.getReason(),
             req.getDescription(),
             evidenceResponses,

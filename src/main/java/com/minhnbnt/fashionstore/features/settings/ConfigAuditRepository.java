@@ -22,7 +22,7 @@ public interface ConfigAuditRepository extends Repository<AdminConfigAudit, UUID
      */
     @Modifying
     @Query("""
-        INSERT INTO admin_config_audit (id, entity, entity_key, action, old_value, new_value, changed_by)
+        INSERT INTO settings.admin_config_audit (id, entity, entity_key, action, old_value, new_value, changed_by)
         VALUES (:id, :entity, :entityKey, :action, CAST(:oldValue AS jsonb), CAST(:newValue AS jsonb), :changedBy)
         """)
     void insert(
@@ -55,7 +55,7 @@ public interface ConfigAuditRepository extends Repository<AdminConfigAudit, UUID
     @Query("""
         SELECT id, entity, entity_key, action, old_value::text AS old_value, new_value::text AS new_value,
                changed_by, changed_at
-        FROM admin_config_audit
+        FROM settings.admin_config_audit
         WHERE (CAST(:entity AS text) IS NULL OR entity = :entity)
         ORDER BY changed_at DESC, id
         LIMIT :limit OFFSET :offset
@@ -71,7 +71,7 @@ public interface ConfigAuditRepository extends Repository<AdminConfigAudit, UUID
         return searchByEntityName(name, size, (long) page * size);
     }
 
-    @Query("SELECT count(*) FROM admin_config_audit WHERE (CAST(:entity AS text) IS NULL OR entity = :entity)")
+    @Query("SELECT count(*) FROM settings.admin_config_audit WHERE (CAST(:entity AS text) IS NULL OR entity = :entity)")
     long countByEntityName(@Nullable String entity);
 
     default long count(@Nullable ConfigAuditEntity entity) {

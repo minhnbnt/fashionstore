@@ -11,7 +11,7 @@ import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("product_audit_log")
+@Table(schema = "catalog", name = "product_audit_log")
 @Getter
 public class ProductAuditLog implements Persistable<UUID> {
 
@@ -19,8 +19,6 @@ public class ProductAuditLog implements Persistable<UUID> {
     private UUID id;
 
     private UUID productId;
-
-    private UUID shopId;
 
     private @Nullable UUID changedBy;
 
@@ -41,7 +39,6 @@ public class ProductAuditLog implements Persistable<UUID> {
     public ProductAuditLog(
         UUID id,
         UUID productId,
-        UUID shopId,
         @Nullable UUID changedBy,
         String action,
         String changesSummary,
@@ -51,7 +48,6 @@ public class ProductAuditLog implements Persistable<UUID> {
     ) {
         this.id = id;
         this.productId = productId;
-        this.shopId = shopId;
         this.changedBy = changedBy;
         this.action = action;
         this.changesSummary = changesSummary;
@@ -63,7 +59,6 @@ public class ProductAuditLog implements Persistable<UUID> {
 
     public static ProductAuditLog record(
         UUID productId,
-        UUID shopId,
         @Nullable UUID changedBy,
         String action,
         String changesSummary,
@@ -73,7 +68,6 @@ public class ProductAuditLog implements Persistable<UUID> {
         var log = new ProductAuditLog(
             UUID.randomUUID(),
             productId,
-            shopId,
             changedBy,
             action,
             changesSummary,

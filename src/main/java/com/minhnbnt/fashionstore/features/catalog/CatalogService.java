@@ -227,14 +227,23 @@ public class CatalogService {
             request.weightGrams(),
             request.lengthCm(),
             request.widthCm(),
-            request.heightCm(),
-            userId
+            request.heightCm()
         );
         try {
             products.save(product);
         } catch (DataIntegrityViolationException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Slug already taken");
         }
+
+        // V64: anchor cho trail kiểm duyệt — from = to = trạng thái khởi tạo.
+        moderationHistories.save(ProductModerationHistory.record(
+            product.getId(),
+            initialStatus,
+            initialStatus,
+            null,
+            userId,
+            "Product created"
+        ));
 
         var createdVariants = request.variants().stream()
             .map(variant -> ProductVariant.create(
@@ -533,7 +542,6 @@ public class CatalogService {
         }
         auditLogs.save(ProductAuditLog.record(
             saved.getId(),
-            shopId,
             userId,
             "UPDATE_PRODUCT",
             summary,
@@ -1091,7 +1099,8 @@ public class CatalogService {
             .map(log -> new ProductAuditLogResponse(
                 log.getId(),
                 log.getProductId(),
-                log.getShopId(),
+                // V58: shop_id của log derive từ product (bảng log không còn cột này).
+                product.getShopId(),
                 log.getChangedBy(),
                 log.getAction(),
                 log.getChangesSummary(),
@@ -1130,9 +1139,18 @@ public class CatalogService {
         }
         var saved = products.save(product);
 
+        // V64: seller toggle cũng phải có dòng history (trước đây chỉ path admin ghi).
+        moderationHistories.save(ProductModerationHistory.record(
+            productId,
+            ProductStatus.valueOf(oldStatus),
+            saved.getStatus(),
+            null,
+            userId,
+            ""
+        ));
+
         auditLogs.save(ProductAuditLog.record(
             productId,
-            shopId,
             userId,
             "TOGGLE_STATUS",
             "Chuyển trạng thái sản phẩm từ " + oldStatus + " sang " + newStatus,
@@ -1355,6 +1373,16 @@ public class CatalogService {
         product.delete();
         products.save(product);
 
+        // V64: soft delete là transition (→ DELETED) nên ghi history.
+        moderationHistories.save(ProductModerationHistory.record(
+            productId,
+            oldStatus,
+            ProductStatus.DELETED,
+            null,
+            userId,
+            ""
+        ));
+
         var variantList = variants.findByProductIdOrderByCreatedAtAsc(productId);
         var delSuffix = "-del-" + UUID.randomUUID().toString().substring(0, 8);
         for (var v : variantList) {
@@ -1364,7 +1392,6 @@ public class CatalogService {
 
         auditLogs.save(ProductAuditLog.record(
             productId,
-            shopId,
             userId,
             "DELETE",
             "Xóa mềm sản phẩm",
@@ -1599,9 +1626,18 @@ public class CatalogService {
             }
 
             products.save(product);
+
+            // V64: bulk toggle ghi history từng sản phẩm.
+            moderationHistories.save(ProductModerationHistory.record(
+                product.getId(),
+                ProductStatus.valueOf(oldStatus),
+                targetStatus,
+                null,
+                userId,
+                ""
+            ));
             auditLogs.save(ProductAuditLog.record(
                 product.getId(),
-                shopId,
                 userId,
                 "BULK_UPDATE_STATUS",
                 "Cập nhật hàng loạt trạng thái: " + oldStatus + " -> " + targetStatus.name(),
@@ -1652,8 +1688,19 @@ public class CatalogService {
                 continue;
             }
 
+            var oldStatus = product.getStatus();
             product.delete();
             products.save(product);
+
+            // V64: bulk delete cũng là transition (→ DELETED).
+            moderationHistories.save(ProductModerationHistory.record(
+                product.getId(),
+                oldStatus,
+                ProductStatus.DELETED,
+                null,
+                userId,
+                ""
+            ));
 
             var variantList = variants.findByProductIdOrderByCreatedAtAsc(productId);
             var delSuffix = "-del-" + UUID.randomUUID().toString().substring(0, 8);
@@ -1664,7 +1711,6 @@ public class CatalogService {
 
             auditLogs.save(ProductAuditLog.record(
                 productId,
-                shopId,
                 userId,
                 "BULK_DELETE",
                 "Xóa mềm sản phẩm hàng loạt",
@@ -1742,7 +1788,6 @@ public class CatalogService {
             }
             auditLogs.save(ProductAuditLog.record(
                 productId,
-                shopId,
                 userId,
                 "BULK_UPDATE_PRICE",
                 summary,
@@ -1804,7 +1849,7 @@ public class CatalogService {
                 }
                 var delta = newStock - v.getStockQuantity();
                 v.setStockQuantity(newStock);
-                movements.save(StockMovement.record(v.getId(), shopId, delta, "BULK_ADJUST", null));
+                movements.save(StockMovement.record(v.getId(), delta, "BULK_ADJUST", null));
             }
             variants.saveAll(variantList);
 
@@ -1816,7 +1861,6 @@ public class CatalogService {
             }
             auditLogs.save(ProductAuditLog.record(
                 productId,
-                shopId,
                 userId,
                 "BULK_UPDATE_STOCK",
                 summary,
@@ -1898,7 +1942,7 @@ public class CatalogService {
         if (request.reason() != null && !request.reason().isBlank()) {
             reason = request.reason();
         }
-        movements.save(StockMovement.record(variant.getId(), shopId, delta, reason, null));
+        movements.save(StockMovement.record(variant.getId(), delta, reason, null));
 
         var prod = products.findById(variant.getProductId()).orElse(null);
         var prodName = "Unknown";
@@ -1954,7 +1998,8 @@ public class CatalogService {
             .map(m -> new StockMovementResponse(
                 m.getId(),
                 m.getVariantId(),
-                m.getShopId(),
+                // V58: shop_id của movement derive từ variant (bảng movement không còn cột này).
+                variant.getShopId(),
                 m.getDelta(),
                 m.getReason(),
                 m.getReferenceId(),
@@ -2153,23 +2198,6 @@ public class CatalogService {
     @Transactional
     public void incrementVariantStock(@NonNull UUID variantId, int quantity) {
         variants.incrementStock(variantId, quantity);
-    }
-
-    @Transactional
-    public void recordStockMovement(
-        @NonNull UUID variantId,
-        @NonNull UUID shopId,
-        int quantity,
-        @NonNull String type,
-        @NonNull UUID referenceId
-    ) {
-        movements.save(StockMovement.record(
-            variantId,
-            shopId,
-            quantity,
-            type,
-            referenceId
-        ));
     }
 
     @Transactional(readOnly = true)

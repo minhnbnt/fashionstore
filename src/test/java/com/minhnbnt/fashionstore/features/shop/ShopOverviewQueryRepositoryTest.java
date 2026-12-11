@@ -4,6 +4,7 @@ import com.minhnbnt.fashionstore.TestcontainersConfiguration;
 import com.minhnbnt.fashionstore.dto.admin.DailyOrderTotals;
 import com.minhnbnt.fashionstore.model.OrderStatus;
 import com.minhnbnt.fashionstore.model.ProductStatus;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,7 +60,7 @@ class ShopOverviewQueryRepositoryTest {
         otherShopId = shop();
 
         categoryId = UUID.randomUUID();
-        jdbc.sql("INSERT INTO category (id, name, slug) VALUES (:id, 'Áo', :slug)")
+        jdbc.sql("INSERT INTO catalog.category (id, name, slug) VALUES (:id, 'Áo', :slug)")
             .param("id", categoryId)
             .param("slug", "ao-" + categoryId)
             .update();
@@ -208,7 +209,7 @@ class ShopOverviewQueryRepositoryTest {
 
     private UUID user(String name) {
         var id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO user_profile (id, email, display_name) VALUES (:id, :email, :name)")
+        jdbc.sql("INSERT INTO identity.user_profile (id, email, display_name) VALUES (:id, :email, :name)")
             .param("id", id)
             .param("email", name + "-" + id + "@test.local")
             .param("name", name)
@@ -218,18 +219,19 @@ class ShopOverviewQueryRepositoryTest {
 
     private UUID shop() {
         var id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO shop (id, name, slug, status) VALUES (:id, :name, :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", id)
             .param("name", "Shop " + id)
             .param("slug", "shop-" + id)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, id, "APPROVED");
         return id;
     }
 
     private UUID product(UUID shop, String name, String status, @Nullable UUID category) {
         var id = UUID.randomUUID();
         jdbc.sql("""
-            INSERT INTO product (id, shop_id, category_id, name, slug, status)
+            INSERT INTO catalog.product (id, shop_id, category_id, name, slug, status)
             VALUES (:id, :shopId, :categoryId, :name, :slug, :status)
             """)
             .param("id", id)
@@ -249,7 +251,7 @@ class ShopOverviewQueryRepositoryTest {
     private void variant(UUID productId, int stock, String size, String color) {
         var id = UUID.randomUUID();
         jdbc.sql("""
-            INSERT INTO product_variant (id, shop_id, product_id, sku, size, color, price, stock_quantity, is_default)
+            INSERT INTO catalog.product_variant (id, shop_id, product_id, sku, size, color, price, stock_quantity, is_default)
             VALUES (:id, :shopId, :productId, :sku, :size, :color, 100000, :stock, false)
             """)
             .param("id", id)
@@ -276,7 +278,7 @@ class ShopOverviewQueryRepositoryTest {
     ) {
         var id = UUID.randomUUID();
         jdbc.sql("""
-            INSERT INTO orders (id, code, shop_id, buyer_id, status, subtotal, shipping_fee, total,
+            INSERT INTO orders.orders (id, code, shop_id, buyer_id, status, subtotal, shipping_fee, total,
                                 shipping_name, shipping_phone, shipping_address, created_at)
             VALUES (:id, :code, :shopId, :buyerId, :status, :total, 0, :total,
                     'Người nhận', '0901234567', '1 Đường Thử', :createdAt)
@@ -295,7 +297,7 @@ class ShopOverviewQueryRepositoryTest {
         }
 
         jdbc.sql("""
-            INSERT INTO order_item (id, order_id, product_id, product_name, variant_label,
+            INSERT INTO orders.order_item (id, order_id, product_id, product_name, variant_label,
                                     sku, unit_price, quantity, line_total)
             VALUES (:id, :orderId, :productId, 'Sản phẩm', 'M', 'SKU', :unitPrice, :quantity, :lineTotal)
             """)
@@ -310,27 +312,35 @@ class ShopOverviewQueryRepositoryTest {
     }
 
     private void markTimes(UUID orderId, Instant confirmedAt, @Nullable Instant deliveredAt) {
-        Timestamp delivered = null;
-        if (deliveredAt != null) {
-            delivered = Timestamp.from(deliveredAt);
-        }
-
-        jdbc.sql("UPDATE orders SET confirmed_at = :confirmed, delivered_at = :delivered WHERE id = :id")
-            .param("confirmed", Timestamp.from(confirmedAt))
-            .param("delivered", delivered)
-            .param("id", orderId)
+        // Cột *_at đã drop (V61) — seed mốc bằng dòng order_status_history.
+        jdbc.sql("""
+                INSERT INTO orders.order_status_history (order_id, from_status, to_status, note, created_at)
+                VALUES (:orderId, NULL, 'CONFIRMED', '', :confirmedAt)
+                """)
+            .param("orderId", orderId)
+            .param("confirmedAt", Timestamp.from(confirmedAt))
             .update();
+
+        if (deliveredAt != null) {
+            jdbc.sql("""
+                    INSERT INTO orders.order_status_history (order_id, from_status, to_status, note, created_at)
+                    VALUES (:orderId, 'CONFIRMED', 'DELIVERED', '', :deliveredAt)
+                    """)
+                .param("orderId", orderId)
+                .param("deliveredAt", Timestamp.from(deliveredAt))
+                .update();
+        }
     }
 
     private void visit(Instant at) {
-        jdbc.sql("INSERT INTO shop_visit_log (shop_id, visited_at) VALUES (:shopId, :at)")
+        jdbc.sql("INSERT INTO shop.shop_visit_log (shop_id, visited_at) VALUES (:shopId, :at)")
             .param("shopId", shopId)
             .param("at", Timestamp.from(at))
             .update();
     }
 
     private void follower(UUID userId, Instant at) {
-        jdbc.sql("INSERT INTO shop_follower (shop_id, user_id, created_at) VALUES (:shopId, :userId, :at)")
+        jdbc.sql("INSERT INTO shop.shop_follower (shop_id, user_id, created_at) VALUES (:shopId, :userId, :at)")
             .param("shopId", shopId)
             .param("userId", userId)
             .param("at", Timestamp.from(at))
@@ -339,7 +349,7 @@ class ShopOverviewQueryRepositoryTest {
 
     private void review(UUID productId, UUID buyerId, int stars, @Nullable String reply) {
         jdbc.sql("""
-            INSERT INTO review (id, product_id, buyer_id, buyer_display_name, stars, seller_reply)
+            INSERT INTO review.review (id, product_id, buyer_id, buyer_display_name, stars, seller_reply)
             VALUES (:id, :productId, :buyerId, 'Người mua', :stars, :reply)
             """)
             .param("id", UUID.randomUUID())

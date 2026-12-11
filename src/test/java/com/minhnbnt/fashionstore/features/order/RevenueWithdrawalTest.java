@@ -81,7 +81,7 @@ class RevenueWithdrawalTest {
     private UUID insertOrder(UUID shopId, UUID buyerId, long total) {
         var orderId = UUID.randomUUID();
         jdbc.sql("""
-            INSERT INTO orders (id, code, shop_id, buyer_id, status, subtotal, shipping_fee, total,
+            INSERT INTO orders.orders (id, code, shop_id, buyer_id, status, subtotal, shipping_fee, total,
                                 shipping_name, shipping_phone, shipping_address)
             VALUES (:id, :code, :shopId, :buyerId, 'PENDING', :total, 0, :total,
                     'Test Buyer', '0901234567', '123 Test St')

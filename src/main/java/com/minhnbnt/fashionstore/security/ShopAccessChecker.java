@@ -1,5 +1,6 @@
 package com.minhnbnt.fashionstore.security;
 
+import com.minhnbnt.fashionstore.features.shop.ShopCurrentStatusRepository;
 import com.minhnbnt.fashionstore.features.shop.ShopMemberRepository;
 import com.minhnbnt.fashionstore.features.shop.ShopRepository;
 import com.minhnbnt.fashionstore.model.MemberRole;
@@ -37,6 +38,8 @@ public class ShopAccessChecker {
     private final ShopMemberRepository members;
 
     private final ShopRepository shops;
+
+    private final ShopCurrentStatusRepository currentStatuses;
 
     public void requireShopRole(UUID userId, UUID shopId, MemberRole... roles) {
 
@@ -144,7 +147,8 @@ public class ShopAccessChecker {
         if (shop == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Shop not found");
         }
-        if (shop.getStatus() != ShopStatus.APPROVED) {
+        var current = currentStatuses.findCurrent(shopId).orElse(null);
+        if (current == null || current.status() != ShopStatus.APPROVED) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Shop is not approved for selling");
         }
     }

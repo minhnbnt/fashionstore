@@ -86,7 +86,6 @@ public class ProductStockService {
     @Transactional
     public void recordStockMovement(
         @NonNull UUID variantId,
-        @NonNull UUID shopId,
         int quantity,
         @NonNull String type,
         @NonNull UUID referenceId
@@ -94,7 +93,6 @@ public class ProductStockService {
         movements.save(new StockMovement(
             UUID.randomUUID(),
             variantId,
-            shopId,
             quantity,
             type,
             referenceId,

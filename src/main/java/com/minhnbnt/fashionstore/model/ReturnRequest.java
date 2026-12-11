@@ -14,7 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("return_request")
+@Table(schema = "orders", name = "return_request")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class ReturnRequest implements Persistable<UUID> {
@@ -23,10 +23,6 @@ public class ReturnRequest implements Persistable<UUID> {
     private UUID id;
 
     private UUID orderId;
-
-    private UUID shopId;
-
-    private UUID buyerId;
 
     private String reason;
 
@@ -47,14 +43,11 @@ public class ReturnRequest implements Persistable<UUID> {
     @Transient
     private boolean newRecord;
 
-    public static ReturnRequest create(
-        UUID orderId, UUID shopId, UUID buyerId, String reason, @Nullable String description) {
+    public static ReturnRequest create(UUID orderId, String reason, @Nullable String description) {
         var now = Instant.now();
         return new ReturnRequest(
             UUID.randomUUID(),
             orderId,
-            shopId,
-            buyerId,
             reason,
             description,
             ReturnStatus.REQUESTED,

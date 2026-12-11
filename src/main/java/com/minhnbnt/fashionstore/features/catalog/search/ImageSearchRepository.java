@@ -2,6 +2,7 @@ package com.minhnbnt.fashionstore.features.catalog.search;
 
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import com.minhnbnt.fashionstore.features.shop.ShopCurrentStatusRepository;
 import com.pgvector.PGvector;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -29,12 +30,12 @@ public class ImageSearchRepository {
 
     private static final String SQL = """
         WITH prices AS (
-            SELECT product_id, min(price) AS min_price FROM product_variant GROUP BY product_id
+            SELECT product_id, min(price) AS min_price FROM catalog.product_variant GROUP BY product_id
         ),
         covers AS (
             SELECT DISTINCT ON (pi.product_id) pi.product_id, u.s3_key
-            FROM product_image pi
-            JOIN upload u ON u.id = pi.upload_id
+            FROM catalog.product_image pi
+            JOIN upload.upload u ON u.id = pi.upload_id
             ORDER BY pi.product_id, pi.sort_order
         )
         SELECT
@@ -45,9 +46,10 @@ public class ImageSearchRepository {
             prices.min_price AS min_price,
             covers.s3_key AS default_image,
             pe.embedding <=> cast(:vec as vector) AS distance
-        FROM product_embedding pe
-        JOIN product p ON p.id = pe.product_id AND p.status = 'ACTIVE'
-        JOIN shop s ON s.id = p.shop_id AND s.status = 'APPROVED'
+        FROM catalog.product_embedding pe
+        JOIN catalog.product p ON p.id = pe.product_id AND p.status = 'ACTIVE'
+        JOIN shop.shop s ON s.id = p.shop_id
+        """ + ShopCurrentStatusRepository.APPROVED_SHOP_JOIN_SQL + """
         LEFT JOIN prices ON prices.product_id = p.id
         LEFT JOIN covers ON covers.product_id = p.id
         WHERE pe.embedding IS NOT NULL

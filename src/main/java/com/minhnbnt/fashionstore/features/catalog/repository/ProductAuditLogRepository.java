@@ -9,6 +9,4 @@ import java.util.UUID;
 public interface ProductAuditLogRepository extends CrudRepository<ProductAuditLog, UUID> {
 
     List<ProductAuditLog> findByProductIdOrderByCreatedAtDesc(UUID productId);
-
-    List<ProductAuditLog> findByShopIdOrderByCreatedAtDesc(UUID shopId);
 }

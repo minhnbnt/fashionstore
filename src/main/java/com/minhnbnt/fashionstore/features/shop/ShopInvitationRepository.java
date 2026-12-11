@@ -26,7 +26,7 @@ public interface ShopInvitationRepository extends CrudRepository<ShopInvitation,
      */
     @Modifying
     @Query("""
-        UPDATE shop_invitation SET accepted_at = now()
+        UPDATE shop.shop_invitation SET accepted_at = now()
         WHERE id = :id AND accepted_at IS NULL AND revoked_at IS NULL
         """)
     int claimPending(@Param("id") UUID id);

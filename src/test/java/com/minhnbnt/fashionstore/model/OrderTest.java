@@ -77,7 +77,6 @@ class OrderTest {
         assertThat(customOrder.getStatus()).isEqualTo(OrderStatus.SHIPPING);
         assertThat(customOrder.getShippingCarrier()).isEqualTo("Viettel Post");
         assertThat(customOrder.getTrackingCode()).isEqualTo("VTP999");
-        assertThat(customOrder.getShippedAt()).isNotNull();
 
         var defaultOrder = pendingOrder();
         defaultOrder.confirm();

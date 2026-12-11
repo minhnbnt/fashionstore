@@ -122,14 +122,17 @@ class OrderTrackingRepositoryTest {
         assertThat(loadedEvents).hasSize(3);
         assertThat(loadedEvents.get(0).getStatusCode()).isEqualTo("SORTING_FACILITY");
 
-        jdbc.sql("UPDATE orders SET delivered_at = ? WHERE id = ?")
+        jdbc.sql("""
+                UPDATE orders.order_status_history SET created_at = ?
+                WHERE order_id = ? AND to_status = 'DELIVERED'
+                """)
             .params(Timestamp.from(now.minus(8, ChronoUnit.DAYS)), created.id())
             .update();
 
         var ready = orders.findDeliveredReadyForAutoComplete(now.minus(7, ChronoUnit.DAYS));
         assertThat(ready).extracting(Order::getId).contains(created.id());
 
-        returns.save(ReturnRequest.create(created.id(), shop.id(), buyerId, "DAMAGED", "Loi"));
+        returns.save(ReturnRequest.create(created.id(), "DAMAGED", "Loi"));
         var afterReturn = orders.findDeliveredReadyForAutoComplete(now.minus(7, ChronoUnit.DAYS));
         assertThat(afterReturn).noneMatch(o -> o.getId().equals(created.id()));
 

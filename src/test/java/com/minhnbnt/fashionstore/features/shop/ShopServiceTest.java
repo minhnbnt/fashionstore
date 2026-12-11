@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -44,6 +45,9 @@ class ShopServiceTest {
 
     @Autowired
     private S3UrlService s3Urls;
+
+    @Autowired
+    private JdbcClient jdbc;
 
     private UUID mirroredUser() {
         var id = UUID.randomUUID();
@@ -470,6 +474,141 @@ class ShopServiceTest {
         assertThat(updated.logoUrl()).isNull();
         assertThat(updated.logoUploadId()).isNull();
         assertThat(updated.bannerUrl()).isNotNull();
+    }
+
+    // ==== V57: trạng thái shop derive từ shop_status_history — pin các behavior cốt lõi ====
+
+    @Test
+    void registerWritesFirstHistoryRow() {
+        var ownerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop History", "shop-history-reg"));
+
+        var history = shops.historyOf(created.id());
+        assertThat(history).hasSize(1);
+        assertThat(history.getFirst().fromStatus()).isNull();
+        assertThat(history.getFirst().toStatus()).isEqualTo("PENDING");
+        assertThat(history.getFirst().changedBy()).isEqualTo(ownerId);
+    }
+
+    @Test
+    void suspendOnlyFromApproved() {
+        var ownerId = mirroredUser();
+        var adminId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Tren Treo", "shop-treo-pending"));
+
+        assertThatThrownBy(() -> shops.suspend(adminId, created.id(), "Vi phạm"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(e -> assertThat(((ResponseStatusException) e).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT));
+    }
+
+    @Test
+    void reinstateOnlyFromSuspended() {
+        var ownerId = mirroredUser();
+        var adminId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Tai Duyet", "shop-tai-pending"));
+        shops.approve(adminId, created.id());
+
+        assertThatThrownBy(() -> shops.reinstate(adminId, created.id()))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(e -> assertThat(((ResponseStatusException) e).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT));
+    }
+
+    @Test
+    void resubmitOnlyFromRejected() {
+        var ownerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Gui Lai", "shop-guilai-pending"));
+        shops.approve(mirroredUser(), created.id());
+
+        assertThatThrownBy(() -> shops.resubmit(ownerId, created.id()))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(e -> assertThat(((ResponseStatusException) e).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT));
+    }
+
+    @Test
+    void suspendStoresReasonAndReinstateClearsIt() {
+        var ownerId = mirroredUser();
+        var adminId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Treo that", "shop-treo-that"));
+        shops.approve(adminId, created.id());
+
+        var suspended = shops.suspend(adminId, created.id(), "Bán hàng giả");
+        assertThat(suspended.status()).isEqualTo("SUSPENDED");
+        assertThat(suspended.statusReason()).isEqualTo("Bán hàng giả");
+
+        var reinstated = shops.reinstate(adminId, created.id());
+        assertThat(reinstated.status()).isEqualTo("APPROVED");
+        assertThat(reinstated.statusReason()).isNull();
+    }
+
+    @Test
+    void rejectWithoutReasonYieldsNullStatusReason() {
+        var ownerId = mirroredUser();
+        var adminId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Tu choi", "shop-tuchoi"));
+
+        var rejected = shops.reject(adminId, created.id());
+
+        assertThat(rejected.status()).isEqualTo("REJECTED");
+        assertThat(rejected.statusReason()).isNull();
+    }
+
+    @Test
+    void resubmitMovesBackToPending() {
+        var ownerId = mirroredUser();
+        var adminId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Resubmit", "shop-resubmit"));
+        shops.reject(adminId, created.id(), "Thiếu mô tả");
+
+        var resubmitted = shops.resubmit(ownerId, created.id());
+
+        assertThat(resubmitted.status()).isEqualTo("PENDING");
+        assertThat(resubmitted.statusReason()).isNull();
+        var history = shops.historyOf(created.id());
+        assertThat(history).extracting(StatusHistoryResponse::toStatus)
+            .containsExactly("PENDING", "REJECTED", "PENDING");
+    }
+
+    @Test
+    void setTrustedWritesNoopHistoryRow() {
+        var ownerId = mirroredUser();
+        var adminId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Trusted", "shop-trusted"));
+        shops.approve(adminId, created.id());
+
+        shops.setTrusted(adminId, created.id(), true);
+
+        var history = shops.historyOf(created.id());
+        var last = history.getLast();
+        assertThat(last.fromStatus()).isEqualTo("APPROVED");
+        assertThat(last.toStatus()).isEqualTo("APPROVED");
+    }
+
+    @Test
+    void transitionFailsLoudWhenHistoryMissing() {
+        var ownerId = mirroredUser();
+        var adminId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Mo Cot", "shop-mocot"));
+        jdbc.sql("DELETE FROM shop.shop_status_history WHERE shop_id = :id")
+            .param("id", created.id())
+            .update();
+
+        assertThatThrownBy(() -> shops.approve(adminId, created.id()))
+            .isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("Shop has no status history")
+            .satisfies(e -> assertThat(((ResponseStatusException) e).getStatusCode())
+                .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR));
     }
 }
 
