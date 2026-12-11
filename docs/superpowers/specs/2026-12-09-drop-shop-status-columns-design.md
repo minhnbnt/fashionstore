@@ -78,19 +78,40 @@ API/DTO **giữ nguyên shape** (`status`, `statusReason` vẫn trả như cũ) 
 
 ### Migration `V59__drop_shop_status_columns.sql`
 
-Backfill TRƯỚC rồi drop (trong cùng file, đúng thứ tự):
+Backfill TRƯỚC rồi drop (trong cùng file, đúng thứ tự). Bản gốc của spec tổng hợp 1 dòng
+stamp `updated_at` — review 2026-12-11 bắt được việc đó làm mất timestamp thật (approved_at/
+submitted_at/approved_by còn nguyên trên bảng lúc migration chạy, drop ngay sau đó là mất
+vĩnh viễn) nên đã sửa lại: dựng trail nhiều dòng với timestamp thật của từng mốc (chi tiết
+ở comment V57; `updated_at` chỉ còn là best-effort cho mốc chưa từng có cột riêng như
+REJECTED/SUSPENDED). Test `ShopStatusBackfillMigrationTest` ghim bằng cách seed 3 mốc tách
+bạch (submitted < approved < updated_at):
 
 ```sql
 INSERT INTO shop.shop_status_history (id, shop_id, from_status, to_status, changed_by, reason, created_at)
-SELECT gen_random_uuid(), s.id, NULL, s.status, NULL, COALESCE(s.status_reason, ''), s.updated_at
+SELECT gen_random_uuid(), s.id, NULL, 'PENDING', NULL, '', COALESCE(s.submitted_at, s.created_at)
 FROM shop.shop s
-WHERE NOT EXISTS (SELECT 1 FROM shop.shop_status_history h WHERE h.shop_id = s.id);
+WHERE NOT EXISTS (SELECT 1 FROM shop.shop_status_history h WHERE h.shop_id = s.id)
+UNION ALL
+SELECT gen_random_uuid(), s.id, 'PENDING', 'APPROVED', s.approved_by, '',
+       GREATEST(COALESCE(s.approved_at, s.updated_at), COALESCE(s.submitted_at, s.created_at))
+FROM shop.shop s
+WHERE (s.approved_at IS NOT NULL OR s.status = 'APPROVED')
+  AND NOT EXISTS (SELECT 1 FROM shop.shop_status_history h WHERE h.shop_id = s.id)
+UNION ALL
+SELECT gen_random_uuid(), s.id,
+       CASE WHEN s.approved_at IS NOT NULL THEN 'APPROVED' ELSE 'PENDING' END,
+       s.status, NULL, COALESCE(s.status_reason, ''),
+       GREATEST(s.updated_at, COALESCE(s.approved_at, s.updated_at), COALESCE(s.submitted_at, s.created_at))
+FROM shop.shop s
+WHERE s.status IN ('REJECTED', 'SUSPENDED')
+  AND NOT EXISTS (SELECT 1 FROM shop.shop_status_history h WHERE h.shop_id = s.id);
 
 ALTER TABLE shop.shop DROP COLUMN status;
 ALTER TABLE shop.shop DROP COLUMN status_reason;
 ```
 
-`idx_shop_status` mất cùng cột `status`. `approved_at`, `submitted_at` giữ nguyên.
+`idx_shop_status` mất cùng cột `status`. `approved_at`, `submitted_at`, `approved_by` cũng
+được drop (V57 phần bổ sung) — sau khi backfill đã kịp đọc giá trị thật của chúng.
 
 ### SQL "trạng thái hiện tại" — một nơi định nghĩa
 

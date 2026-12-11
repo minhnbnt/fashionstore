@@ -14,20 +14,47 @@
 --    (ORDER BY created_at DESC, id DESC). Xem
 --    docs/superpowers/specs/2026-12-09-drop-shop-status-columns-design.md.
 --
--- Backfill trước khi drop: shop tạo trước V6 chưa có dòng history nào → tổng hợp 1 dòng từ
--- trạng thái hiện tại (status NOT NULL DEFAULT 'PENDING' nên không có NULL; reason NULL thay
--- bằng '' để khớp NULLIF(reason, '') của đường derive).
+-- Backfill trước khi drop: shop tạo trước V6 chưa có dòng history nào → dựng lại trail từ
+-- snapshot còn sót trên bảng shop, dùng timestamp THẬT của từng mốc (submitted_at/approved_at/
+-- approved_by) thay vì stamp updated_at — "lần cuối đụng vào row" là một thời điểm khác thời
+-- điểm sự kiện, mà cột bị drop ngay sau đó nên sai một lần là mất vĩnh viễn:
+--   * dòng 1 PENDING (mọi shop): created_at = COALESCE(submitted_at, created_at) —
+--     submitted_at là "lần nộp gần nhất" (V6 backfill = created_at cho shop cũ hơn V6).
+--   * dòng 2 APPROVED (shop từng được duyệt): created_at = approved_at, changed_by = approved_by.
+--     COALESCE(approved_at, updated_at) chỉ cho shop APPROVED lạ không có approved_at.
+--   * dòng 3 trạng thái cuối REJECTED/SUSPENDED: không có cột thời điểm riêng (chưa từng có
+--     rejected_at/suspended_at) → updated_at là best-effort.
+--   GREATEST(...) chỉ là bảo hiểm thứ tự cho data lạ (approved_at < submitted_at...): data
+--   sane thì GREATEST trả về đúng timestamp thật.
+-- reason NULL thay bằng '' để khớp NULLIF(reason, '') của đường derive.
 ALTER TABLE catalog.product DROP COLUMN created_by;
 
-ALTER TABLE shop.shop DROP COLUMN approved_by;
-
 INSERT INTO shop.shop_status_history (id, shop_id, from_status, to_status, changed_by, reason, created_at)
-SELECT gen_random_uuid(), s.id, NULL, s.status, NULL, COALESCE(s.status_reason, ''), s.updated_at
+SELECT gen_random_uuid(), s.id, NULL, 'PENDING', NULL, '', COALESCE(s.submitted_at, s.created_at)
 FROM shop.shop s
 WHERE NOT EXISTS (
     SELECT 1 FROM shop.shop_status_history h WHERE h.shop_id = s.id
+)
+UNION ALL
+SELECT gen_random_uuid(), s.id, 'PENDING', 'APPROVED', s.approved_by, '',
+       GREATEST(COALESCE(s.approved_at, s.updated_at), COALESCE(s.submitted_at, s.created_at))
+FROM shop.shop s
+WHERE (s.approved_at IS NOT NULL OR s.status = 'APPROVED')
+  AND NOT EXISTS (
+    SELECT 1 FROM shop.shop_status_history h WHERE h.shop_id = s.id
+)
+UNION ALL
+SELECT gen_random_uuid(), s.id,
+       CASE WHEN s.approved_at IS NOT NULL THEN 'APPROVED' ELSE 'PENDING' END,
+       s.status, NULL, COALESCE(s.status_reason, ''),
+       GREATEST(s.updated_at, COALESCE(s.approved_at, s.updated_at), COALESCE(s.submitted_at, s.created_at))
+FROM shop.shop s
+WHERE s.status IN ('REJECTED', 'SUSPENDED')
+  AND NOT EXISTS (
+    SELECT 1 FROM shop.shop_status_history h WHERE h.shop_id = s.id
 );
 
+ALTER TABLE shop.shop DROP COLUMN approved_by;
 ALTER TABLE shop.shop DROP COLUMN status;
 ALTER TABLE shop.shop DROP COLUMN status_reason;
 
@@ -40,6 +67,7 @@ ALTER TABLE shop.shop DROP COLUMN status_reason;
 --
 -- 5) shop.approved_at (V1): markApproved() set cùng transaction với dòng history
 --    to_status = 'APPROVED' do transition() ghi → derive = created_at của dòng APPROVED mới nhất.
+--    Backfill ở trên đã giữ nguyên giá trị này cho shop legacy trước khi drop.
 --
 -- 6) shop.submitted_at (V6): register và resubmit đều ghi dòng to_status = 'PENDING' qua
 --    transition() → derive = created_at của dòng PENDING mới nhất, fallback created_at của shop
