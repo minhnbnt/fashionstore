@@ -41,6 +41,7 @@ public class SecurityConfig {
      * GET public. Riêng GET /api/shops/mine cần đăng nhập, khai trước "/api/shops/*".
      */
     private static final List<String> PUBLIC_GET_PATHS = List.of(
+        "/api/vouchers",
         "/api/shops/*",
         "/api/shops/**",
         "/api/categories",

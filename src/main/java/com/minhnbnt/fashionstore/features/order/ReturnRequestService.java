@@ -196,7 +196,7 @@ public class ReturnRequestService {
         access.requireShopPermission(userId, order.getShopId(), ShopPermission.RETURN_PROCESS);
 
         var requestedRefund = request.refundAmount();
-        if (requestedRefund != null && requestedRefund > order.netMerchandiseTotal()) {
+        if (requestedRefund != null && requestedRefund > order.netMerchandiseTotalPaid()) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
                 "Refund amount cannot exceed net merchandise total"
@@ -307,13 +307,16 @@ public class ReturnRequestService {
             }
 
             long refundAmount = 0L;
+            var settlementDeduction = 0L;
             if (saved.getRefundAmount() != null && saved.getRefundAmount() > 0) {
                 refundAmount = saved.getRefundAmount();
+                settlementDeduction = lockedOrder.settlementDeductionForRefund(refundAmount);
             } else if ("REFUND".equalsIgnoreCase(resolution)) {
-                refundAmount = lockedOrder.netMerchandiseTotal();
+                refundAmount = lockedOrder.netMerchandiseTotalPaid();
+                settlementDeduction = lockedOrder.netMerchandiseTotal();
             }
 
-            revenue.adjustSettlementOnReturn(lockedOrder.getId(), refundAmount);
+            revenue.adjustSettlementOnReturn(lockedOrder.getId(), settlementDeduction);
 
             if (refundAmount > 0) {
                 lockedOrder.markRefundPending();

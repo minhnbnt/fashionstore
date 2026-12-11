@@ -64,8 +64,46 @@ public record AdminOrderDetailResponse(
     String voucherCode,
 
     @Schema(description = "Số tiền được giảm từ voucher của shop, VND", example = "50000")
-    long discountAmount
+    long discountAmount,
+
+    @Schema(description = "ID voucher toàn sàn đã áp dụng", nullable = true)
+    @Nullable
+    UUID adminVoucherId,
+
+    @Schema(description = "Mã voucher toàn sàn đã áp dụng", nullable = true, example = "SALE10")
+    @Nullable
+    String adminVoucherCode,
+
+    @Schema(description = "Số tiền được giảm từ voucher toàn sàn, VND", example = "45000")
+    long adminDiscountAmount
 ) {
+
+    public AdminOrderDetailResponse(
+        AdminOrderResponse order,
+        String shopStatus,
+        String paymentMethod,
+        long subtotal,
+        long shippingFee,
+        String shippingAddress,
+        String note,
+        @Nullable String cancelNote,
+        @Nullable Instant confirmedAt,
+        @Nullable Instant shippedAt,
+        @Nullable Instant deliveredAt,
+        @Nullable Instant cancelledAt,
+        List<OrderItemResponse> items,
+        List<OrderTimelineResponse> timeline,
+        List<ReturnRequestResponse> returns,
+        @Nullable UUID voucherId,
+        @Nullable String voucherCode,
+        long discountAmount
+    ) {
+        this(
+            order, shopStatus, paymentMethod, subtotal, shippingFee, shippingAddress, note,
+            cancelNote, confirmedAt, shippedAt, deliveredAt, cancelledAt, items, timeline,
+            returns, voucherId, voucherCode, discountAmount, null, null, 0L
+        );
+    }
 
     public AdminOrderDetailResponse(
         AdminOrderResponse order,
@@ -100,6 +138,9 @@ public record AdminOrderDetailResponse(
             items,
             timeline,
             returns,
+            null,
+            null,
+            0L,
             null,
             null,
             0L

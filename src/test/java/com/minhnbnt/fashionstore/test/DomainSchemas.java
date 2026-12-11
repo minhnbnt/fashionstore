@@ -4,22 +4,23 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Single source of truth for the 61 app tables and their domain schema —
+ * Single source of truth for the 62 app tables and their domain schema —
  * mirrors {@code docs/data.md}. Consumed by {@code DbSchemaQualificationTest}
  * (static source scan) and {@code DbDomainSchemaTest} (live-database invariant),
  * so the pin list cannot drift between the two guards.
  *
- * <p>History note: the inventory counts 61 because {@code product_review} was
+ * <p>History note: the inventory counts 62 because {@code product_review} was
  * dropped by V11 — CREATE TABLE scans of V1..V53 alone over-count by one —
  * and V65/V66 added payment_gateway, payment_transaction,
  * payment_transaction_order, payment_transfer, shop_voucher and
- * shop_voucher_product.
+ * shop_voucher_product; V68 added admin_voucher.
  */
 public final class DomainSchemas {
 
     public static final Map<String, String> TABLE_DOMAIN = Map.ofEntries(
         Map.entry("address", "identity"),
         Map.entry("admin_config_audit", "settings"),
+        Map.entry("admin_voucher", "shop"),
         Map.entry("ai_conversation", "ai"),
         Map.entry("ai_message", "ai"),
         Map.entry("banned_keyword", "ai"),
