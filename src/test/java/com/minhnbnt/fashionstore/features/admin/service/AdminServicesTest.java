@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -66,6 +67,9 @@ class AdminServicesTest {
 
     @MockitoBean
     private GoTrueAdminClient gotrue;
+
+    @Autowired
+    private JdbcClient jdbc;
 
     private UUID mirroredUser() {
         var id = UUID.randomUUID();
@@ -288,14 +292,20 @@ class AdminServicesTest {
         var variantId = catalog.getDetail(product.id()).variants().get(0).id();
         var before = stats.get();
 
-        orders.checkout(
-            buyerId,
-            new CheckoutRequest(shopId, List.of(new CheckoutItemRequest(variantId, 3)), "An", "0901", "Ha Noi")
-        );
-        orders.checkout(
-            buyerId,
-            new CheckoutRequest(shopId, List.of(new CheckoutItemRequest(variantId, 1)), "An", "0901", "Ha Noi")
-        );
+        // Đơn 15tr/5tr vượt hạn mức COD mặc định 10tr (V65 enforces qua PaymentGatewayService) — nới tạm trong test.
+        jdbc.sql("UPDATE settings.system_setting SET value = '100000000' WHERE key = 'order.cod_max_total'").update();
+        try {
+            orders.checkout(
+                buyerId,
+                new CheckoutRequest(shopId, List.of(new CheckoutItemRequest(variantId, 3)), "An", "0901", "Ha Noi")
+            );
+            orders.checkout(
+                buyerId,
+                new CheckoutRequest(shopId, List.of(new CheckoutItemRequest(variantId, 1)), "An", "0901", "Ha Noi")
+            );
+        } finally {
+            jdbc.sql("UPDATE settings.system_setting SET value = '10000000' WHERE key = 'order.cod_max_total'").update();
+        }
         var after = stats.get();
 
         // 4 x 5tr vượt mọi shop test khác nên chắc chắn đứng đầu bảng xếp hạng

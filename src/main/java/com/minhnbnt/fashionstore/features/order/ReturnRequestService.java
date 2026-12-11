@@ -5,11 +5,14 @@ import com.minhnbnt.fashionstore.dto.order.CreateReturnRequest;
 import com.minhnbnt.fashionstore.dto.order.RejectReturnRequest;
 import com.minhnbnt.fashionstore.dto.order.ReturnEvidenceResponse;
 import com.minhnbnt.fashionstore.dto.order.ReturnRequestResponse;
+import com.minhnbnt.fashionstore.features.catalog.ProductStockService;
 import com.minhnbnt.fashionstore.features.notification.NotificationCategory;
 import com.minhnbnt.fashionstore.features.notification.NotificationService;
+import com.minhnbnt.fashionstore.features.order.repository.OrderItemRepository;
 import com.minhnbnt.fashionstore.features.order.repository.OrderRepository;
 import com.minhnbnt.fashionstore.features.order.repository.ReturnEvidenceRepository;
 import com.minhnbnt.fashionstore.features.order.repository.ReturnRequestRepository;
+import com.minhnbnt.fashionstore.features.payment.PaymentTransactionService;
 import com.minhnbnt.fashionstore.features.shop.ShopAuditService;
 import com.minhnbnt.fashionstore.features.shop.ShopService;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
@@ -60,6 +63,14 @@ public class ReturnRequestService {
 
     private final OrderRepository orders;
 
+    private final OrderItemRepository orderItems;
+
+    private final ProductStockService productStock;
+
+    private final RevenueService revenue;
+
+    private final PaymentTransactionService paymentTransactions;
+
     private final ShopService shops;
 
     private final ShopAccessChecker access;
@@ -78,7 +89,7 @@ public class ReturnRequestService {
         @NonNull UUID orderId,
         @NonNull CreateReturnRequest request
     ) {
-        var order = orders.findById(orderId).orElse(null);
+        var order = findLockedOrderOrNull(orderId);
         if (order == null || !order.getBuyerId().equals(buyerId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
         }
@@ -172,7 +183,7 @@ public class ReturnRequestService {
         @NonNull UUID id,
         @NonNull ApproveReturnRequest request
     ) {
-        var req = returns.findById(id).orElse(null);
+        var req = findLockedReturnOrNull(id);
         if (req == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Return request not found");
         }
@@ -183,6 +194,14 @@ public class ReturnRequestService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
         }
         access.requireShopPermission(userId, order.getShopId(), ShopPermission.RETURN_PROCESS);
+
+        var requestedRefund = request.refundAmount();
+        if (requestedRefund != null && requestedRefund > order.netMerchandiseTotal()) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Refund amount cannot exceed net merchandise total"
+            );
+        }
 
         req.approve(request.resolution(), request.refundAmount(), request.sellerNote());
         var saved = returns.save(req);
@@ -213,7 +232,7 @@ public class ReturnRequestService {
         @NonNull UUID id,
         @NonNull RejectReturnRequest request
     ) {
-        var req = returns.findById(id).orElse(null);
+        var req = findLockedReturnOrNull(id);
         if (req == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Return request not found");
         }
@@ -252,7 +271,7 @@ public class ReturnRequestService {
         @NonNull UUID id,
         @Nullable String note
     ) {
-        var req = returns.findById(id).orElse(null);
+        var req = findLockedReturnOrNull(id);
         if (req == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Return request not found");
         }
@@ -269,6 +288,43 @@ public class ReturnRequestService {
             completeDetail = completeDetail + " | Ghi chú: " + note;
         }
         audit.record(order.getShopId(), userId, "RETURN_COMPLETE", "RETURN", saved.getId(), completeDetail);
+
+        var lockedOrder = findLockedOrderOrNull(saved.getOrderId());
+        if (lockedOrder != null) {
+            var resolution = saved.getResolution();
+            if (resolution == null || !"PARTIAL_REFUND".equalsIgnoreCase(resolution)) {
+                for (var item : orderItems.findByOrderId(lockedOrder.getId())) {
+                    if (item.getVariantId() != null) {
+                        productStock.incrementVariantStock(item.getVariantId(), item.getQuantity());
+                        productStock.recordStockMovement(
+                            item.getVariantId(),
+                            item.getQuantity(),
+                            "ORDER_RETURN",
+                            lockedOrder.getId()
+                        );
+                    }
+                }
+            }
+
+            long refundAmount = 0L;
+            if (saved.getRefundAmount() != null && saved.getRefundAmount() > 0) {
+                refundAmount = saved.getRefundAmount();
+            } else if ("REFUND".equalsIgnoreCase(resolution)) {
+                refundAmount = lockedOrder.netMerchandiseTotal();
+            }
+
+            revenue.adjustSettlementOnReturn(lockedOrder.getId(), refundAmount);
+
+            if (refundAmount > 0) {
+                lockedOrder.markRefundPending();
+                orders.save(lockedOrder);
+                paymentTransactions.flagOrderRefund(
+                    lockedOrder.getId(),
+                    refundAmount,
+                    "Hoàn tiền đổi trả đơn #" + lockedOrder.getCode()
+                );
+            }
+        }
 
         var label = orderLabel(order);
         notifications.create(
@@ -309,6 +365,30 @@ public class ReturnRequestService {
         }
 
         return result;
+    }
+
+    private @Nullable ReturnRequest findLockedReturnOrNull(UUID id) {
+        var locked = returns.findLockedById(id);
+        if (locked != null && locked.isPresent()) {
+            return locked.get();
+        }
+        var byId = returns.findById(id);
+        if (byId != null && byId.isPresent()) {
+            return byId.get();
+        }
+        return null;
+    }
+
+    private @Nullable Order findLockedOrderOrNull(UUID orderId) {
+        var locked = orders.findLockedById(orderId);
+        if (locked != null && locked.isPresent()) {
+            return locked.get();
+        }
+        var byId = orders.findById(orderId);
+        if (byId != null && byId.isPresent()) {
+            return byId.get();
+        }
+        return findOrderOrNull(orderId);
     }
 
     private @Nullable Order findOrderOrNull(UUID orderId) {

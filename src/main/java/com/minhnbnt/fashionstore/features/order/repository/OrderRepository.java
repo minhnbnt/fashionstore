@@ -19,7 +19,20 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
 
     List<Order> findByShopIdOrderByCreatedAtDesc(UUID shopId);
 
+    @Query("SELECT * FROM orders.orders WHERE shop_id = :shopId AND placed_at IS NOT NULL ORDER BY created_at DESC")
+    List<Order> findPlacedByShopIdOrderByCreatedAtDesc(UUID shopId);
+
     List<Order> findByStatusAndCreatedAtBefore(OrderStatus status, Instant cutoff);
+
+    @Query("""
+        SELECT *
+        FROM orders.orders
+        WHERE status = 'AWAITING_PAYMENT'
+          AND payment_expires_at IS NOT NULL
+          AND payment_expires_at <= :now
+        ORDER BY payment_expires_at ASC, id ASC
+        """)
+    List<Order> findExpiredAwaitingPaymentOrders(Instant now);
 
     /**
      * SELECT ... FOR UPDATE: shop chuyển trạng thái và admin hủy can thiệp đi qua đây để không ghi đè nhau.
@@ -31,25 +44,52 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
 
     long countByShopId(UUID shopId);
 
+    @Query("SELECT COUNT(*) FROM orders.orders WHERE shop_id = :shopId AND placed_at IS NOT NULL")
+    long countPlacedByShopId(UUID shopId);
+
     public record RevenueSummaryRow(long totalRevenue, long totalOrders, long avgOrderValue) {
     }
 
     public record DailyRevenueRow(LocalDate day, long revenue, long orders) {
     }
 
+    public record DailyDeductionRow(LocalDate day, long deduction) {
+    }
+
+    // Doanh thu gộp và tiền hoàn completed được tính bằng các query aggregate riêng
+    // (không correlated subquery theo từng đơn), caller trừ lại trong cùng snapshot
+    // REPEATABLE READ — xem RevenueService.getSummary/getDailyRevenue. avg_order_value
+    // để 0 ở query này vì giá trị ròng chỉ biết sau khi trừ tiền hoàn ở service.
     @Query("""
-        SELECT COALESCE(SUM(subtotal), 0)::bigint AS total_revenue,
+        SELECT COALESCE(SUM(subtotal - discount_amount), 0)::bigint AS total_revenue,
                COUNT(*) AS total_orders,
-               COALESCE(SUM(subtotal) / NULLIF(COUNT(*), 0), 0)::bigint AS avg_order_value
+               0 AS avg_order_value
         FROM orders.orders
         WHERE shop_id = :shopId
           AND status = 'DELIVERED'
         """)
-    RevenueSummaryRow sumDeliveredRevenue(UUID shopId);
+    RevenueSummaryRow sumDeliveredGross(UUID shopId);
+
+    @Query("""
+        SELECT COALESCE(SUM(
+            CASE
+                WHEN UPPER(COALESCE(rr.resolution, '')) = 'EXCHANGE' THEN 0
+                WHEN rr.refund_amount IS NOT NULL AND rr.refund_amount > 0 THEN rr.refund_amount
+                WHEN UPPER(COALESCE(rr.resolution, '')) = 'REFUND' THEN (o.subtotal - o.discount_amount)
+                ELSE 0
+            END
+        ), 0)::bigint
+        FROM orders.return_request rr
+        JOIN orders.orders o ON o.id = rr.order_id
+        WHERE o.shop_id = :shopId
+          AND o.status = 'DELIVERED'
+          AND rr.status = 'COMPLETED'
+        """)
+    long sumCompletedReturnDeductions(UUID shopId);
 
     @Query("""
         SELECT (created_at AT TIME ZONE 'UTC')::date AS day,
-               SUM(subtotal)::bigint AS revenue,
+               COALESCE(SUM(subtotal - discount_amount), 0)::bigint AS revenue,
                COUNT(*) AS orders
         FROM orders.orders
         WHERE shop_id = :shopId
@@ -57,7 +97,27 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
         GROUP BY day
         ORDER BY day DESC
         """)
-    List<DailyRevenueRow> sumDailyRevenue(UUID shopId);
+    List<DailyRevenueRow> sumDailyGross(UUID shopId);
+
+    @Query("""
+        SELECT (o.created_at AT TIME ZONE 'UTC')::date AS day,
+               COALESCE(SUM(
+                   CASE
+                       WHEN UPPER(COALESCE(rr.resolution, '')) = 'EXCHANGE' THEN 0
+                       WHEN rr.refund_amount IS NOT NULL AND rr.refund_amount > 0 THEN rr.refund_amount
+                       WHEN UPPER(COALESCE(rr.resolution, '')) = 'REFUND' THEN (o.subtotal - o.discount_amount)
+                       ELSE 0
+                   END
+               ), 0)::bigint AS deduction
+        FROM orders.return_request rr
+        JOIN orders.orders o ON o.id = rr.order_id
+        WHERE o.shop_id = :shopId
+          AND o.status = 'DELIVERED'
+          AND rr.status = 'COMPLETED'
+        GROUP BY day
+        ORDER BY day DESC
+        """)
+    List<DailyDeductionRow> sumDailyReturnDeductions(UUID shopId);
 
     @Query("""
         SELECT o.*

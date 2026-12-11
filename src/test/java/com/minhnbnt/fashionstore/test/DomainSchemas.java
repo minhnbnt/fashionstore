@@ -4,13 +4,16 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Single source of truth for the 55 app tables and their domain schema —
+ * Single source of truth for the 61 app tables and their domain schema —
  * mirrors {@code docs/data.md}. Consumed by {@code DbSchemaQualificationTest}
  * (static source scan) and {@code DbDomainSchemaTest} (live-database invariant),
  * so the pin list cannot drift between the two guards.
  *
- * <p>History note: the inventory counts 55 because {@code product_review} was
- * dropped by V11 — CREATE TABLE scans of V1..V53 alone over-count by one.
+ * <p>History note: the inventory counts 61 because {@code product_review} was
+ * dropped by V11 — CREATE TABLE scans of V1..V53 alone over-count by one —
+ * and V65/V66 added payment_gateway, payment_transaction,
+ * payment_transaction_order, payment_transfer, shop_voucher and
+ * shop_voucher_product.
  */
 public final class DomainSchemas {
 
@@ -31,6 +34,10 @@ public final class DomainSchemas {
         Map.entry("orders", "orders"),
         Map.entry("order_status_history", "orders"),
         Map.entry("order_tracking_event", "orders"),
+        Map.entry("payment_gateway", "payment"),
+        Map.entry("payment_transaction", "payment"),
+        Map.entry("payment_transaction_order", "payment"),
+        Map.entry("payment_transfer", "payment"),
         Map.entry("product", "catalog"),
         Map.entry("product_answer", "qna"),
         Map.entry("product_audit_log", "catalog"),
@@ -58,6 +65,8 @@ public final class DomainSchemas {
         Map.entry("shop_member_audit", "shop"),
         Map.entry("shop_role", "shop"),
         Map.entry("shop_status_history", "shop"),
+        Map.entry("shop_voucher", "shop"),
+        Map.entry("shop_voucher_product", "shop"),
         Map.entry("shop_visit_log", "shop"),
         Map.entry("site_banner", "content"),
         Map.entry("site_page", "content"),
@@ -75,7 +84,7 @@ public final class DomainSchemas {
     public static final Set<String> DOMAINS = Set.of(
         "identity", "shop", "catalog", "orders", "review", "qna", "cart",
         "wishlist", "chat", "ai", "notification", "upload", "location",
-        "holiday", "content", "settings"
+        "holiday", "content", "settings", "payment"
     );
 
     private DomainSchemas() {

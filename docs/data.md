@@ -36,16 +36,19 @@
 - `V64__product_moderation_history_backfill.sql`: chỉ backfill, không drop — 5 path đổi `product.status` trước đây không ghi `product_moderation_history` (create, seller toggle, soft delete, bulk toggle, bulk delete) đã được vá ghi đủ (create ghi dòng anchor `from = to`); backfill 1 dòng anchor cho sản phẩm chưa có dòng nào. `product.status`/`status_reason`/`violation_type` GIỮ (14 chỗ SQL filter + BM25/image search). Coverage test ở `ProductModerationHistoryCoverageTest`.
 - `V37__upload_centralization.sql` + `V38`–`V44`: tập trung file vào bảng `upload` — backfill dedupe key từ 16 cột/mảng của 12 bảng, thay cột key bằng `*_upload_id` FK (avatar, KYC, product media/video/garment, banner/popup, chat, review, return evidence); queue pgmq `upload_gc` + trigger producer (chi tiết mục S3 / file).
 - `V48__shipping_fee_settings.sql`: thêm key `shipping.base_fee` (30000) + `shipping.extra_item_fee` (0) vào `system_setting`. Từ đây `orders.shipping_fee` do server tính (`ShippingFeeService`, công thức ở `docs/cart.md` #85a), client không gửi phí ship nữa.
+- `V65__vietqr_escrow_payment.sql`: thêm schema `payment` với cấu hình cổng thanh toán `payment_gateway` (`COD`, `VIETQR`), phiên giao dịch `payment_transaction` + bảng liên kết `payment_transaction_order` hỗ trợ thanh toán gộp nhiều shop 1 mã VietQR, mở rộng `orders` (`AWAITING_PAYMENT`, `VIETQR`, `PAID`/`REFUND_PENDING`/`REFUNDED`, `payment_expires_at`, `placed_at`), và mở rộng `seller_settlement.status` thêm `CANCELLED` (cơ chế Escrow thu 5% phí sàn khi khách xác nhận nhận hàng). Unique `(order_id)` của `seller_settlement` đã có từ V49 của master (`uq_seller_settlement_order`) nên không tạo lại.
+- `V66__shop_vouchers.sql`: thêm `shop.shop_voucher` + `shop.shop_voucher_product` (mã giảm giá theo shop, PUBLIC/PRIVATE, giới hạn lượt dùng toàn cục/theo buyer), mở rộng `orders` (`voucher_id`, `voucher_code`, `discount_amount` + CHECK `orders_total_math_check`). Ghim ở `DbDomainSchemaTest`/`DbSchemaQualificationTest` (pin trong `DomainSchemas`).
 - Repository Spring Data JDBC: derived query sắp nhiều cột (`OrderByAAscBAsc`) làm AOT repository sinh code không compile được → viết `@Query` SQL tay.
 
 ## Domain schemas (V54)
 
-55 bảng app nằm trong 16 schema theo domain, khớp 1:1 với packages `features/*` và `dto/*`. Bản đồ pin một nguồn ở `DomainSchemas` (test), guard bởi 2 test:
+61 bảng app nằm trong 17 schema theo domain, khớp 1:1 với packages `features/*` và `dto/*`. Bản đồ pin một nguồn ở `DomainSchemas` (test), guard bởi 2 test:
 
 | Schema | Bảng |
 |---|---|
 | identity | address, user_profile, user_status_history |
-| shop | shop, shop_decoration, shop_follower, shop_invitation, shop_member, shop_member_audit, shop_role, shop_status_history, shop_visit_log, seller_settlement, seller_withdrawal |
+| shop | shop, shop_decoration, shop_follower, shop_invitation, shop_member, shop_member_audit, shop_role, shop_status_history, shop_visit_log, seller_settlement, seller_withdrawal, shop_voucher, shop_voucher_product |
+| payment | payment_gateway, payment_transaction, payment_transaction_order, payment_transfer |
 | catalog | category, product, product_audit_log, product_embedding, product_image, product_moderation_history, product_variant, stock_movement |
 | orders | orders, order_item, order_status_history, order_tracking_event, return_request, return_evidence |
 | review | review, review_helpful, review_media, review_reply_template |
@@ -64,9 +67,9 @@
 Luật qualification (từ V54):
 
 - Mọi SQL tham chiếu bảng app phải schema-qualified — runtime query lẫn DDL. V55+ tạo bảng viết `CREATE TABLE <domain>.<t> ...`. Không dùng `search_path` — SQL tự đọc tự hiểu, không phụ thuộc session config.
-- Ngoài 16 domain: `flyway_schema_history` (`public`), extension `vector`/`pg_textsearch` (`public`), `pgmq` + các queue (schema riêng) — extension gắn database, không theo bảng.
+- Ngoài 17 domain: `flyway_schema_history` (`public`), extension `vector`/`pg_textsearch` (`public`), `pgmq` + các queue (schema riêng) — extension gắn database, không theo bảng.
 - V1..V53 bất khả xâm: bảng sinh ra ở `public`, V54 dời. Body plpgsql resolve tên bảng lúc **fire** — hàm `enqueue_embed_job` (V46) đọc `upload` unqualified nên được V54 tạo lại với body qualified; `set_updated_at` (V1) chỉ đụng `NEW`, `enqueue_upload_gc` (V37) chỉ gọi `pgmq` nên giữ nguyên.
-- Guard kép: `DbSchemaQualificationTest` quét mã nguồn (cấm SQL thiếu prefix; seed của 9 migration-replay test được phép `public.` vì chúng cố ý thao tác trạng thái pre-V54) + `DbDomainSchemaTest` đối chiếu `information_schema` (đủ 55 bảng đúng schema, `public` không còn bảng app — bắt luôn pin stale kiểu `product_review` đã bị V11 drop).
+- Guard kép: `DbSchemaQualificationTest` quét mã nguồn (cấm SQL thiếu prefix; seed của 9 migration-replay test được phép `public.` vì chúng cố ý thao tác trạng thái pre-V54) + `DbDomainSchemaTest` đối chiếu `information_schema` (đủ 61 bảng đúng schema, `public` không còn bảng app — bắt luôn pin stale kiểu `product_review` đã bị V11 drop).
 
 ## Authz seller — luật phân quyền
 

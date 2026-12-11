@@ -3,6 +3,8 @@ package com.minhnbnt.fashionstore.features.order.repository;
 import com.minhnbnt.fashionstore.model.SellerSettlement;
 import com.minhnbnt.fashionstore.model.SettlementStatus;
 import org.springframework.data.jdbc.repository.query.Query;
+import org.springframework.data.relational.core.sql.LockMode;
+import org.springframework.data.relational.repository.Lock;
 import org.springframework.data.repository.CrudRepository;
 
 import java.util.List;
@@ -16,6 +18,9 @@ public interface SellerSettlementRepository extends CrudRepository<SellerSettlem
     List<SellerSettlement> findByShopIdAndStatusOrderByCreatedAtDesc(UUID shopId, SettlementStatus status);
 
     Optional<SellerSettlement> findByOrderId(UUID orderId);
+
+    @Lock(LockMode.PESSIMISTIC_WRITE)
+    Optional<SellerSettlement> findLockedByOrderId(UUID orderId);
 
     /**
      * Khoá các settlement RELEASED của shop đến hết transaction (FOR UPDATE) — hai withdrawal
