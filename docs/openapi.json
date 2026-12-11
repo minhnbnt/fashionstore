@@ -28916,12 +28916,12 @@
           },
           "images" : {
             "type" : "array",
-            "description" : "Danh sách ảnh sản phẩm (tối thiểu 1, tối đa 9 ảnh)",
+            "description" : "Danh sách ảnh sản phẩm (tối thiểu 3, tối đa 9 ảnh)",
             "items" : {
               "$ref" : "#/components/schemas/ImageItemRequest"
             },
             "maxItems" : 9,
-            "minItems" : 1
+            "minItems" : 3
           },
           "videoUploadId" : {
             "type" : [ "string", "null" ],
