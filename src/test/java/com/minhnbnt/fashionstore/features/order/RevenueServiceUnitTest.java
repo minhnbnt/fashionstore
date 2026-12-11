@@ -25,6 +25,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -71,8 +73,9 @@ class RevenueServiceUnitTest {
         var userId = UUID.randomUUID();
         var shopId = UUID.randomUUID();
 
-        when(orders.sumDeliveredRevenue(shopId))
-            .thenReturn(new OrderRepository.RevenueSummaryRow(100000L, 1L, 100000L));
+        when(orders.sumDeliveredGross(shopId))
+            .thenReturn(new OrderRepository.RevenueSummaryRow(100000L, 1L, 0L));
+        when(orders.sumCompletedReturnDeductions(shopId)).thenReturn(15000L);
         when(settlements.sumAvailableBalance(shopId)).thenReturn(95000L);
         when(withdrawals.sumActiveAmount(shopId)).thenReturn(15000L);
         when(settlements.sumHoldingBalance(shopId)).thenReturn(5000L);
@@ -80,7 +83,7 @@ class RevenueServiceUnitTest {
         var summary = revenueService.getSummary(userId, shopId);
 
         verify(access).requireShopPermission(userId, shopId, ShopPermission.REVENUE_READ);
-        assertThat(summary.totalRevenue()).isEqualTo(100000L);
+        assertThat(summary.totalRevenue()).isEqualTo(85000L);
         assertThat(summary.walletBalance()).isEqualTo(80000L);
         assertThat(summary.holdingBalance()).isEqualTo(5000L);
     }
@@ -263,8 +266,9 @@ class RevenueServiceUnitTest {
         var userId = UUID.randomUUID();
         var shopId = UUID.randomUUID();
 
-        when(orders.sumDeliveredRevenue(shopId))
-            .thenReturn(new OrderRepository.RevenueSummaryRow(200000L, 1L, 200000L));
+        when(orders.sumDeliveredGross(shopId))
+            .thenReturn(new OrderRepository.RevenueSummaryRow(200000L, 1L, 0L));
+        when(orders.sumCompletedReturnDeductions(shopId)).thenReturn(0L);
         when(settlements.sumAvailableBalance(shopId)).thenReturn(50000L);
         when(withdrawals.sumActiveAmount(shopId)).thenReturn(190000L);
         when(settlements.sumHoldingBalance(shopId)).thenReturn(0L);
@@ -272,5 +276,31 @@ class RevenueServiceUnitTest {
         var summary = revenueService.getSummary(userId, shopId);
 
         assertThat(summary.walletBalance()).isEqualTo(-140000L);
+    }
+
+    @Test
+    void getDailyRevenueSubtractsCompletedReturnDeductionsPerDayAndClampsAtZero() {
+        var userId = UUID.randomUUID();
+        var shopId = UUID.randomUUID();
+        var day2 = LocalDate.of(2026, 1, 2);
+        var day1 = LocalDate.of(2026, 1, 1);
+
+        when(orders.sumDailyGross(shopId)).thenReturn(List.of(
+            new OrderRepository.DailyRevenueRow(day2, 200000L, 2L),
+            new OrderRepository.DailyRevenueRow(day1, 100000L, 1L)
+        ));
+        when(orders.sumDailyReturnDeductions(shopId)).thenReturn(List.of(
+            new OrderRepository.DailyDeductionRow(day2, 30000L),
+            new OrderRepository.DailyDeductionRow(day1, 150000L)
+        ));
+
+        var daily = revenueService.getDailyRevenue(userId, shopId);
+
+        assertThat(daily).hasSize(2);
+        assertThat(daily.getFirst().date()).isEqualTo(day2.toString());
+        assertThat(daily.getFirst().revenue()).isEqualTo(170000L);
+        assertThat(daily.getFirst().orderCount()).isEqualTo(2);
+        assertThat(daily.get(1).revenue()).isZero();
+        assertThat(daily.get(1).orderCount()).isEqualTo(1);
     }
 }

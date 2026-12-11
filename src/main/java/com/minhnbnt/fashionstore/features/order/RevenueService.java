@@ -28,6 +28,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -38,6 +39,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -122,31 +124,43 @@ public class RevenueService {
         settlements.save(settlement);
     }
 
-    @Transactional(readOnly = true)
+    // REPEATABLE READ: các aggregate query tách riêng (gross + tiền hoàn) đọc trên cùng
+    // một snapshot — return hoàn tất giữa hai query không làm tổng bị lệch/phantom.
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public RevenueSummaryResponse getSummary(@NonNull UUID userId, @NonNull UUID shopId) {
         access.requireShopPermission(userId, shopId, ShopPermission.REVENUE_READ);
 
-        var row = orders.sumDeliveredRevenue(shopId);
+        var gross = orders.sumDeliveredGross(shopId);
+        var deductions = orders.sumCompletedReturnDeductions(shopId);
+        var netRevenue = Math.max(0L, gross.totalRevenue() - deductions);
+        var avgOrderValue = gross.totalOrders() == 0L ? 0L : netRevenue / gross.totalOrders();
         var walletBalance = availableBalance(shopId);
         var holdingBalance = settlements.sumHoldingBalance(shopId);
 
         return new RevenueSummaryResponse(
-            row.totalRevenue(),
-            row.totalOrders(),
-            row.avgOrderValue(),
+            netRevenue,
+            gross.totalOrders(),
+            avgOrderValue,
             walletBalance,
             holdingBalance
         );
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<DailyRevenueResponse> getDailyRevenue(@NonNull UUID userId, @NonNull UUID shopId) {
         access.requireShopPermission(userId, shopId, ShopPermission.REVENUE_READ);
 
-        return orders.sumDailyRevenue(shopId).stream()
+        var deductionByDay = orders.sumDailyReturnDeductions(shopId).stream()
+            .collect(Collectors.toMap(
+                OrderRepository.DailyDeductionRow::day,
+                OrderRepository.DailyDeductionRow::deduction,
+                (first, ignored) -> first
+            ));
+
+        return orders.sumDailyGross(shopId).stream()
             .map(row -> new DailyRevenueResponse(
                 row.day().toString(),
-                row.revenue(),
+                Math.max(0L, row.revenue() - deductionByDay.getOrDefault(row.day(), 0L)),
                 (int) row.orders()
             ))
             .toList();
