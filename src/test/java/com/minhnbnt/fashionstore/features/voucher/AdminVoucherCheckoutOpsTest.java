@@ -74,11 +74,11 @@ class AdminVoucherCheckoutOpsTest {
     }
 
     private long usedCount(UUID id) {
-        return jdbc.sql("SELECT used_count FROM admin_voucher WHERE id = :id").param("id", id).query(Long.class).single();
+        return jdbc.sql("SELECT used_count FROM shop.admin_voucher WHERE id = :id").param("id", id).query(Long.class).single();
     }
 
     private void setDates(UUID id, Instant starts, Instant ends) {
-        jdbc.sql("UPDATE admin_voucher SET starts_at = :s, ends_at = :e WHERE id = :id")
+        jdbc.sql("UPDATE shop.admin_voucher SET starts_at = :s, ends_at = :e WHERE id = :id")
             .param("s", OffsetDateTime.ofInstant(starts, ZoneOffset.UTC))
             .param("e", OffsetDateTime.ofInstant(ends, ZoneOffset.UTC))
             .param("id", id)
@@ -111,7 +111,7 @@ class AdminVoucherCheckoutOpsTest {
         assertThat(r.error()).isEqualTo("Mã giảm giá sàn không tồn tại");
 
         var paused = create(code(), 0L, null);
-        jdbc.sql("UPDATE admin_voucher SET active = false WHERE id = :id").param("id", paused.id()).update();
+        jdbc.sql("UPDATE shop.admin_voucher SET active = false WHERE id = :id").param("id", paused.id()).update();
         assertThat(service.quoteForPreview(paused.code(), 500_000L, 500_000L, 0).error())
             .isEqualTo("Mã giảm giá sàn đang tạm dừng");
 
@@ -122,7 +122,7 @@ class AdminVoucherCheckoutOpsTest {
         assertThat(expiredResult.discountAmount()).isZero();
 
         var depleted = create(code(), 0L, 1);
-        jdbc.sql("UPDATE admin_voucher SET used_count = 1 WHERE id = :id").param("id", depleted.id()).update();
+        jdbc.sql("UPDATE shop.admin_voucher SET used_count = 1 WHERE id = :id").param("id", depleted.id()).update();
         assertThat(service.quoteForPreview(depleted.code(), 500_000L, 500_000L, 0).error())
             .isEqualTo("Mã giảm giá sàn đã hết lượt sử dụng");
 
@@ -141,7 +141,7 @@ class AdminVoucherCheckoutOpsTest {
     @Test
     void quoteFlagsInsufficientRemainingUses() {
         var voucher = create(code(), 0L, 2);
-        jdbc.sql("UPDATE admin_voucher SET used_count = 1 WHERE id = :id").param("id", voucher.id()).update();
+        jdbc.sql("UPDATE shop.admin_voucher SET used_count = 1 WHERE id = :id").param("id", voucher.id()).update();
         var result = service.quoteForPreview(voucher.code(), 500_000L, 500_000L, 1);
         assertThat(result.error()).isEqualTo("Mã giảm giá sàn không còn đủ lượt cho đơn này");
         assertThat(result.discountAmount()).isZero();
@@ -215,7 +215,7 @@ class AdminVoucherCheckoutOpsTest {
             });
 
         var paused = create(code(), 0L, null);
-        jdbc.sql("UPDATE admin_voucher SET active = false WHERE id = :id").param("id", paused.id()).update();
+        jdbc.sql("UPDATE shop.admin_voucher SET active = false WHERE id = :id").param("id", paused.id()).update();
         assertConflict(paused.code(), "Platform voucher is currently paused");
 
         var expired = create(code(), 0L, null);

@@ -507,7 +507,7 @@ class RevenueServiceIntegrationTest {
     private UUID deliveredAdminVoucherOrder(UUID shopId, UUID buyerId, String code) {
         var orderId = deliveredOrder(shopId, buyerId, 500_000L, code);
         jdbc.sql("""
-                UPDATE orders
+                UPDATE orders.orders
                 SET discount_amount = 50000, admin_discount_amount = 45000, total = 405000
                 WHERE id = :id
                 """)

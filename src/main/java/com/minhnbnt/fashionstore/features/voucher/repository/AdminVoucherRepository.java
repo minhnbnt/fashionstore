@@ -27,7 +27,7 @@ public class AdminVoucherRepository {
 
     public AdminVoucher save(AdminVoucher voucher) {
         var sql = """
-            INSERT INTO admin_voucher (
+            INSERT INTO shop.admin_voucher (
                 id, code, name, description, discount_type, discount_value,
                 max_discount_amount, min_order_subtotal, visibility,
                 usage_limit, used_count, starts_at, ends_at,
@@ -81,28 +81,28 @@ public class AdminVoucherRepository {
     }
 
     public Optional<AdminVoucher> findById(UUID id) {
-        return jdbc.sql("SELECT * FROM admin_voucher WHERE id = :id")
+        return jdbc.sql("SELECT * FROM shop.admin_voucher WHERE id = :id")
             .param("id", id)
             .query(AdminVoucherRepository::mapRow)
             .optional();
     }
 
     public Optional<AdminVoucher> findByCode(String code) {
-        return jdbc.sql("SELECT * FROM admin_voucher WHERE code = :code")
+        return jdbc.sql("SELECT * FROM shop.admin_voucher WHERE code = :code")
             .param("code", code)
             .query(AdminVoucherRepository::mapRow)
             .optional();
     }
 
     public Optional<AdminVoucher> findLockedById(UUID id) {
-        return jdbc.sql("SELECT * FROM admin_voucher WHERE id = :id FOR UPDATE")
+        return jdbc.sql("SELECT * FROM shop.admin_voucher WHERE id = :id FOR UPDATE")
             .param("id", id)
             .query(AdminVoucherRepository::mapRow)
             .optional();
     }
 
     public Optional<AdminVoucher> findLockedByCode(String code) {
-        return jdbc.sql("SELECT * FROM admin_voucher WHERE code = :code FOR UPDATE")
+        return jdbc.sql("SELECT * FROM shop.admin_voucher WHERE code = :code FOR UPDATE")
             .param("code", code)
             .query(AdminVoucherRepository::mapRow)
             .optional();
@@ -112,7 +112,7 @@ public class AdminVoucherRepository {
         if (codes.isEmpty()) {
             return List.of();
         }
-        var sql = "SELECT * FROM admin_voucher WHERE code IN (:codes) ORDER BY code FOR UPDATE";
+        var sql = "SELECT * FROM shop.admin_voucher WHERE code IN (:codes) ORDER BY code FOR UPDATE";
         return jdbc.sql(sql)
             .param("codes", codes)
             .query(AdminVoucherRepository::mapRow)
@@ -122,7 +122,7 @@ public class AdminVoucherRepository {
     public List<AdminVoucher> findAllOrderByCreatedAtDesc() {
         var sql = """
             SELECT *
-            FROM admin_voucher
+            FROM shop.admin_voucher
             ORDER BY created_at DESC, id DESC
             """;
         return jdbc.sql(sql)
@@ -131,14 +131,14 @@ public class AdminVoucherRepository {
     }
 
     public void deleteById(UUID id) {
-        jdbc.sql("DELETE FROM admin_voucher WHERE id = :id")
+        jdbc.sql("DELETE FROM shop.admin_voucher WHERE id = :id")
             .param("id", id)
             .update();
     }
 
     public void decrementUsedCount(UUID id, Instant now) {
         var sql = """
-            UPDATE admin_voucher
+            UPDATE shop.admin_voucher
             SET used_count = GREATEST(0, used_count - 1),
                 updated_at = :now
             WHERE id = :id

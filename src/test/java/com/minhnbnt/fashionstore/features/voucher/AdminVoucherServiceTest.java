@@ -78,7 +78,7 @@ class AdminVoucherServiceTest {
     }
 
     private long auditCount(String code, String action) {
-        return jdbc.sql("SELECT count(*) FROM admin_config_audit WHERE entity='VOUCHER' AND action=:a AND entity_key=:c")
+        return jdbc.sql("SELECT count(*) FROM settings.admin_config_audit WHERE entity='VOUCHER' AND action=:a AND entity_key=:c")
             .param("a", action)
             .param("c", code)
             .query(Long.class)
@@ -131,7 +131,7 @@ class AdminVoucherServiceTest {
     @Test
     void deleteUsedVoucherIs409AndUnusedIsRemoved() {
         var used = service.create(adminId, ongoing("USD" + suffix()));
-        jdbc.sql("UPDATE admin_voucher SET used_count = 1 WHERE id = :id").param("id", used.id()).update();
+        jdbc.sql("UPDATE shop.admin_voucher SET used_count = 1 WHERE id = :id").param("id", used.id()).update();
         assertThatThrownBy(() -> service.delete(adminId, used.id()))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
@@ -211,11 +211,11 @@ class AdminVoucherServiceTest {
         var depleted = service.create(adminId, req(
             "PLD" + tag, VoucherVisibility.PUBLIC, now.minus(Duration.ofDays(1)), now.plus(Duration.ofDays(3)), 1, true
         ));
-        jdbc.sql("UPDATE admin_voucher SET used_count = 1 WHERE id = :id").param("id", depleted.id()).update();
+        jdbc.sql("UPDATE shop.admin_voucher SET used_count = 1 WHERE id = :id").param("id", depleted.id()).update();
         var expired = service.create(adminId, req(
             "PLE" + tag, VoucherVisibility.PUBLIC, now.minus(Duration.ofDays(3)), now.plus(Duration.ofSeconds(1)), null, true
         ));
-        jdbc.sql("UPDATE admin_voucher SET ends_at = :e, starts_at = :s WHERE id = :id")
+        jdbc.sql("UPDATE shop.admin_voucher SET ends_at = :e, starts_at = :s WHERE id = :id")
             .param("e", java.time.OffsetDateTime.ofInstant(now.minus(Duration.ofDays(1)), java.time.ZoneOffset.UTC))
             .param("s", java.time.OffsetDateTime.ofInstant(now.minus(Duration.ofDays(3)), java.time.ZoneOffset.UTC))
             .param("id", expired.id())

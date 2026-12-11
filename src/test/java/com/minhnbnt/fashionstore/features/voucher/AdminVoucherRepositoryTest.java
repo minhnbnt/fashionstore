@@ -61,7 +61,7 @@ class AdminVoucherRepositoryTest {
     void dbRejectsUsedCountAboveLimit() {
         var saved = repository.save(newVoucher("LIM" + suffix(), 1));
 
-        assertThatThrownBy(() -> jdbc.sql("UPDATE admin_voucher SET used_count = 2 WHERE id = :id")
+        assertThatThrownBy(() -> jdbc.sql("UPDATE shop.admin_voucher SET used_count = 2 WHERE id = :id")
             .param("id", saved.getId())
             .update())
             .isInstanceOf(DataIntegrityViolationException.class);

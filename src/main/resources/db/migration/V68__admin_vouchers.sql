@@ -1,4 +1,7 @@
-CREATE TABLE admin_voucher (
+-- V68__admin_vouchers.sql (renumbered from V54 when porting feature/admin-voucher
+-- onto master >= V67; schema-qualified per V54 domain layout)
+
+CREATE TABLE shop.admin_voucher (
     id UUID PRIMARY KEY,
     code TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL,
@@ -15,27 +18,31 @@ CREATE TABLE admin_voucher (
     starts_at TIMESTAMPTZ NOT NULL,
     ends_at TIMESTAMPTZ NOT NULL,
     active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
+    created_by UUID REFERENCES identity.user_profile (id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (ends_at > starts_at),
     CHECK (discount_type <> 'PERCENTAGE' OR (discount_value BETWEEN 1 AND 99))
 );
 
-ALTER TABLE orders
-    ADD COLUMN admin_voucher_id UUID REFERENCES admin_voucher (id) ON DELETE SET NULL,
+-- Backstop updated_at per V52 convention (guarded by DbAuditCleanupSchemaTest for shop schema).
+CREATE TRIGGER trg_admin_voucher_updated BEFORE UPDATE ON shop.admin_voucher
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+ALTER TABLE orders.orders
+    ADD COLUMN admin_voucher_id UUID REFERENCES shop.admin_voucher (id) ON DELETE SET NULL,
     ADD COLUMN admin_voucher_code TEXT,
     ADD COLUMN admin_discount_amount BIGINT NOT NULL DEFAULT 0 CHECK (admin_discount_amount >= 0);
 
-ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_total_math_check;
-ALTER TABLE orders ADD CONSTRAINT orders_total_math_check CHECK (
+ALTER TABLE orders.orders DROP CONSTRAINT IF EXISTS orders_total_math_check;
+ALTER TABLE orders.orders ADD CONSTRAINT orders_total_math_check CHECK (
     discount_amount + admin_discount_amount <= subtotal
     AND total = subtotal + shipping_fee - discount_amount - admin_discount_amount
 );
 
-CREATE INDEX idx_orders_admin_voucher ON orders (admin_voucher_id) WHERE admin_voucher_id IS NOT NULL;
+CREATE INDEX idx_orders_admin_voucher ON orders.orders (admin_voucher_id) WHERE admin_voucher_id IS NOT NULL;
 
-ALTER TABLE admin_config_audit DROP CONSTRAINT IF EXISTS admin_config_audit_entity_check;
-ALTER TABLE admin_config_audit ADD CONSTRAINT admin_config_audit_entity_check CHECK (
+ALTER TABLE settings.admin_config_audit DROP CONSTRAINT IF EXISTS admin_config_audit_entity_check;
+ALTER TABLE settings.admin_config_audit ADD CONSTRAINT admin_config_audit_entity_check CHECK (
     entity IN ('CARRIER','SHIPPING_RATE','PAYMENT_GATEWAY','PAYMENT_TRANSACTION','SETTING','VOUCHER')
 );

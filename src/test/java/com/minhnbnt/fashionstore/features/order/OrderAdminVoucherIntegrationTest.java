@@ -301,7 +301,7 @@ class OrderAdminVoucherIntegrationTest {
                 ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND)
             );
         assertThat(orderService.getMine(f.buyerId())).isEmpty();
-        var stock = jdbc.sql("SELECT stock_quantity FROM product_variant WHERE id = :id")
+        var stock = jdbc.sql("SELECT stock_quantity FROM catalog.product_variant WHERE id = :id")
             .param("id", f.variantId())
             .query(Integer.class)
             .single();
@@ -326,7 +326,7 @@ class OrderAdminVoucherIntegrationTest {
         var order = placeStacked(f, suffix());
 
         assertThatThrownBy(() -> jdbc.sql(
-            "UPDATE orders SET admin_discount_amount = subtotal, total = shipping_fee - discount_amount WHERE id = :id"
+            "UPDATE orders.orders SET admin_discount_amount = subtotal, total = shipping_fee - discount_amount WHERE id = :id"
         ).param("id", order.id()).update())
             .isInstanceOf(DataIntegrityViolationException.class);
     }
@@ -830,7 +830,7 @@ class OrderAdminVoucherIntegrationTest {
         try (var gate = openDirectConnection(); var monitor = openDirectConnection()) {
             gate.setAutoCommit(false);
             var gatePid = backendPid(gate);
-            try (var lock = gate.prepareStatement("SELECT id FROM product_variant WHERE id = ? FOR UPDATE")) {
+            try (var lock = gate.prepareStatement("SELECT id FROM catalog.product_variant WHERE id = ? FOR UPDATE")) {
                 lock.setObject(1, s.variant1());
                 lock.executeQuery().close();
             }
