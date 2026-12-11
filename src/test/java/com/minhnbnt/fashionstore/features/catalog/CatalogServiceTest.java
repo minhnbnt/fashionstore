@@ -872,6 +872,32 @@ class CatalogServiceTest {
     }
 
     @Test
+    void createProductRejectsKycUploadAsProductImage() {
+        var ownerId = mirroredUser();
+        var shopId = approvedShop(ownerId, "shop-kyc-img");
+        var kycUploadId = uploads.save(Upload.create("kyc/" + uniqueKey("kyc-product-img"), "image/webp")).getId();
+
+        var req = new CreateProductRequest(
+            "Áo Kyc Img",
+            "ao-kyc-img",
+            "Mô tả",
+            testCategory(),
+            List.of(new CreateVariantRequest("SKU-KYC-1", "M", "Trắng", 100000L, null, 5, true)),
+            List.of(new ImageItemRequest(kycUploadId, null, 0)),
+            null,
+            null,
+            false,
+            null, null, null, null, null, null, null, null,
+            "ACTIVE",
+            null
+        );
+
+        assertThatThrownBy(() -> catalog.createProduct(ownerId, shopId, req))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(e -> assertStatus((ResponseStatusException) e, HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
     void updateProductRejectsDeletedProduct() {
         var ownerId = mirroredUser();
         var shopId = approvedShop(ownerId, "shop-upd-del");

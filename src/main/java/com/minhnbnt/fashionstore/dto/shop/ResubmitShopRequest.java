@@ -61,10 +61,12 @@ public record ResubmitShopRequest(
 
     @Schema(description = "Nơi cấp CCCD", example = "Cục Cảnh sát QLHC về TTXH")
     @NotBlank(message = "ID issued place is required")
+    @Size(max = 255, message = "ID issued place must not exceed 255 characters")
     String idIssuedPlace,
 
     @Schema(description = "Mã số thuế cá nhân hoặc doanh nghiệp (nếu có)", nullable = true)
     @Nullable
+    @Size(max = 100, message = "Tax code must not exceed 100 characters")
     String taxCode,
 
     @Schema(description = "Id upload ảnh mặt trước CCCD")

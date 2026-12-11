@@ -1414,6 +1414,10 @@ public class CatalogService {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST, purpose + " upload must be a supported image");
         }
+        if (upload.getS3Key().startsWith("kyc/")) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, purpose + " upload must not be a KYC document");
+        }
         return upload;
     }
 
@@ -1423,8 +1427,11 @@ public class CatalogService {
             return null;
         }
 
-        // FK bảo đảm upload tồn tại; thiếu là lỗi dữ liệu, fail loud.
-        return s3Urls.publicUrl(uploads.findById(uploadId).orElseThrow().getS3Key());
+        var upload = uploads.findById(uploadId).orElse(null);
+        if (upload == null) {
+            return null;
+        }
+        return s3Urls.publicUrl(upload.getS3Key());
     }
 
     /** Batch uploadId -> URL public cho danh sách ảnh sản phẩm. */

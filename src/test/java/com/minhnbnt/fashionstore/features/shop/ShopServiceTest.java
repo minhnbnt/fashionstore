@@ -63,8 +63,19 @@ class ShopServiceTest {
 
     /** Row upload thật trong DB để register/update validate qua DB, không phải mock. */
     private UUID uploadOf(String contentType) {
-        var extension = contentType.endsWith("pdf") ? ".pdf" : ".webp";
+        var extension = ".webp";
+        if (contentType.endsWith("pdf")) {
+            extension = ".pdf";
+        }
         return uploads.save(Upload.create(UUID.randomUUID() + extension, contentType)).getId();
+    }
+
+    private UUID uploadOfKyc(String contentType) {
+        var extension = ".webp";
+        if (contentType.endsWith("pdf")) {
+            extension = ".pdf";
+        }
+        return uploads.save(Upload.create("kyc/" + UUID.randomUUID() + extension, contentType)).getId();
     }
 
     @Test
@@ -300,7 +311,7 @@ class ShopServiceTest {
             "Name", "slug-test", "desc", uploadOf("image/webp"), uploadOf("image/webp"),
             "0901234567", "Hanoi", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "01/01/2021", "CA", null,
-            uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             "VCB", "123", "TRAN THI B"
         );
         assertThatThrownBy(() -> shops.register(ownerId, req))
@@ -329,7 +340,7 @@ class ShopServiceTest {
             "  Shop Pad  ", "shop-pad", "  Mo ta pad  ", uploadOf("image/webp"), uploadOf("image/webp"),
             " 0901234567 ", " 123 Pho Hue ", "INDIVIDUAL",
             "  Nguyễn  Văn  Pad ", " 001202001234 ", " 01/01/2021 ", " Cục QLHC ",
-            null, uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            null, uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             " Vietcombank ", " 0123456789 ", " nguyen van pad "
         );
 
@@ -347,7 +358,7 @@ class ShopServiceTest {
             "Shop Blank", "shop-blank-opt", "Mo ta", uploadOf("image/webp"), uploadOf("image/webp"),
             "0901234567", "123 Pho Hue", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC",
-            "   ", uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            "   ", uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             "Vietcombank", "0123456789", "NGUYEN VAN A"
         );
 
@@ -390,7 +401,7 @@ class ShopServiceTest {
             "Shop Ghost", "shop-ghost-upload", "Mo ta", UUID.randomUUID(), uploadOf("image/webp"),
             "0901234567", "Hanoi", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC", null,
-            uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             "Vietcombank", "0123456789", "NGUYEN VAN A"
         );
 
@@ -406,7 +417,7 @@ class ShopServiceTest {
             "Shop Video", "shop-video-logo", "Mo ta", uploadOf("video/mp4"), uploadOf("image/webp"),
             "0901234567", "Hanoi", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC", null,
-            uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             "Vietcombank", "0123456789", "NGUYEN VAN A"
         );
 
@@ -442,7 +453,7 @@ class ShopServiceTest {
             "Shop Url", "shop-media-url", "Mo ta", logoId, uploadOf("image/webp"),
             "0901234567", "Hanoi", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC", null,
-            uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             "Vietcombank", "0123456789", "NGUYEN VAN A"
         );
 
@@ -676,6 +687,56 @@ class ShopServiceTest {
         assertThat(afterAutoReply.bankHolder()).isEqualTo("  nguyễn   văn  a ");
     }
 
+    private CreateShopRequest registerRequest(UUID logoId, UUID idFrontId) {
+        return new CreateShopRequest(
+            "Shop Guard", "shop-guard-" + UUID.randomUUID().toString().substring(0, 8), "Mo ta",
+            logoId, uploadOf("image/webp"),
+            "0901234567", "Ha Noi", "INDIVIDUAL",
+            "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC", null,
+            idFrontId, uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
+            "Vietcombank", "0123456789", "NGUYEN VAN A"
+        );
+    }
+
+    @Test
+    void registerRejectsNonKycUploadAsIdFront() {
+        var ownerId = mirroredUser();
+        var req = registerRequest(uploadOf("image/webp"), uploadOf("image/webp"));
+
+        assertThatThrownBy(() -> shops.register(ownerId, req))
+            .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(e.getReason()).isEqualTo("ID front upload must be a KYC document upload");
+            });
+    }
+
+    @Test
+    void registerRejectsKycUploadAsShopLogo() {
+        var ownerId = mirroredUser();
+        var req = registerRequest(uploadOfKyc("image/webp"), uploadOfKyc("image/webp"));
+
+        assertThatThrownBy(() -> shops.register(ownerId, req))
+            .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(e.getReason()).isEqualTo("Shop logo upload must not be a KYC document");
+            });
+    }
+
+    @Test
+    void registerRejectsIdUploadOwnedByAnotherUser() {
+        var ownerId = mirroredUser();
+        var otherId = mirroredUser();
+        var foreignKycId = uploads.save(Upload.create(
+            "kyc/" + UUID.randomUUID() + ".webp", "image/webp", otherId)).getId();
+        var req = registerRequest(uploadOf("image/webp"), foreignKycId);
+
+        assertThatThrownBy(() -> shops.register(ownerId, req))
+            .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(e.getReason()).isEqualTo("ID front upload does not belong to current user");
+            });
+    }
+
     @Test
     void updateProfileRejectsBankHolderWhenLegalNameMissing() {
         var ownerId = mirroredUser();
@@ -702,12 +763,12 @@ class ShopServiceTest {
     void ownerReadsFullRegistrationWithPresignedKycUrlsAndReason() {
         var ownerId = mirroredUser();
         var adminId = mirroredUser();
-        var certId = uploadOf("application/pdf");
+        var certId = uploadOfKyc("application/pdf");
         var req = new CreateShopRequest(
             "Shop Doc Kyc", "shop-doc-kyc", "Mo ta shop", uploadOf("image/webp"), uploadOf("image/webp"),
             "0901234567", "123 Pho Hue, Ha Noi", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "15/08/2021", "Cuc QLHC", "8392019281",
-            uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), certId,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), certId,
             "Vietcombank", "0123456789", "NGUYEN VAN A"
         );
         var created = shops.register(ownerId, req);
@@ -766,9 +827,9 @@ class ShopServiceTest {
 
         var newLogo = uploadOf("image/webp");
         var newBanner = uploadOf("image/webp");
-        var newFront = uploadOf("image/webp");
-        var newBack = uploadOf("image/webp");
-        var newSelfie = uploadOf("image/webp");
+        var newFront = uploadOfKyc("image/webp");
+        var newBack = uploadOfKyc("image/webp");
+        var newSelfie = uploadOfKyc("image/webp");
         var resubmitReq = new ResubmitShopRequest(
             "Shop Moi Da Sua",
             "Mo ta moi ro rang",
@@ -828,7 +889,7 @@ class ShopServiceTest {
             "Shop Resubmit Guard", "Mo ta", uploadOf("image/webp"), uploadOf("image/webp"),
             "0901234567", "Ha Noi", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC", null,
-            uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             "Vietcombank", "0123456789", "NGUYEN VAN A"
         );
 
@@ -844,7 +905,7 @@ class ShopServiceTest {
             "Shop Changed", "Mo ta", uploadOf("image/webp"), uploadOf("image/webp"),
             "0901234567", "Ha Noi", "INDIVIDUAL",
             "NGUYEN VAN A", "001202001234", "01/01/2021", "Cuc QLHC", null,
-            uploadOf("image/webp"), uploadOf("image/webp"), uploadOf("image/webp"), null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
             "Vietcombank", "0123456789", "LE THI KHAC"
         );
         assertThatThrownBy(() -> shops.resubmit(ownerId, created.id(), mismatchPayload))

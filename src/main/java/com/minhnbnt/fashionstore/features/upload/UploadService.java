@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 /**
  * Creates the upload record at presign time (design D2): the row exists before
  * the client PUTs the file, so business requests reference an uploadId instead
@@ -24,9 +26,9 @@ public class UploadService {
     private final S3UrlService urlService;
     private final UploadRepository uploads;
 
-    public PresignResponse presign(PresignRequest request) {
+    public PresignResponse presign(PresignRequest request, @Nullable UUID ownerId) {
         var signed = storage.presign(request.contentType(), prefixOf(request.purpose()));
-        var saved = uploads.save(Upload.create(signed.key(), request.contentType()));
+        var saved = uploads.save(Upload.create(signed.key(), request.contentType(), ownerId));
 
         return new PresignResponse(
             saved.getId(),

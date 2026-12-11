@@ -39,9 +39,9 @@ public final class ShopTestFixtures {
             "01/01/2021",
             "Cục Cảnh sát QLHC về TTXH",
             null,
-            uploadId(uploads),
-            uploadId(uploads),
-            uploadId(uploads),
+            kycUploadId(uploads),
+            kycUploadId(uploads),
+            kycUploadId(uploads),
             null,
             "Vietcombank",
             "0123456789",
@@ -51,6 +51,10 @@ public final class ShopTestFixtures {
 
     private static UUID uploadId(UploadRepository uploads) {
         return uploads.save(Upload.create(UUID.randomUUID() + ".webp", "image/webp")).getId();
+    }
+
+    private static UUID kycUploadId(UploadRepository uploads) {
+        return uploads.save(Upload.create("kyc/" + UUID.randomUUID() + ".webp", "image/webp")).getId();
     }
 
     public static Shop shop(String name, String slug, String description) {

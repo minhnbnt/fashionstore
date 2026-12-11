@@ -17,6 +17,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -67,7 +68,7 @@ class UploadControllerTest {
     void presignReturnsUploadIdAndUrlWithoutKey() throws Exception {
         var uploadId = UUID.randomUUID();
         var expiresAt = Instant.now().plusSeconds(600);
-        when(uploads.presign(any()))
+        when(uploads.presign(any(), any()))
             .thenReturn(new PresignResponse(uploadId, "http://x/put", "http://x/pub", expiresAt));
 
         mockMvc.perform(post("/api/uploads/presign")
@@ -83,16 +84,17 @@ class UploadControllerTest {
     }
 
     @Test
-    void presignForwardsPurposeToService() throws Exception {
-        when(uploads.presign(any()))
+    void presignForwardsPurposeAndOwnerToService() throws Exception {
+        var subject = UUID.randomUUID();
+        when(uploads.presign(any(), any()))
             .thenReturn(new PresignResponse(UUID.randomUUID(), "http://x", "http://x/pub", Instant.now()));
 
         mockMvc.perform(post("/api/uploads/presign")
-                .with(jwt().jwt(builder -> builder.subject(UUID.randomUUID().toString())))
+                .with(jwt().jwt(builder -> builder.subject(subject.toString())))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"contentType\":\"image/jpeg\",\"purpose\":\"kyc\"}"))
             .andExpect(status().isOk());
 
-        verify(uploads).presign(argThat(request -> request.purpose() == UploadPurpose.KYC));
+        verify(uploads).presign(argThat(request -> request.purpose() == UploadPurpose.KYC), eq(subject));
     }
 }
