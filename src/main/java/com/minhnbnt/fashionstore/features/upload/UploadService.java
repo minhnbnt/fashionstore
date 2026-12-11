@@ -16,7 +16,9 @@ import java.util.UUID;
  * Creates the upload record at presign time (design D2): the row exists before
  * the client PUTs the file, so business requests reference an uploadId instead
  * of an S3 key. Purpose decides the key prefix — {@code kyc/} files are denied
- * to anonymous reads by the bucket policy (design D3).
+ * to anonymous reads by the bucket policy (design D3), and KYC keys embed the
+ * owner's id ({@code kyc/{ownerId}/...}) so documents cannot be attached to
+ * another user's shop.
  */
 @Service
 @RequiredArgsConstructor
@@ -27,8 +29,8 @@ public class UploadService {
     private final UploadRepository uploads;
 
     public PresignResponse presign(PresignRequest request, @Nullable UUID ownerId) {
-        var signed = storage.presign(request.contentType(), prefixOf(request.purpose()));
-        var saved = uploads.save(Upload.create(signed.key(), request.contentType(), ownerId));
+        var signed = storage.presign(request.contentType(), prefixOf(request.purpose(), ownerId));
+        var saved = uploads.save(Upload.create(signed.key(), request.contentType()));
 
         return new PresignResponse(
             saved.getId(),
@@ -37,9 +39,12 @@ public class UploadService {
             signed.expiresAt());
     }
 
-    private static String prefixOf(@Nullable UploadPurpose purpose) {
+    private static String prefixOf(@Nullable UploadPurpose purpose, @Nullable UUID ownerId) {
         if (purpose == UploadPurpose.KYC) {
-            return "kyc/";
+            if (ownerId == null) {
+                return "kyc/";
+            }
+            return "kyc/" + ownerId + "/";
         }
         return "";
     }

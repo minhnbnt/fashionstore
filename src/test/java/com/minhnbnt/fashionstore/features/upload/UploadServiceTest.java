@@ -34,7 +34,6 @@ class UploadServiceTest {
         var response = uploadService.presign(new PresignRequest("image/png", null), OWNER_ID);
 
         var row = uploads.findById(response.uploadId()).orElseThrow();
-        assertThat(row.getOwnerId()).isEqualTo(OWNER_ID);
         assertThat(row.getContentType()).isEqualTo("image/png");
         assertThat(row.getS3Key()).doesNotContain("/").endsWith(".png");
 
@@ -49,7 +48,7 @@ class UploadServiceTest {
         var response = uploadService.presign(new PresignRequest("image/jpeg", UploadPurpose.KYC), OWNER_ID);
 
         var row = uploads.findById(response.uploadId()).orElseThrow();
-        assertThat(row.getS3Key()).startsWith("kyc/");
+        assertThat(row.getS3Key()).startsWith("kyc/" + OWNER_ID + "/");
         assertThat(response.uploadUrl()).contains("/" + bucket + "/" + row.getS3Key() + "?");
     }
 

@@ -580,8 +580,8 @@ public class ShopService {
     }
 
     /**
-     * Giấy tờ eKYC: ảnh hợp lệ, key dưới prefix {@code kyc/} và thuộc về chính chủ shop
-     * (owner NULL = hàng cũ/seeder/importer, bỏ qua kiểm tra owner).
+     * Giấy tờ eKYC: ảnh hợp lệ, key dưới prefix {@code kyc/} và segment owner trong key
+     * (nếu có) phải là chính chủ shop đang gửi.
      */
     private void validateKycImageUpload(UUID uploadId, String field, UUID ownerId) {
 
@@ -591,8 +591,7 @@ public class ShopService {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST, field + " upload is not a supported image");
         }
-        requireKycPrefix(upload, field);
-        requireUploadOwner(upload, field, ownerId);
+        requireKycUpload(upload, field, ownerId);
     }
 
     /** Giấy chứng nhận ĐKKD: ảnh hoặc PDF, dưới prefix kyc/ và đúng owner như giấy tờ eKYC. */
@@ -606,8 +605,7 @@ public class ShopService {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST, "Business certificate upload must be an image or PDF");
         }
-        requireKycPrefix(upload, "Business certificate");
-        requireUploadOwner(upload, "Business certificate", ownerId);
+        requireKycUpload(upload, "Business certificate", ownerId);
     }
 
     private Upload requireUploadRow(UUID uploadId, String field) {
@@ -617,11 +615,19 @@ public class ShopService {
                 HttpStatus.BAD_REQUEST, field + " upload not found"));
     }
 
-    private static void requireKycPrefix(Upload upload, String field) {
+    private static void requireKycUpload(Upload upload, String field, UUID ownerId) {
 
-        if (!upload.getS3Key().startsWith("kyc/")) {
+        var key = upload.getS3Key();
+        if (!key.startsWith("kyc/")) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST, field + " upload must be a KYC document upload");
+        }
+        // Key mới do presign mint có dạng kyc/{ownerId}/...; segment owner khác chủ shop
+        // hiện tại thì chặn. Key cũ/seeder dạng kyc/{file} (2 đoạn) giữ tương thích.
+        var parts = key.split("/");
+        if (parts.length > 2 && !parts[1].equals(ownerId.toString())) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, field + " upload does not belong to current user");
         }
     }
 
@@ -630,14 +636,6 @@ public class ShopService {
         if (upload.getS3Key().startsWith("kyc/")) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST, field + " upload must not be a KYC document");
-        }
-    }
-
-    private static void requireUploadOwner(Upload upload, String field, UUID ownerId) {
-
-        if (upload.getOwnerId() != null && !upload.getOwnerId().equals(ownerId)) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, field + " upload does not belong to current user");
         }
     }
 

@@ -727,7 +727,7 @@ class ShopServiceTest {
         var ownerId = mirroredUser();
         var otherId = mirroredUser();
         var foreignKycId = uploads.save(Upload.create(
-            "kyc/" + UUID.randomUUID() + ".webp", "image/webp", otherId)).getId();
+            "kyc/" + otherId + "/" + UUID.randomUUID() + ".webp", "image/webp")).getId();
         var req = registerRequest(uploadOf("image/webp"), foreignKycId);
 
         assertThatThrownBy(() -> shops.register(ownerId, req))
