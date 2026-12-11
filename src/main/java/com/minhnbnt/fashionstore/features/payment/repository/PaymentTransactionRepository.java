@@ -35,13 +35,13 @@ public class PaymentTransactionRepository {
                 id, buyer_id, provider, txn_ref, amount, received_amount, status,
                 bank_bin, bank_code, account_number, account_name, qr_image_url,
                 bank_transaction_id, transfer_content, paid_at, expires_at,
-                refund_status, refund_amount, refund_reason, refunded_at,
+                refund_status, refund_amount, refunded_amount, refund_reason, refunded_at,
                 refunded_by, refund_note, raw_payload, created_at, updated_at
             ) VALUES (
                 :id, :buyerId, :provider, :txnRef, :amount, :receivedAmount, :status,
                 :bankBin, :bankCode, :accountNumber, :accountName, :qrImageUrl,
                 :bankTransactionId, :transferContent, :paidAt, :expiresAt,
-                :refundStatus, :refundAmount, :refundReason, :refundedAt,
+                :refundStatus, :refundAmount, :refundedAmount, :refundReason, :refundedAt,
                 :refundedBy, :refundNote, :rawPayload, :createdAt, :updatedAt
             )
             ON CONFLICT (id) DO UPDATE SET
@@ -62,6 +62,7 @@ public class PaymentTransactionRepository {
                 expires_at = EXCLUDED.expires_at,
                 refund_status = EXCLUDED.refund_status,
                 refund_amount = EXCLUDED.refund_amount,
+                refunded_amount = EXCLUDED.refunded_amount,
                 refund_reason = EXCLUDED.refund_reason,
                 refunded_at = EXCLUDED.refunded_at,
                 refunded_by = EXCLUDED.refunded_by,
@@ -89,6 +90,7 @@ public class PaymentTransactionRepository {
             .param("expiresAt", utcOf(tx.getExpiresAt()))
             .param("refundStatus", tx.getRefundStatus().name())
             .param("refundAmount", tx.getRefundAmount())
+            .param("refundedAmount", tx.getRefundedAmount())
             .param("refundReason", tx.getRefundReason())
             .param("refundedAt", utcOrNull(tx.getRefundedAt()))
             .param("refundedBy", tx.getRefundedBy())
@@ -348,6 +350,7 @@ public class PaymentTransactionRepository {
             instantOf(rs, "expires_at"),
             RefundStatus.valueOf(Objects.requireNonNull(rs.getString("refund_status"))),
             rs.getLong("refund_amount"),
+            rs.getLong("refunded_amount"),
             rs.getString("refund_reason"),
             nullableInstantOf(rs, "refunded_at"),
             rs.getObject("refunded_by", UUID.class),

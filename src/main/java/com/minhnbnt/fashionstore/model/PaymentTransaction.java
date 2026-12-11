@@ -56,6 +56,9 @@ public class PaymentTransaction implements Persistable<UUID> {
 
     private long refundAmount;
 
+    /** Tiền hoàn đã thực chi lũy kế — tách khỏi {@link #refundAmount} (đang chờ hoàn). */
+    private long refundedAmount;
+
     private @Nullable String refundReason;
 
     private @Nullable Instant refundedAt;
@@ -104,6 +107,7 @@ public class PaymentTransaction implements Persistable<UUID> {
             expiresAt,
             RefundStatus.NONE,
             0L,
+            0L,
             null,
             null,
             null,
@@ -116,10 +120,7 @@ public class PaymentTransaction implements Persistable<UUID> {
     }
 
     public long alreadyRefundedAmount() {
-        if (this.refundStatus == RefundStatus.REFUNDED) {
-            return this.refundAmount;
-        }
-        return 0L;
+        return this.refundedAmount;
     }
 
     public void markSuccess(
@@ -197,6 +198,18 @@ public class PaymentTransaction implements Persistable<UUID> {
     }
 
     public void addRefund(long additionalRefundAmount, String reason, Instant now) {
+        if (additionalRefundAmount <= 0L) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Refund amount must be positive");
+        }
+        // Trần hoàn lũy kế = tiền đã thu thật; đã trả (refundedAmount) và đang chờ
+        // (refundAmount) đều tính vào trần để không flag hoàn trùng sau khi đã REFUNDED.
+        long headroom = this.receivedAmount - this.refundedAmount - this.refundAmount;
+        if (additionalRefundAmount > headroom) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Refund amount exceeds received amount"
+            );
+        }
         this.refundStatus = RefundStatus.PENDING;
         this.refundAmount = this.refundAmount + additionalRefundAmount;
         if (this.refundReason == null || this.refundReason.isBlank()) {
@@ -211,6 +224,9 @@ public class PaymentTransaction implements Persistable<UUID> {
         if (this.refundStatus != RefundStatus.PENDING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Transaction is not pending refund");
         }
+        // Chuyển phần đang chờ thành đã thực chi; refundAmount chỉ còn giữ phần chờ mới (0 lúc này).
+        this.refundedAmount = this.refundedAmount + this.refundAmount;
+        this.refundAmount = 0L;
         this.refundStatus = RefundStatus.REFUNDED;
         this.refundedAt = now;
         this.refundedBy = adminId;

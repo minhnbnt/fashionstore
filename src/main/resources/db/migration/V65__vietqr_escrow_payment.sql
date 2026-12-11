@@ -92,6 +92,7 @@ CREATE TABLE payment.payment_transaction (
     refund_status TEXT NOT NULL DEFAULT 'NONE'
         CHECK (refund_status IN ('NONE', 'PENDING', 'REFUNDED')),
     refund_amount BIGINT NOT NULL DEFAULT 0 CHECK (refund_amount >= 0),
+    refunded_amount BIGINT NOT NULL DEFAULT 0 CHECK (refunded_amount >= 0),
     refund_reason TEXT,
     refunded_at TIMESTAMPTZ,
     refunded_by UUID REFERENCES identity.user_profile (id) ON DELETE SET NULL,
