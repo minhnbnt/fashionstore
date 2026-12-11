@@ -42,13 +42,13 @@
 
 ## Domain schemas (V54)
 
-60 bảng app nằm trong 17 schema theo domain, khớp 1:1 với packages `features/*` và `dto/*`. Bản đồ pin một nguồn ở `DomainSchemas` (test), guard bởi 2 test:
+61 bảng app nằm trong 17 schema theo domain, khớp 1:1 với packages `features/*` và `dto/*`. Bản đồ pin một nguồn ở `DomainSchemas` (test), guard bởi 2 test:
 
 | Schema | Bảng |
 |---|---|
 | identity | address, user_profile, user_status_history |
 | shop | shop, shop_decoration, shop_follower, shop_invitation, shop_member, shop_member_audit, shop_role, shop_status_history, shop_visit_log, seller_settlement, seller_withdrawal, shop_voucher, shop_voucher_product |
-| payment | payment_gateway, payment_transaction, payment_transaction_order |
+| payment | payment_gateway, payment_transaction, payment_transaction_order, payment_transfer |
 | catalog | category, product, product_audit_log, product_embedding, product_image, product_moderation_history, product_variant, stock_movement |
 | orders | orders, order_item, order_status_history, order_tracking_event, return_request, return_evidence |
 | review | review, review_helpful, review_media, review_reply_template |
@@ -69,7 +69,7 @@ Luật qualification (từ V54):
 - Mọi SQL tham chiếu bảng app phải schema-qualified — runtime query lẫn DDL. V55+ tạo bảng viết `CREATE TABLE <domain>.<t> ...`. Không dùng `search_path` — SQL tự đọc tự hiểu, không phụ thuộc session config.
 - Ngoài 17 domain: `flyway_schema_history` (`public`), extension `vector`/`pg_textsearch` (`public`), `pgmq` + các queue (schema riêng) — extension gắn database, không theo bảng.
 - V1..V53 bất khả xâm: bảng sinh ra ở `public`, V54 dời. Body plpgsql resolve tên bảng lúc **fire** — hàm `enqueue_embed_job` (V46) đọc `upload` unqualified nên được V54 tạo lại với body qualified; `set_updated_at` (V1) chỉ đụng `NEW`, `enqueue_upload_gc` (V37) chỉ gọi `pgmq` nên giữ nguyên.
-- Guard kép: `DbSchemaQualificationTest` quét mã nguồn (cấm SQL thiếu prefix; seed của 9 migration-replay test được phép `public.` vì chúng cố ý thao tác trạng thái pre-V54) + `DbDomainSchemaTest` đối chiếu `information_schema` (đủ 60 bảng đúng schema, `public` không còn bảng app — bắt luôn pin stale kiểu `product_review` đã bị V11 drop).
+- Guard kép: `DbSchemaQualificationTest` quét mã nguồn (cấm SQL thiếu prefix; seed của 9 migration-replay test được phép `public.` vì chúng cố ý thao tác trạng thái pre-V54) + `DbDomainSchemaTest` đối chiếu `information_schema` (đủ 61 bảng đúng schema, `public` không còn bảng app — bắt luôn pin stale kiểu `product_review` đã bị V11 drop).
 
 ## Authz seller — luật phân quyền
 

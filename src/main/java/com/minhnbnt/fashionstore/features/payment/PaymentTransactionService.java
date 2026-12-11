@@ -111,6 +111,20 @@ public class PaymentTransactionService {
         return transactions.findLockedById(id);
     }
 
+    @Transactional
+    public boolean tryRecordTransfer(
+        UUID transactionId,
+        String provider,
+        @Nullable String bankTransactionId,
+        long amount,
+        @Nullable String transferContent,
+        @Nullable String rawPayload
+    ) {
+        return transactions.tryRecordTransfer(
+            transactionId, provider, bankTransactionId, amount, transferContent, rawPayload
+        );
+    }
+
     @Transactional(readOnly = true)
     public List<PaymentTransaction> searchForAdmin(
         @Nullable PaymentTransactionStatus status,

@@ -70,10 +70,14 @@ public class PaymentFlowService {
         var tx = paymentTransactions.findLockedById(txId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment transaction not found"));
 
-        if (tx.getStatus() == PaymentTransactionStatus.SUCCESS
-            || (bankTransactionId != null
-                && !bankTransactionId.isBlank()
-                && bankTransactionId.equals(tx.getBankTransactionId()))) {
+        var now = clock.instant();
+
+        // Ledger append-only là nền idempotency: insert-first trong tx đã khóa order+transaction.
+        // Replay (kể cả không liên tiếp) bị unique (provider, bank_transaction_id) chặn.
+        var isNewTransfer = paymentTransactions.tryRecordTransfer(
+            txId, tx.getProvider(), bankTransactionId, transferAmount, transferContent, rawPayload
+        );
+        if (!isNewTransfer) {
             return new TransferProcessResult(
                 TransferOutcome.ALREADY_PROCESSED,
                 tx.getTxnRef(),
@@ -83,7 +87,20 @@ public class PaymentFlowService {
             );
         }
 
-        var now = clock.instant();
+        if (tx.getStatus() == PaymentTransactionStatus.SUCCESS) {
+            // Khoản chuyển THẬT khác sau SUCCESS: ghi nhận tiền vào sổ và flag hoàn phần dư,
+            // thay vì nuốt mất như trước (ALREADY_PROCESSED chỉ còn dành cho replay trùng mã).
+            tx.recordAdditionalReceived(transferAmount, bankTransactionId, transferContent, rawPayload, now);
+            tx.addRefund(transferAmount, "Chuyển khoản thêm sau khi giao dịch đã thành công", now);
+            paymentTransactions.save(tx);
+            return new TransferProcessResult(
+                TransferOutcome.SUCCESS,
+                tx.getTxnRef(),
+                tx.getAmount(),
+                tx.getReceivedAmount(),
+                orderIds
+            );
+        }
         long effectiveHeld = tx.getReceivedAmount() + transferAmount - tx.alreadyRefundedAmount();
         if (effectiveHeld < tx.getAmount()) {
             tx.markUnderpaid(transferAmount, bankTransactionId, transferContent, rawPayload, now);

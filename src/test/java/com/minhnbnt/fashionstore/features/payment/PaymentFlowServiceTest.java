@@ -244,6 +244,79 @@ class PaymentFlowServiceTest {
     }
 
     @Test
+    void nonConsecutiveReplayedTransferIsNotCountedTwice() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var suffix = UUID.randomUUID().toString().substring(0, 8);
+        var shopId = approvedShop(ownerId, "flow-replay-" + suffix);
+        var variantId = variantInShop(ownerId, shopId, "ao-replay-" + suffix, "SKU-REPLAY-" + suffix, 10);
+
+        var created = orders.checkout(
+            buyerId,
+            new CheckoutRequest(
+                shopId,
+                List.of(new CheckoutItemRequest(variantId, 1)),
+                "An",
+                "0901234567",
+                "Ha Noi",
+                PaymentMethod.VIETQR
+            )
+        );
+        var txnRef = Objects.requireNonNull(created.paymentTxnRef());
+
+        var first = paymentFlow.processIncomingTransfer("CK " + txnRef, 50_000L, "FT-1", "{}");
+        assertThat(first.outcome()).isEqualTo(TransferOutcome.UNDERPAID);
+        var second = paymentFlow.processIncomingTransfer("CK " + txnRef, 50_000L, "FT-2", "{}");
+        assertThat(second.outcome()).isEqualTo(TransferOutcome.UNDERPAID);
+
+        var replay = paymentFlow.processIncomingTransfer("CK " + txnRef, 50_000L, "FT-1", "{}");
+        assertThat(replay.outcome()).isEqualTo(TransferOutcome.ALREADY_PROCESSED);
+
+        var session = paymentFlow.getSessionForViewer(buyerId, false, txnRef);
+        assertThat(session.receivedAmount()).isEqualTo(100_000L);
+        assertThat(session.status()).isEqualTo("UNDERPAID");
+    }
+
+    @Test
+    void distinctTransferAfterSuccessIsRecordedAsRefundPendingExcess() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var suffix = UUID.randomUUID().toString().substring(0, 8);
+        var shopId = approvedShop(ownerId, "flow-overshoot-" + suffix);
+        var variantId = variantInShop(ownerId, shopId, "ao-overshoot-" + suffix, "SKU-OVER-" + suffix, 10);
+
+        var created = orders.checkout(
+            buyerId,
+            new CheckoutRequest(
+                shopId,
+                List.of(new CheckoutItemRequest(variantId, 1)),
+                "An",
+                "0901234567",
+                "Ha Noi",
+                PaymentMethod.VIETQR
+            )
+        );
+        var txnRef = Objects.requireNonNull(created.paymentTxnRef());
+
+        var paid = paymentFlow.processIncomingTransfer("CK " + txnRef, 130_000L, "FT-1", "{}");
+        assertThat(paid.outcome()).isEqualTo(TransferOutcome.SUCCESS);
+
+        var extra = paymentFlow.processIncomingTransfer("CK " + txnRef, 20_000L, "FT-2", "{}");
+        assertThat(extra.outcome()).isEqualTo(TransferOutcome.SUCCESS);
+
+        var session = paymentFlow.getSessionForViewer(buyerId, false, txnRef);
+        assertThat(session.receivedAmount()).isEqualTo(150_000L);
+        assertThat(session.refundStatus()).isEqualTo("PENDING");
+        assertThat(session.refundAmount()).isEqualTo(20_000L);
+
+        var replayExtra = paymentFlow.processIncomingTransfer("CK " + txnRef, 20_000L, "FT-2", "{}");
+        assertThat(replayExtra.outcome()).isEqualTo(TransferOutcome.ALREADY_PROCESSED);
+        var afterReplay = paymentFlow.getSessionForViewer(buyerId, false, txnRef);
+        assertThat(afterReplay.receivedAmount()).isEqualTo(150_000L);
+        assertThat(afterReplay.refundAmount()).isEqualTo(20_000L);
+    }
+
+    @Test
     void lateTransferAfterOrderExpiredFlagsOrderAndTransactionForRefund() {
         var ownerId = mirroredUser();
         var buyerId = mirroredUser();

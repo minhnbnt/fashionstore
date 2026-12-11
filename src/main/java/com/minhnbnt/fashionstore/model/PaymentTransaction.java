@@ -170,6 +170,25 @@ public class PaymentTransaction implements Persistable<UUID> {
         this.updatedAt = now;
     }
 
+    /**
+     * Ghi nhận thêm một khoản chuyển tiền riêng lẻ tới sau khi giao dịch đã SUCCESS:
+     * tiền thật vào sổ (receivedAmount tăng) nhưng trạng thái giữ nguyên — phần dư
+     * được xử lý bằng {@link #addRefund}.
+     */
+    public void recordAdditionalReceived(
+        long transferAmount,
+        @Nullable String bankTransactionId,
+        @Nullable String transferContent,
+        @Nullable String rawPayload,
+        Instant now
+    ) {
+        this.receivedAmount = this.receivedAmount + transferAmount;
+        this.bankTransactionId = bankTransactionId;
+        this.transferContent = transferContent;
+        this.rawPayload = rawPayload;
+        this.updatedAt = now;
+    }
+
     public void markExpired(Instant now) {
         if (this.status == PaymentTransactionStatus.PENDING) {
             this.status = PaymentTransactionStatus.EXPIRED;

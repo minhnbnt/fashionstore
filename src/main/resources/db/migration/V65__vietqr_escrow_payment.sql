@@ -111,6 +111,24 @@ CREATE TABLE payment.payment_transaction_order (
 );
 CREATE INDEX idx_pto_order ON payment.payment_transaction_order (order_id);
 
+-- Append-only ledger of every incoming transfer: the idempotency foundation.
+-- Dedup key is (transaction_id, provider, bank_transaction_id); rows without a bank transaction
+-- id cannot be deduped and are recorded for audit only.
+CREATE TABLE payment.payment_transfer (
+    id UUID PRIMARY KEY,
+    transaction_id UUID NOT NULL REFERENCES payment.payment_transaction (id) ON DELETE CASCADE,
+    provider TEXT NOT NULL DEFAULT 'VIETQR',
+    bank_transaction_id TEXT,
+    amount BIGINT NOT NULL CHECK (amount >= 0),
+    transfer_content TEXT,
+    raw_payload TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX uq_payment_transfer_bank_tx
+    ON payment.payment_transfer (transaction_id, provider, bank_transaction_id)
+    WHERE bank_transaction_id IS NOT NULL;
+CREATE INDEX idx_payment_transfer_tx ON payment.payment_transfer (transaction_id);
+
 ALTER TABLE shop.seller_settlement DROP CONSTRAINT IF EXISTS seller_settlement_status_check;
 ALTER TABLE shop.seller_settlement ADD CONSTRAINT seller_settlement_status_check
     CHECK (status IN ('HOLDING', 'RELEASED', 'WITHDRAWN', 'CANCELLED'));

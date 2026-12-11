@@ -102,6 +102,42 @@ public class PaymentTransactionRepository {
         return tx;
     }
 
+    /**
+     * Ghi một khoản chuyển tiền vào ledger append-only. Trả về {@code false} khi
+     * {@code (transaction, provider, bankTransactionId)} đã tồn tại (webhook replay — kể cả
+     * không liên tiếp). Khoản không có mã giao dịch ngân hàng không dedupe được
+     * nên luôn ghi sổ và trả về {@code true} (chỉ để audit).
+     */
+    public boolean tryRecordTransfer(
+        UUID transactionId,
+        String provider,
+        @Nullable String bankTransactionId,
+        long amount,
+        @Nullable String transferContent,
+        @Nullable String rawPayload
+    ) {
+        var hasBankTxId = bankTransactionId != null && !bankTransactionId.isBlank();
+        var sql = """
+            INSERT INTO payment.payment_transfer (
+                id, transaction_id, provider, bank_transaction_id, amount, transfer_content, raw_payload
+            ) VALUES (
+                :id, :transactionId, :provider, :bankTransactionId, :amount, :transferContent, :rawPayload
+            )
+            """ + (hasBankTxId
+                ? "ON CONFLICT (transaction_id, provider, bank_transaction_id) WHERE bank_transaction_id IS NOT NULL DO NOTHING"
+                : "");
+        var updated = jdbc.sql(sql)
+            .param("id", UUID.randomUUID())
+            .param("transactionId", transactionId)
+            .param("provider", provider)
+            .param("bankTransactionId", bankTransactionId)
+            .param("amount", amount)
+            .param("transferContent", transferContent)
+            .param("rawPayload", rawPayload)
+            .update();
+        return updated == 1;
+    }
+
     public void linkOrders(UUID transactionId, List<UUID> orderIds) {
         if (orderIds.isEmpty()) {
             return;
