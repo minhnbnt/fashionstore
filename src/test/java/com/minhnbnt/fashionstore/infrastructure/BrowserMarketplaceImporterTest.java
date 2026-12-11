@@ -24,6 +24,7 @@ import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Profile;
 import org.springframework.test.context.TestPropertySource;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
@@ -480,11 +481,14 @@ class BrowserMarketplaceImporterTest {
     }
 
     @Test
-    void gatedBehindProperty() {
+    void gatedBehindPropertyAndDevProfile() {
         var conditional = BrowserMarketplaceImporter.class.getAnnotation(ConditionalOnProperty.class);
         assertThat(conditional).isNotNull();
         assertThat(conditional.name()).containsExactly("app.browser-import.enabled");
         assertThat(conditional.havingValue()).isEqualTo("true");
+        var profile = BrowserMarketplaceImporter.class.getAnnotation(Profile.class);
+        assertThat(profile).isNotNull();
+        assertThat(profile.value()).containsExactly("dev");
     }
 
     private void assertUploadExistsOnS3(@Nullable UUID uploadId) {

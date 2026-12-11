@@ -31,6 +31,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -60,6 +61,7 @@ import java.util.UUID;
 
 /** Imports the local multi-shop and deep PDP product manifests produced by the Playwright scraper. */
 @Component
+@Profile("dev")
 @ConditionalOnProperty(name = "app.browser-import.enabled", havingValue = "true")
 @Slf4j
 public class BrowserMarketplaceImporter implements ApplicationRunner {
