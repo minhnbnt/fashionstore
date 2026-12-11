@@ -12,17 +12,15 @@ class ProductQuestionTest {
     void createInitializesWithUnansweredAndNewRecord() {
         var code = "Q-123456";
         var productId = UUID.randomUUID();
-        var shopId = UUID.randomUUID();
         var askerId = UUID.randomUUID();
         var askerName = "John Doe";
         var content = "Is this item available?";
 
-        var question = ProductQuestion.create(code, productId, shopId, askerId, askerName, content);
+        var question = ProductQuestion.create(code, productId, askerId, askerName, content);
 
         assertThat(question.getId()).isNotNull();
         assertThat(question.getCode()).isEqualTo(code);
         assertThat(question.getProductId()).isEqualTo(productId);
-        assertThat(question.getShopId()).isEqualTo(shopId);
         assertThat(question.getAskerId()).isEqualTo(askerId);
         assertThat(question.getAskerDisplayName()).isEqualTo(askerName);
         assertThat(question.getContent()).isEqualTo(content);
@@ -39,7 +37,6 @@ class ProductQuestionTest {
     void editContentUpdatesContentAndTimestamps() {
         var question = ProductQuestion.create(
             "Q-123456",
-            UUID.randomUUID(),
             UUID.randomUUID(),
             UUID.randomUUID(),
             "John Doe",
@@ -59,7 +56,6 @@ class ProductQuestionTest {
             "Q-123456",
             UUID.randomUUID(),
             UUID.randomUUID(),
-            UUID.randomUUID(),
             "John Doe",
             "Initial content"
         );
@@ -73,7 +69,6 @@ class ProductQuestionTest {
     void markAnsweredDoesNothingWhenClosed() {
         var question = ProductQuestion.create(
             "Q-123456",
-            UUID.randomUUID(),
             UUID.randomUUID(),
             UUID.randomUUID(),
             "John Doe",
@@ -92,7 +87,6 @@ class ProductQuestionTest {
             "Q-123456",
             UUID.randomUUID(),
             UUID.randomUUID(),
-            UUID.randomUUID(),
             "John Doe",
             "Initial content"
         );
@@ -109,7 +103,6 @@ class ProductQuestionTest {
             "Q-123456",
             UUID.randomUUID(),
             UUID.randomUUID(),
-            UUID.randomUUID(),
             "John Doe",
             "Initial content"
         );
@@ -124,7 +117,6 @@ class ProductQuestionTest {
     void closeSetsStatusClosedAndRecordsClosedBy() {
         var question = ProductQuestion.create(
             "Q-123456",
-            UUID.randomUUID(),
             UUID.randomUUID(),
             UUID.randomUUID(),
             "John Doe",
@@ -145,7 +137,6 @@ class ProductQuestionTest {
             "Q-123456",
             UUID.randomUUID(),
             UUID.randomUUID(),
-            UUID.randomUUID(),
             "John Doe",
             "Initial content"
         );
@@ -162,7 +153,6 @@ class ProductQuestionTest {
     void reopenClearsClosedAtAndSetsUnansweredWhenNoShopAnswer() {
         var question = ProductQuestion.create(
             "Q-123456",
-            UUID.randomUUID(),
             UUID.randomUUID(),
             UUID.randomUUID(),
             "John Doe",

@@ -36,6 +36,8 @@ public class UserService {
 
     private final UserAdminQueryRepository adminQueries;
 
+    private final UserCurrentStatusRepository currentStatuses;
+
     private final UploadRepository uploads;
 
     private final S3UrlService s3Urls;
@@ -91,9 +93,14 @@ public class UserService {
     @Transactional
     public UserResponse lock(@NonNull UUID adminId, @NonNull UUID userId, @NonNull String reason) {
         var profile = lockedProfile(userId);
+        var current = currentStatuses.findCurrent(userId);
 
-        profile.lock(reason);
-        users.save(profile);
+        if (profile.getRole() == UserRole.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Admin accounts cannot be locked");
+        }
+        if (current.status() != AccountStatus.ACTIVE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only active accounts can be locked");
+        }
 
         histories.save(UserStatusHistory.record(
             userId,
@@ -108,9 +115,11 @@ public class UserService {
     @Transactional
     public UserResponse unlock(@NonNull UUID adminId, @NonNull UUID userId) {
         var profile = lockedProfile(userId);
+        var current = currentStatuses.findCurrent(userId);
 
-        profile.unlock();
-        users.save(profile);
+        if (current.status() != AccountStatus.LOCKED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only locked accounts can be unlocked");
+        }
 
         histories.save(UserStatusHistory.record(userId, AccountStatus.LOCKED, AccountStatus.ACTIVE, adminId, ""));
         return toResponse(profile);
@@ -152,14 +161,15 @@ public class UserService {
         if (profile == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
         }
+        var current = currentStatuses.findCurrent(userId);
         return new AdminUserResponse(
             profile.getId(),
             profile.getEmail(),
             profile.getDisplayName(),
             avatarUrlOf(profile),
             profile.getRole().name(),
-            profile.getStatus().name(),
-            profile.getStatusReason(),
+            current.status().name(),
+            current.reason(),
             profile.getCreatedAt()
         );
     }
@@ -222,14 +232,15 @@ public class UserService {
     }
 
     private UserResponse toResponse(UserProfile profile) {
+        var current = currentStatuses.findCurrent(profile.getId());
         return new UserResponse(
             profile.getId(),
             profile.getEmail(),
             profile.getDisplayName(),
             avatarUrlOf(profile),
             profile.getRole().name(),
-            profile.getStatus().name(),
-            profile.getStatusReason(),
+            current.status().name(),
+            current.reason(),
             profile.getCreatedAt()
         );
     }

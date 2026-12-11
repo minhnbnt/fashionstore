@@ -11,7 +11,7 @@ import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("shop_role")
+@Table(schema = "shop", name = "shop_role")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class ShopRole implements Persistable<UUID> {

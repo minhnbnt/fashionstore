@@ -11,10 +11,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Ghim query findAccess: role STAFF có role_id thì trả permissions, role_id null thì mảng rỗng,
@@ -74,8 +76,13 @@ class ShopMemberRepositoryIntegrationTest {
         assertThat(access.permissions()).isNotNull().isEmpty();
     }
 
+    /**
+     * Audit 2026-12-05 mục 8b: role_id phải thuộc cùng shop (composite FK
+     * shop_member (shop_id, role_id) → shop_role (shop_id, id)). Trước đây DB cho gắn role
+     * lệch shop và code JOIN lọc rơi ra — member mất quyền im lặng; giờ DB chặn ngay.
+     */
     @Test
-    void findAccessReturnsEmptyPermissionsWhenRoleBelongsToAnotherShop() {
+    void shopMemberRejectsRoleFromAnotherShop() {
         var ownerId = user();
         var shopId = shop(ownerId);
         var otherShopId = shop(user());
@@ -88,13 +95,11 @@ class ShopMemberRepositoryIntegrationTest {
             false
         );
         roles.save(foreignRole);
-        members.add(ShopMember.staff(shopId, staffId, foreignRole.getId(), ownerId));
 
-        var access = members.findAccess(shopId, staffId).orElseThrow();
+        assertThatThrownBy(() -> members.add(ShopMember.staff(shopId, staffId, foreignRole.getId(), ownerId)))
+            .isInstanceOf(DataIntegrityViolationException.class);
 
-        assertThat(access.role().name()).isEqualTo("STAFF");
-        assertThat(access.roleId()).isEqualTo(foreignRole.getId());
-        assertThat(access.permissions()).isNotNull().isEmpty();
+        assertThat(members.findAccess(shopId, staffId)).isEmpty();
     }
 
     @Test

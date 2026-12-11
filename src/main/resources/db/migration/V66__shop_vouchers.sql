@@ -1,6 +1,9 @@
-CREATE TABLE shop_voucher (
+-- V66__shop_vouchers.sql (renumbered from V50 when rebasing onto master >= V64;
+-- schema-qualified per V54 domain layout)
+
+CREATE TABLE shop.shop_voucher (
     id UUID PRIMARY KEY,
-    shop_id UUID NOT NULL REFERENCES shop (id) ON DELETE CASCADE,
+    shop_id UUID NOT NULL REFERENCES shop.shop (id) ON DELETE CASCADE,
     code TEXT NOT NULL,
     name TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
@@ -19,7 +22,7 @@ CREATE TABLE shop_voucher (
     starts_at TIMESTAMPTZ NOT NULL,
     ends_at TIMESTAMPTZ NOT NULL,
     active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
+    created_by UUID REFERENCES identity.user_profile (id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (shop_id, code),
@@ -28,25 +31,29 @@ CREATE TABLE shop_voucher (
 );
 
 CREATE INDEX idx_shop_voucher_shop_active
-    ON shop_voucher (shop_id, active, starts_at, ends_at);
+    ON shop.shop_voucher (shop_id, active, starts_at, ends_at);
 
-CREATE TABLE shop_voucher_product (
-    voucher_id UUID NOT NULL REFERENCES shop_voucher (id) ON DELETE CASCADE,
-    product_id UUID NOT NULL REFERENCES product (id) ON DELETE CASCADE,
+-- Backstop updated_at per V52 convention (guarded by DbAuditCleanupSchemaTest for shop schema).
+CREATE TRIGGER trg_shop_voucher_updated BEFORE UPDATE ON shop.shop_voucher
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE shop.shop_voucher_product (
+    voucher_id UUID NOT NULL REFERENCES shop.shop_voucher (id) ON DELETE CASCADE,
+    product_id UUID NOT NULL REFERENCES catalog.product (id) ON DELETE CASCADE,
     PRIMARY KEY (voucher_id, product_id)
 );
-CREATE INDEX idx_svp_product ON shop_voucher_product (product_id);
+CREATE INDEX idx_svp_product ON shop.shop_voucher_product (product_id);
 
-ALTER TABLE orders ADD COLUMN IF NOT EXISTS voucher_id UUID REFERENCES shop_voucher (id) ON DELETE SET NULL;
-ALTER TABLE orders ADD COLUMN IF NOT EXISTS voucher_code TEXT;
-ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_amount BIGINT NOT NULL DEFAULT 0
+ALTER TABLE orders.orders ADD COLUMN IF NOT EXISTS voucher_id UUID REFERENCES shop.shop_voucher (id) ON DELETE SET NULL;
+ALTER TABLE orders.orders ADD COLUMN IF NOT EXISTS voucher_code TEXT;
+ALTER TABLE orders.orders ADD COLUMN IF NOT EXISTS discount_amount BIGINT NOT NULL DEFAULT 0
     CHECK (discount_amount >= 0);
 
-ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_check;
-ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_total_math_check;
-ALTER TABLE orders ADD CONSTRAINT orders_total_math_check
+ALTER TABLE orders.orders DROP CONSTRAINT IF EXISTS orders_check;
+ALTER TABLE orders.orders DROP CONSTRAINT IF EXISTS orders_total_math_check;
+ALTER TABLE orders.orders ADD CONSTRAINT orders_total_math_check
     CHECK (discount_amount <= subtotal AND total = subtotal + shipping_fee - discount_amount);
 
 CREATE INDEX IF NOT EXISTS idx_orders_buyer_voucher
-    ON orders (buyer_id, voucher_id)
+    ON orders.orders (buyer_id, voucher_id)
     WHERE voucher_id IS NOT NULL AND status <> 'CANCELLED';

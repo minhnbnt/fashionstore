@@ -9,13 +9,16 @@ import org.springframework.data.annotation.PersistenceCreator;
 import org.springframework.data.annotation.Transient;
 import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Table;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("user_profile")
+/**
+ * Trạng thái tài khoản ({@code ACTIVE}/{@code LOCKED}) KHÔNG nằm ở đây — derive từ dòng mới nhất
+ * của {@code identity.user_status_history} (V57), không có dòng nào = ACTIVE. Đọc qua
+ * {@code UserCurrentStatusRepository}.
+ */
+@Table(schema = "identity", name = "user_profile")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class UserProfile implements Persistable<UUID> {
@@ -31,10 +34,6 @@ public class UserProfile implements Persistable<UUID> {
 
     private UserRole role;
 
-    private AccountStatus status;
-
-    private @Nullable String statusReason;
-
     private Instant createdAt;
 
     @Transient
@@ -42,8 +41,7 @@ public class UserProfile implements Persistable<UUID> {
     private boolean newRecord;
 
     public static UserProfile create(UUID id, String email, String displayName) {
-        return new UserProfile(
-            id, email, displayName, null, UserRole.CUSTOMER, AccountStatus.ACTIVE, null, Instant.now(), true);
+        return new UserProfile(id, email, displayName, null, UserRole.CUSTOMER, Instant.now(), true);
     }
 
     public void rename(String displayName) {
@@ -65,29 +63,6 @@ public class UserProfile implements Persistable<UUID> {
         if (granted.compareTo(role) > 0) {
             role = granted;
         }
-    }
-
-    public boolean isLocked() {
-        return status == AccountStatus.LOCKED;
-    }
-
-    public void lock(String reason) {
-        if (role == UserRole.ADMIN) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Admin accounts cannot be locked");
-        }
-        if (status != AccountStatus.ACTIVE) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only active accounts can be locked");
-        }
-        status = AccountStatus.LOCKED;
-        statusReason = reason;
-    }
-
-    public void unlock() {
-        if (status != AccountStatus.LOCKED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only locked accounts can be unlocked");
-        }
-        status = AccountStatus.ACTIVE;
-        statusReason = null;
     }
 
     @Override

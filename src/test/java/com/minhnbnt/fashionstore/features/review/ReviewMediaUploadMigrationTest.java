@@ -74,29 +74,29 @@ class ReviewMediaUploadMigrationTest {
         try (var connection = connection(); var statement = connection.createStatement()) {
 
             statement.execute("""
-                INSERT INTO user_profile (id, email, display_name)
+                INSERT INTO public.user_profile (id, email, display_name)
                 VALUES ('%s', 'legacy-reviewer@t.local', 'Legacy Reviewer')
                 """.formatted(BUYER_ID));
 
             statement.execute("""
-                INSERT INTO shop (id, name, slug)
+                INSERT INTO public.shop (id, name, slug)
                 VALUES ('%s', 'Legacy Shop', 'legacy-review-shop')
                 """.formatted(SHOP_ID));
 
             statement.execute("""
-                INSERT INTO product (id, shop_id, name, slug)
+                INSERT INTO public.product (id, shop_id, name, slug)
                 VALUES ('%s', '%s', 'Legacy Ao', 'legacy-review-ao')
                 """.formatted(PRODUCT_ID, SHOP_ID));
 
             // Review có 2 ảnh + 1 video.
             statement.execute("""
-                INSERT INTO review (id, product_id, buyer_id, buyer_display_name, stars, image_keys, video_key)
+                INSERT INTO public.review (id, product_id, buyer_id, buyer_display_name, stars, image_keys, video_key)
                 VALUES ('%s', '%s', '%s', 'Legacy Reviewer', 5, '{%s,%s}', '%s')
                 """.formatted(REVIEW_WITH_MEDIA_ID, PRODUCT_ID, BUYER_ID, IMAGE_KEY_1, IMAGE_KEY_2, VIDEO_KEY));
 
             // Review chỉ có chữ — image_keys rỗng, video_key NULL.
             statement.execute("""
-                INSERT INTO review (id, product_id, buyer_id, buyer_display_name, stars)
+                INSERT INTO public.review (id, product_id, buyer_id, buyer_display_name, stars)
                 VALUES ('%s', '%s', '%s', 'Legacy Reviewer', 4)
                 """.formatted(REVIEW_TEXT_ONLY_ID, PRODUCT_ID, BUYER_ID));
         }
@@ -130,8 +130,8 @@ class ReviewMediaUploadMigrationTest {
     void imageKeysBackfillInArrayOrder() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement("""
-            SELECT u.s3_key, rm.sort_order FROM review_media rm
-            JOIN upload u ON u.id = rm.upload_id
+            SELECT u.s3_key, rm.sort_order FROM review.review_media rm
+            JOIN upload.upload u ON u.id = rm.upload_id
             WHERE rm.review_id = ? AND rm.kind = 'IMAGE'
             ORDER BY rm.sort_order
             """)) {
@@ -157,8 +157,8 @@ class ReviewMediaUploadMigrationTest {
     void videoBackfillsAsVideoKindAfterImages() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement("""
-            SELECT u.s3_key, rm.sort_order FROM review_media rm
-            JOIN upload u ON u.id = rm.upload_id
+            SELECT u.s3_key, rm.sort_order FROM review.review_media rm
+            JOIN upload.upload u ON u.id = rm.upload_id
             WHERE rm.review_id = ? AND rm.kind = 'VIDEO'
             """)) {
 
@@ -179,7 +179,7 @@ class ReviewMediaUploadMigrationTest {
     void textOnlyReviewHasNoMediaRows() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement(
-            "SELECT COUNT(*) FROM review_media WHERE review_id = ?")) {
+            "SELECT COUNT(*) FROM review.review_media WHERE review_id = ?")) {
 
             statement.setObject(1, REVIEW_TEXT_ONLY_ID);
 
@@ -197,7 +197,7 @@ class ReviewMediaUploadMigrationTest {
         // "Vệ sĩ" (design D5): consumer GC xoá upload đang bị tham chiếu phải nổ constraint.
         assertThatThrownBy(() -> {
             try (var connection = connection(); var statement = connection.createStatement()) {
-                statement.execute("DELETE FROM upload WHERE s3_key = '" + IMAGE_KEY_1 + "'");
+                statement.execute("DELETE FROM upload.upload WHERE s3_key = '" + IMAGE_KEY_1 + "'");
             }
         }).isInstanceOf(SQLException.class);
     }

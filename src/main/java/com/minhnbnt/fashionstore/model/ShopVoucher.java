@@ -17,7 +17,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-@Table("shop_voucher")
+@Table(schema = "shop", name = "shop_voucher")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class ShopVoucher implements Persistable<UUID> {

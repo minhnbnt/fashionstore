@@ -59,6 +59,15 @@ public class RevenueService {
 
     private final ConfigAuditService configAudit;
 
+    /**
+     * Số dư khả dụng = settlement RELEASED trừ đi các withdrawal chưa bị REJECTED
+     * (rút xong số dư giảm ngay, REJECTED hoàn lại). Phải gọi trong transaction;
+     * nơi cần chống đua gọi {@code lockReleasedByShopId} trước để tuần tự hoá theo shop.
+     */
+    private long availableBalance(UUID shopId) {
+        return settlements.sumAvailableBalance(shopId) - withdrawals.sumActiveAmount(shopId);
+    }
+
     @Transactional
     public void createSettlementForOrder(UUID shopId, UUID orderId, long grossAmount) {
         var existing = settlements.findByOrderId(orderId).orElse(null);
@@ -118,7 +127,7 @@ public class RevenueService {
         access.requireShopPermission(userId, shopId, ShopPermission.REVENUE_READ);
 
         var row = orders.sumDeliveredRevenue(shopId);
-        var walletBalance = settlements.sumAvailableBalance(shopId) - withdrawals.sumActiveWithdrawals(shopId);
+        var walletBalance = availableBalance(shopId);
         var holdingBalance = settlements.sumHoldingBalance(shopId);
 
         return new RevenueSummaryResponse(
@@ -203,9 +212,10 @@ public class RevenueService {
     ) {
         access.requireShopPermission(userId, request.shopId(), ShopPermission.REVENUE_WITHDRAW);
 
+        // FOR UPDATE trên settlement RELEASED: hai withdrawal song song được tuần tự hoá,
+        // cái sau tính số dư sau khi cái trước đã commit (audit 2026-12-05 mục 7).
         settlements.lockReleasedByShopId(request.shopId());
-        var available = settlements.sumAvailableBalance(request.shopId())
-            - withdrawals.sumActiveWithdrawals(request.shopId());
+        var available = availableBalance(request.shopId());
         if (request.amount() <= 0L || request.amount() > available) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient available balance");
         }

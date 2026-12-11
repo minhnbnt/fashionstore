@@ -11,7 +11,7 @@ import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("ai_conversation")
+@Table(schema = "ai", name = "ai_conversation")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class AiConversation implements Persistable<UUID> {

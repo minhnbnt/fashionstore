@@ -265,7 +265,7 @@ class PaymentFlowServiceTest {
         var txnRef = Objects.requireNonNull(created.paymentTxnRef());
         assertThat(catalog.findVariantById(variantId).orElseThrow().getStockQuantity()).isEqualTo(8);
 
-        jdbc.sql("UPDATE orders SET payment_expires_at = NOW() - INTERVAL '2 minutes' WHERE id = :id")
+        jdbc.sql("UPDATE orders.orders SET payment_expires_at = NOW() - INTERVAL '2 minutes' WHERE id = :id")
             .param("id", created.id())
             .update();
 
@@ -347,7 +347,7 @@ class PaymentFlowServiceTest {
         );
         assertThat(catalog.findVariantById(variantId).orElseThrow().getStockQuantity()).isEqualTo(8);
 
-        jdbc.sql("UPDATE orders SET payment_expires_at = NOW() - INTERVAL '1 minute' WHERE id = :id")
+        jdbc.sql("UPDATE orders.orders SET payment_expires_at = NOW() - INTERVAL '1 minute' WHERE id = :id")
             .param("id", created.id())
             .update();
 
@@ -629,8 +629,8 @@ class PaymentFlowServiceTest {
             assertThat(s1.txnRef()).isEqualTo(s2.txnRef());
             var pendingCount = jdbc.sql("""
                     SELECT COUNT(*)
-                    FROM payment_transaction pt
-                    JOIN payment_transaction_order pto ON pto.transaction_id = pt.id
+                    FROM payment.payment_transaction pt
+                    JOIN payment.payment_transaction_order pto ON pto.transaction_id = pt.id
                     WHERE pto.order_id = :orderId
                       AND pt.status = 'PENDING'
                     """)

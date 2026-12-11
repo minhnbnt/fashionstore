@@ -2,96 +2,55 @@ package com.minhnbnt.fashionstore.model;
 
 import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.server.ResponseStatusException;
-
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Từ V57, trạng thái shop và 2 mốc thời gian ({@code approved_at}/{@code submitted_at}) nằm ở
+ * {@code shop_status_history} — entity chỉ còn các side-effect KYC kèm theo khi đổi trạng thái.
+ * Guard state do {@code ShopService.transition()} đảm nhiệm dựa trên trạng thái derive,
+ * nên không test guard ở đây.
+ */
 class ShopTest {
 
     private static Shop pending() {
         return ShopTestFixtures.shop("Shop", "shop", "");
     }
 
-    private static Shop approved() {
-        var shop = pending();
-        shop.approve(UUID.randomUUID());
-        return shop;
-    }
-
     @Test
-    void newShopIsPendingAndSubmittedNow() {
+    void newShopHasPendingReviewKyc() {
         var shop = pending();
 
-        assertThat(shop.getStatus()).isEqualTo(ShopStatus.PENDING);
-        assertThat(shop.getSubmittedAt()).isNotNull();
-        assertThat(shop.getStatusReason()).isNull();
+        assertThat(shop.getKycStatus()).isEqualTo("PENDING_REVIEW");
     }
 
     @Test
-    void rejectStoresReason() {
+    void markApprovedSetsKycVerified() {
         var shop = pending();
 
-        shop.reject("Thiếu thông tin liên hệ");
+        shop.markApproved();
 
-        assertThat(shop.getStatus()).isEqualTo(ShopStatus.REJECTED);
-        assertThat(shop.getStatusReason()).isEqualTo("Thiếu thông tin liên hệ");
+        assertThat(shop.getKycStatus()).isEqualTo("VERIFIED");
     }
 
     @Test
-    void resubmitMovesRejectedBackToPendingAndClearsReason() {
-        var shop = pending();
-        shop.reject("Logo không hợp lệ");
-        var firstSubmit = shop.getSubmittedAt();
-
-        shop.resubmit();
-
-        assertThat(shop.getStatus()).isEqualTo(ShopStatus.PENDING);
-        assertThat(shop.getStatusReason()).isNull();
-        assertThat(shop.getSubmittedAt()).isAfterOrEqualTo(firstSubmit);
-    }
-
-    @Test
-    void resubmitOnlyFromRejected() {
-        var shop = approved();
-
-        assertThatThrownBy(shop::resubmit).isInstanceOf(ResponseStatusException.class);
-    }
-
-    @Test
-    void suspendApprovedShopStoresReason() {
-        var shop = approved();
-
-        shop.suspend("Bán hàng giả");
-
-        assertThat(shop.getStatus()).isEqualTo(ShopStatus.SUSPENDED);
-        assertThat(shop.getStatusReason()).isEqualTo("Bán hàng giả");
-    }
-
-    @Test
-    void suspendOnlyFromApproved() {
+    void markRejectedStoresKycRejectionReason() {
         var shop = pending();
 
-        assertThatThrownBy(() -> shop.suspend("Vi phạm")).isInstanceOf(ResponseStatusException.class);
+        shop.markRejected("Thiếu thông tin liên hệ");
+
+        assertThat(shop.getKycStatus()).isEqualTo("REJECTED");
+        assertThat(shop.getKycRejectionReason()).isEqualTo("Thiếu thông tin liên hệ");
     }
 
     @Test
-    void reinstateSuspendedShopClearsReason() {
-        var shop = approved();
-        shop.suspend("Bán hàng giả");
+    void markResubmittedResetsKyc() {
+        var shop = pending();
+        shop.markRejected("Logo không hợp lệ");
 
-        shop.reinstate();
+        shop.markResubmitted();
 
-        assertThat(shop.getStatus()).isEqualTo(ShopStatus.APPROVED);
-        assertThat(shop.getStatusReason()).isNull();
-    }
-
-    @Test
-    void reinstateOnlyFromSuspended() {
-        var shop = approved();
-
-        assertThatThrownBy(shop::reinstate).isInstanceOf(ResponseStatusException.class);
+        assertThat(shop.getKycStatus()).isEqualTo("PENDING_REVIEW");
+        assertThat(shop.getKycRejectionReason()).isNull();
     }
 }

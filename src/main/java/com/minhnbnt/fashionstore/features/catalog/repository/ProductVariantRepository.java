@@ -27,7 +27,7 @@ public interface ProductVariantRepository extends CrudRepository<ProductVariant,
      */
     @Modifying
     @Query("""
-        UPDATE product_variant
+        UPDATE catalog.product_variant
         SET stock_quantity = stock_quantity - :qty
         WHERE id = :id AND stock_quantity >= :qty
         """)
@@ -35,7 +35,7 @@ public interface ProductVariantRepository extends CrudRepository<ProductVariant,
 
     @Modifying
     @Query("""
-        UPDATE product_variant
+        UPDATE catalog.product_variant
         SET stock_quantity = stock_quantity + :qty
         WHERE id = :id
         """)

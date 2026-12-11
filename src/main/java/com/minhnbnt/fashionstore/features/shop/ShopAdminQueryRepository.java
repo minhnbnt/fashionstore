@@ -2,6 +2,7 @@ package com.minhnbnt.fashionstore.features.shop;
 
 import com.minhnbnt.fashionstore.dto.admin.AdminShopResponse;
 import com.minhnbnt.fashionstore.dto.admin.StatusHistoryResponse;
+import com.minhnbnt.fashionstore.features.identity.UserCurrentStatusRepository;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import com.minhnbnt.fashionstore.infrastructure.SqlLike;
 import com.minhnbnt.fashionstore.model.ShopStatus;
@@ -17,6 +18,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -33,23 +35,32 @@ import java.util.UUID;
 public class ShopAdminQueryRepository {
 
     private static final String BASE_FROM = """
-        FROM shop s
-        LEFT JOIN shop_member m ON m.shop_id = s.id AND m.role = 'OWNER'
-        LEFT JOIN user_profile u ON u.id = m.user_id
-        LEFT JOIN upload lg ON lg.id = s.logo_upload_id
-        LEFT JOIN upload bg ON bg.id = s.banner_upload_id
-        LEFT JOIN upload df ON df.id = s.id_front_upload_id
-        LEFT JOIN upload db ON db.id = s.id_back_upload_id
-        LEFT JOIN upload ds ON ds.id = s.id_selfie_upload_id
-        LEFT JOIN upload bc ON bc.id = s.business_cert_upload_id
+        FROM shop.shop s
+        LEFT JOIN shop.shop_member m ON m.shop_id = s.id AND m.role = 'OWNER'
+        LEFT JOIN identity.user_profile u ON u.id = m.user_id
+        LEFT JOIN upload.upload lg ON lg.id = s.logo_upload_id
+        LEFT JOIN upload.upload bg ON bg.id = s.banner_upload_id
+        LEFT JOIN upload.upload df ON df.id = s.id_front_upload_id
+        LEFT JOIN upload.upload db ON db.id = s.id_back_upload_id
+        LEFT JOIN upload.upload ds ON ds.id = s.id_selfie_upload_id
+        LEFT JOIN upload.upload bc ON bc.id = s.business_cert_upload_id
         """;
 
     private static final String SELECT = """
         SELECT s.id, s.name, s.slug, s.description,
                lg.s3_key AS logo_s3_key, bg.s3_key AS banner_s3_key,
-               s.status, s.status_reason,
-               u.id AS owner_id, u.email AS owner_email, u.display_name AS owner_name, u.status AS owner_status,
-               s.submitted_at, s.approved_at, s.created_at, s.updated_at,
+               """ + ShopCurrentStatusRepository.CURRENT_STATUS_SQL + """
+                AS status,
+               """ + ShopCurrentStatusRepository.CURRENT_REASON_SQL + """
+                AS status_reason,
+               u.id AS owner_id, u.email AS owner_email, u.display_name AS owner_name,
+               """ + UserCurrentStatusRepository.CURRENT_STATUS_SQL + """
+                AS owner_status,
+               """ + ShopCurrentStatusRepository.SUBMITTED_AT_SQL + """
+                AS submitted_at,
+               """ + ShopCurrentStatusRepository.APPROVED_AT_SQL + """
+                AS approved_at,
+               s.created_at, s.updated_at,
                s.phone, s.address, s.legal_name, s.id_number, s.id_issued_date, s.id_issued_place,
                s.tax_code, df.s3_key AS id_front_s3_key, db.s3_key AS id_back_s3_key,
                ds.s3_key AS id_selfie_s3_key, bc.s3_key AS business_cert_s3_key,
@@ -94,8 +105,8 @@ public class ShopAdminQueryRepository {
     public List<StatusHistoryResponse> history(UUID shopId) {
         var sql = """
             SELECT h.from_status, h.to_status, h.changed_by, u.email AS changed_by_email, h.reason, h.created_at
-            FROM shop_status_history h
-            LEFT JOIN user_profile u ON u.id = h.changed_by
+            FROM shop.shop_status_history h
+            LEFT JOIN identity.user_profile u ON u.id = h.changed_by
             WHERE h.shop_id = :shop
             ORDER BY h.created_at, h.id
             """;
@@ -119,7 +130,18 @@ public class ShopAdminQueryRepository {
             counts.put(status, 0L);
         }
 
-        var rows = jdbc.sql("SELECT status, count(*) AS total FROM shop GROUP BY status")
+        var rows = jdbc.sql("""
+                SELECT cur.status, count(*) AS total
+                FROM shop.shop s
+                JOIN LATERAL (
+                    SELECT h.to_status AS status
+                    FROM shop.shop_status_history h
+                    WHERE h.shop_id = s.id
+                    ORDER BY h.created_at DESC, h.id DESC
+                    LIMIT 1
+                ) cur ON true
+                GROUP BY cur.status
+                """)
             .query((rs, rowNum) -> Map.entry(ShopStatus.valueOf(rs.getString("status")), rs.getLong("total")))
             .list();
         for (var row : rows) {
@@ -135,7 +157,7 @@ public class ShopAdminQueryRepository {
     public Map<LocalDate, Long> countCreatedPerDay(Instant from, ZoneId zone) {
         var sql = """
             SELECT (created_at AT TIME ZONE :zone)::date AS day, count(*) AS total
-            FROM shop
+            FROM shop.shop
             WHERE created_at >= :from
             GROUP BY day
             """;
@@ -157,9 +179,12 @@ public class ShopAdminQueryRepository {
     public List<UUID> findApprovedShopIdsOwnedBy(UUID userId) {
         var sql = """
             SELECT s.id
-            FROM shop s
-            JOIN shop_member m ON m.shop_id = s.id
-            WHERE m.user_id = :user AND m.role = 'OWNER' AND s.status = 'APPROVED'
+            FROM shop.shop s
+            JOIN shop.shop_member m ON m.shop_id = s.id
+            WHERE m.user_id = :user AND m.role = 'OWNER'
+              AND
+            """ + ShopCurrentStatusRepository.CURRENT_STATUS_SQL + """
+            = 'APPROVED'
             ORDER BY s.created_at
             """;
 
@@ -178,7 +203,7 @@ public class ShopAdminQueryRepository {
         clauses.add("TRUE");
 
         if (status != null) {
-            clauses.add("s.status = :status");
+            clauses.add(ShopCurrentStatusRepository.CURRENT_STATUS_SQL + " = :status");
             params.put("status", status.name());
         }
 
@@ -195,7 +220,7 @@ public class ShopAdminQueryRepository {
      */
     private static String orderOf(@Nullable ShopStatus status) {
         if (status == ShopStatus.PENDING) {
-            return "s.submitted_at ASC, s.id";
+            return ShopCurrentStatusRepository.SUBMITTED_AT_SQL + " ASC, s.id";
         }
         return "s.updated_at DESC, s.id";
     }
@@ -226,7 +251,7 @@ public class ShopAdminQueryRepository {
             rs.getString("address"),
             rs.getString("legal_name"),
             rs.getString("id_number"),
-            rs.getString("id_issued_date"),
+            idIssuedDateOf(rs),
             rs.getString("id_issued_place"),
             rs.getString("tax_code"),
             presignedUrlOf(rs.getString("id_front_s3_key")),
@@ -260,6 +285,18 @@ public class ShopAdminQueryRepository {
 
     private static Instant instantOf(ResultSet rs, String column) throws SQLException {
         return rs.getObject(column, OffsetDateTime.class).toInstant();
+    }
+
+    /**
+     * Cột {@code id_issued_date} là DATE từ V52; API trả chuỗi dd/MM/yyyy như trước
+     * (định dạng client nhận không đổi).
+     */
+    private static @Nullable String idIssuedDateOf(ResultSet rs) throws SQLException {
+        var value = rs.getObject("id_issued_date", LocalDate.class);
+        if (value == null) {
+            return null;
+        }
+        return value.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 
     private static @Nullable Instant nullableInstantOf(ResultSet rs, String column) throws SQLException {

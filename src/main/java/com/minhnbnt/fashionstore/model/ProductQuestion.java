@@ -13,7 +13,7 @@ import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("product_question")
+@Table(schema = "qna", name = "product_question")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class ProductQuestion implements Persistable<UUID> {
@@ -24,8 +24,6 @@ public class ProductQuestion implements Persistable<UUID> {
     private String code;
 
     private UUID productId;
-
-    private UUID shopId;
 
     private UUID askerId;
 
@@ -52,7 +50,6 @@ public class ProductQuestion implements Persistable<UUID> {
     public static ProductQuestion create(
         String code,
         UUID productId,
-        UUID shopId,
         UUID askerId,
         String askerDisplayName,
         String content
@@ -62,7 +59,6 @@ public class ProductQuestion implements Persistable<UUID> {
             UUID.randomUUID(),
             code,
             productId,
-            shopId,
             askerId,
             askerDisplayName,
             content,

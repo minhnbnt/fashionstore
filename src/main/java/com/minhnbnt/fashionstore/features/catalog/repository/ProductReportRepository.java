@@ -13,7 +13,7 @@ public interface ProductReportRepository extends CrudRepository<ProductReport, U
 
     @Query("""
         SELECT EXISTS (
-            SELECT 1 FROM product_report
+            SELECT 1 FROM qna.product_report
             WHERE product_id = :product AND reporter_id = :reporter AND source = 'USER' AND status = 'OPEN'
         )
         """)
@@ -24,7 +24,7 @@ public interface ProductReportRepository extends CrudRepository<ProductReport, U
      */
     @Modifying
     @Query("""
-        INSERT INTO product_report (id, product_id, source, reason, description, status, created_at)
+        INSERT INTO qna.product_report (id, product_id, source, reason, description, status, created_at)
         VALUES (:id, :product, 'SYSTEM', :reason, :description, 'OPEN', now())
         ON CONFLICT DO NOTHING
         """)
@@ -40,7 +40,7 @@ public interface ProductReportRepository extends CrudRepository<ProductReport, U
      */
     @Modifying
     @Query("""
-        UPDATE product_report
+        UPDATE qna.product_report
         SET status = :status, resolved_by = :admin, resolved_at = now(), resolution_note = :note
         WHERE product_id = :product AND status = 'OPEN'
         """)
@@ -51,6 +51,6 @@ public interface ProductReportRepository extends CrudRepository<ProductReport, U
         @Param("note") @Nullable String note
     );
 
-    @Query("SELECT count(*) FROM product_report WHERE status = 'OPEN'")
+    @Query("SELECT count(*) FROM qna.product_report WHERE status = 'OPEN'")
     long countOpen();
 }

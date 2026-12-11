@@ -4,6 +4,7 @@ import com.minhnbnt.fashionstore.dto.admin.AdminProductReportResponse;
 import com.minhnbnt.fashionstore.dto.admin.AdminProductResponse;
 import com.minhnbnt.fashionstore.dto.admin.BannedKeywordResponse;
 import com.minhnbnt.fashionstore.dto.admin.ProductModerationHistoryResponse;
+import com.minhnbnt.fashionstore.features.shop.ShopCurrentStatusRepository;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import com.minhnbnt.fashionstore.infrastructure.SqlLike;
 import com.minhnbnt.fashionstore.model.ProductStatus;
@@ -34,16 +35,18 @@ public class ProductAdminQueryRepository {
     private final S3UrlService s3Urls;
 
     private static final String BASE_FROM = """
-        FROM product p
-        JOIN shop s ON s.id = p.shop_id
-        LEFT JOIN category c ON c.id = p.category_id
+        FROM catalog.product p
+        JOIN shop.shop s ON s.id = p.shop_id
+        LEFT JOIN catalog.category c ON c.id = p.category_id
         """;
 
     private static final String HAS_OPEN_REPORT = """
-        EXISTS (SELECT 1 FROM product_report r WHERE r.product_id = p.id AND r.status = 'OPEN')""";
+        EXISTS (SELECT 1 FROM qna.product_report r WHERE r.product_id = p.id AND r.status = 'OPEN')""";
 
     private static final String SELECT = """
-        SELECT p.id, p.shop_id, s.name AS shop_name, s.slug AS shop_slug, s.status AS shop_status,
+        SELECT p.id, p.shop_id, s.name AS shop_name, s.slug AS shop_slug,
+               """ + ShopCurrentStatusRepository.CURRENT_STATUS_SQL + """
+                AS shop_status,
                p.category_id, c.name AS category_name, p.name, p.slug, p.status, p.violation_type, p.status_reason,
                coalesce(v.min_price, 0) AS min_price, coalesce(v.max_price, 0) AS max_price,
                coalesce(v.total_stock, 0) AS total_stock, coalesce(v.variant_count, 0) AS variant_count,
@@ -54,13 +57,13 @@ public class ProductAdminQueryRepository {
         LEFT JOIN LATERAL (
             SELECT min(pv.price) AS min_price, max(pv.price) AS max_price,
                    sum(pv.stock_quantity) AS total_stock, count(*) AS variant_count
-            FROM product_variant pv
+            FROM catalog.product_variant pv
             WHERE pv.product_id = p.id
         ) v ON TRUE
         LEFT JOIN LATERAL (
             SELECT u.s3_key
-            FROM product_image pi
-            JOIN upload u ON u.id = pi.upload_id
+            FROM catalog.product_image pi
+            JOIN upload.upload u ON u.id = pi.upload_id
             WHERE pi.product_id = p.id
             ORDER BY pi.sort_order, pi.id
             LIMIT 1
@@ -70,7 +73,7 @@ public class ProductAdminQueryRepository {
                    mode() WITHIN GROUP (ORDER BY r.reason) AS top_reason,
                    max(r.created_at) AS last_reported_at,
                    bool_or(r.source = 'SYSTEM') AS system_flagged
-            FROM product_report r
+            FROM qna.product_report r
             WHERE r.product_id = p.id AND r.status = 'OPEN'
         ) rep ON TRUE
         """;
@@ -101,6 +104,22 @@ public class ProductAdminQueryRepository {
             .list();
     }
 
+    /**
+     * Số sản phẩm theo từng trạng thái; trạng thái không có sản phẩm nào thì không có key.
+     */
+    public Map<ProductStatus, Long> countByStatus() {
+        var rows = jdbc.sql("SELECT status, count(*) AS total FROM catalog.product GROUP BY status")
+            .query((rs, rowNum) -> Map.entry(ProductStatus.valueOf(rs.getString("status")), rs.getLong("total")))
+            .list();
+
+        var counts = new HashMap<ProductStatus, Long>();
+        for (var row : rows) {
+            counts.put(row.getKey(), row.getValue());
+        }
+
+        return counts;
+    }
+
     public long count(@Nullable ProductStatus status, @Nullable UUID shopId, @Nullable String query, boolean reported) {
         var filter = filterOf(status, shopId, query, reported);
 
@@ -121,8 +140,8 @@ public class ProductAdminQueryRepository {
         var sql = """
             SELECT h.from_status, h.to_status, h.violation_type, h.changed_by, u.email AS changed_by_email,
                    h.reason, h.created_at
-            FROM product_moderation_history h
-            LEFT JOIN user_profile u ON u.id = h.changed_by
+            FROM catalog.product_moderation_history h
+            LEFT JOIN identity.user_profile u ON u.id = h.changed_by
             WHERE h.product_id = :product
             ORDER BY h.created_at, h.id
             """;
@@ -145,9 +164,9 @@ public class ProductAdminQueryRepository {
         var sql = """
             SELECT r.id, r.source, r.reason, r.description, reporter.email AS reporter_email, r.status,
                    r.created_at, resolver.email AS resolved_by_email, r.resolved_at, r.resolution_note
-            FROM product_report r
-            LEFT JOIN user_profile reporter ON reporter.id = r.reporter_id
-            LEFT JOIN user_profile resolver ON resolver.id = r.resolved_by
+            FROM qna.product_report r
+            LEFT JOIN identity.user_profile reporter ON reporter.id = r.reporter_id
+            LEFT JOIN identity.user_profile resolver ON resolver.id = r.resolved_by
             WHERE r.product_id = :product
             ORDER BY r.created_at DESC, r.id
             LIMIT :limit
@@ -174,8 +193,8 @@ public class ProductAdminQueryRepository {
     public List<BannedKeywordResponse> keywords() {
         var sql = """
             SELECT k.id, k.keyword, k.violation_type, u.email AS created_by_email, k.created_at
-            FROM banned_keyword k
-            LEFT JOIN user_profile u ON u.id = k.created_by
+            FROM ai.banned_keyword k
+            LEFT JOIN identity.user_profile u ON u.id = k.created_by
             ORDER BY k.created_at DESC, k.id
             """;
 
@@ -187,8 +206,8 @@ public class ProductAdminQueryRepository {
     public Optional<BannedKeywordResponse> findKeyword(UUID id) {
         var sql = """
             SELECT k.id, k.keyword, k.violation_type, u.email AS created_by_email, k.created_at
-            FROM banned_keyword k
-            LEFT JOIN user_profile u ON u.id = k.created_by
+            FROM ai.banned_keyword k
+            LEFT JOIN identity.user_profile u ON u.id = k.created_by
             WHERE k.id = :id
             """;
 
@@ -205,7 +224,7 @@ public class ProductAdminQueryRepository {
     public List<ScanCandidate> scanCandidates(String keyword) {
         var sql = """
             SELECT p.id, p.name, p.description
-            FROM product p
+            FROM catalog.product p
             WHERE p.status IN ('ACTIVE', 'HIDDEN') AND (p.name ILIKE :q OR p.description ILIKE :q)
             """;
 
@@ -248,7 +267,7 @@ public class ProductAdminQueryRepository {
         if (query != null && !query.isBlank()) {
             clauses.add("""
                 (p.name ILIKE :q OR p.slug ILIKE :q OR s.name ILIKE :q
-                 OR EXISTS (SELECT 1 FROM product_variant sv WHERE sv.product_id = p.id AND sv.sku ILIKE :q))""");
+                 OR EXISTS (SELECT 1 FROM catalog.product_variant sv WHERE sv.product_id = p.id AND sv.sku ILIKE :q))""");
             params.put("q", SqlLike.contains(query));
         }
 

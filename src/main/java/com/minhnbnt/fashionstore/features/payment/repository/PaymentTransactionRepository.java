@@ -31,7 +31,7 @@ public class PaymentTransactionRepository {
 
     public PaymentTransaction save(PaymentTransaction tx) {
         var sql = """
-            INSERT INTO payment_transaction (
+            INSERT INTO payment.payment_transaction (
                 id, buyer_id, provider, txn_ref, amount, received_amount, status,
                 bank_bin, bank_code, account_number, account_name, qr_image_url,
                 bank_transaction_id, transfer_content, paid_at, expires_at,
@@ -107,7 +107,7 @@ public class PaymentTransactionRepository {
             return;
         }
         var sql = new StringBuilder(
-            "INSERT INTO payment_transaction_order (transaction_id, order_id) VALUES "
+            "INSERT INTO payment.payment_transaction_order (transaction_id, order_id) VALUES "
         );
         var params = new HashMap<String, Object>();
         params.put("transactionId", transactionId);
@@ -128,7 +128,7 @@ public class PaymentTransactionRepository {
     public List<UUID> findOrderIdsByTransactionId(UUID transactionId) {
         var sql = """
             SELECT order_id
-            FROM payment_transaction_order
+            FROM payment.payment_transaction_order
             WHERE transaction_id = :transactionId
             ORDER BY order_id ASC
             """;
@@ -147,9 +147,9 @@ public class PaymentTransactionRepository {
                    o.total AS total,
                    o.status AS order_status,
                    o.payment_status AS payment_status
-            FROM payment_transaction_order pto
-            JOIN orders o ON o.id = pto.order_id
-            JOIN shop s ON s.id = o.shop_id
+            FROM payment.payment_transaction_order pto
+            JOIN orders.orders o ON o.id = pto.order_id
+            JOIN shop.shop s ON s.id = o.shop_id
             WHERE pto.transaction_id = :transactionId
             ORDER BY o.created_at ASC, o.id ASC
             """;
@@ -170,8 +170,8 @@ public class PaymentTransactionRepository {
     public List<PaymentTransaction> findTransactionsByOrderId(UUID orderId) {
         var sql = """
             SELECT pt.*
-            FROM payment_transaction pt
-            JOIN payment_transaction_order pto ON pto.transaction_id = pt.id
+            FROM payment.payment_transaction pt
+            JOIN payment.payment_transaction_order pto ON pto.transaction_id = pt.id
             WHERE pto.order_id = :orderId
             ORDER BY pt.created_at DESC, pt.id DESC
             """;
@@ -184,8 +184,8 @@ public class PaymentTransactionRepository {
     public List<PaymentTransaction> findLockedTransactionsByOrderId(UUID orderId) {
         var sql = """
             SELECT pt.*
-            FROM payment_transaction pt
-            JOIN payment_transaction_order pto ON pto.transaction_id = pt.id
+            FROM payment.payment_transaction pt
+            JOIN payment.payment_transaction_order pto ON pto.transaction_id = pt.id
             WHERE pto.order_id = :orderId
             ORDER BY pt.created_at DESC, pt.id DESC
             FOR UPDATE OF pt
@@ -197,28 +197,28 @@ public class PaymentTransactionRepository {
     }
 
     public Optional<PaymentTransaction> findById(UUID id) {
-        return jdbc.sql("SELECT * FROM payment_transaction WHERE id = :id")
+        return jdbc.sql("SELECT * FROM payment.payment_transaction WHERE id = :id")
             .param("id", id)
             .query(PaymentTransactionRepository::mapRow)
             .optional();
     }
 
     public Optional<PaymentTransaction> findByTxnRef(String txnRef) {
-        return jdbc.sql("SELECT * FROM payment_transaction WHERE txn_ref = :txnRef")
+        return jdbc.sql("SELECT * FROM payment.payment_transaction WHERE txn_ref = :txnRef")
             .param("txnRef", txnRef)
             .query(PaymentTransactionRepository::mapRow)
             .optional();
     }
 
     public Optional<PaymentTransaction> findLockedByTxnRef(String txnRef) {
-        return jdbc.sql("SELECT * FROM payment_transaction WHERE txn_ref = :txnRef FOR UPDATE")
+        return jdbc.sql("SELECT * FROM payment.payment_transaction WHERE txn_ref = :txnRef FOR UPDATE")
             .param("txnRef", txnRef)
             .query(PaymentTransactionRepository::mapRow)
             .optional();
     }
 
     public Optional<PaymentTransaction> findLockedById(UUID id) {
-        return jdbc.sql("SELECT * FROM payment_transaction WHERE id = :id FOR UPDATE")
+        return jdbc.sql("SELECT * FROM payment.payment_transaction WHERE id = :id FOR UPDATE")
             .param("id", id)
             .query(PaymentTransactionRepository::mapRow)
             .optional();
@@ -232,7 +232,7 @@ public class PaymentTransactionRepository {
         int size
     ) {
         var where = adminWhereOf(status, refundStatus, q);
-        var sql = "SELECT pt.* FROM payment_transaction pt WHERE " + where.sql()
+        var sql = "SELECT pt.* FROM payment.payment_transaction pt WHERE " + where.sql()
             + " ORDER BY pt.created_at DESC, pt.id DESC LIMIT :limit OFFSET :offset";
         return jdbc.sql(sql)
             .params(where.params())
@@ -248,7 +248,7 @@ public class PaymentTransactionRepository {
         @Nullable String q
     ) {
         var where = adminWhereOf(status, refundStatus, q);
-        var sql = "SELECT COUNT(*) FROM payment_transaction pt WHERE " + where.sql();
+        var sql = "SELECT COUNT(*) FROM payment.payment_transaction pt WHERE " + where.sql();
         return jdbc.sql(sql)
             .params(where.params())
             .query(Long.class)
@@ -281,8 +281,8 @@ public class PaymentTransactionRepository {
                  OR coalesce(pt.bank_transaction_id, '') ILIKE :q
                  OR EXISTS (
                      SELECT 1
-                     FROM payment_transaction_order pto
-                     JOIN orders o ON o.id = pto.order_id
+                     FROM payment.payment_transaction_order pto
+                     JOIN orders.orders o ON o.id = pto.order_id
                      WHERE pto.transaction_id = pt.id
                        AND o.code ILIKE :q
                  ))""");

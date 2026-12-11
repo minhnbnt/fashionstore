@@ -72,7 +72,7 @@ class RevenueServiceUnitTest {
         when(orders.sumDeliveredRevenue(shopId))
             .thenReturn(new OrderRepository.RevenueSummaryRow(100000L, 1L, 100000L));
         when(settlements.sumAvailableBalance(shopId)).thenReturn(95000L);
-        when(withdrawals.sumActiveWithdrawals(shopId)).thenReturn(15000L);
+        when(withdrawals.sumActiveAmount(shopId)).thenReturn(15000L);
         when(settlements.sumHoldingBalance(shopId)).thenReturn(5000L);
 
         var summary = revenueService.getSummary(userId, shopId);
@@ -102,7 +102,7 @@ class RevenueServiceUnitTest {
         );
 
         when(settlements.sumAvailableBalance(shopId)).thenReturn(190000L);
-        when(withdrawals.sumActiveWithdrawals(shopId)).thenReturn(50000L);
+        when(withdrawals.sumActiveAmount(shopId)).thenReturn(50000L);
         when(shops.findEntityById(shopId)).thenReturn(Optional.of(shop));
 
         var req = new CreateWithdrawalRequest(shopId, 100000L, "Vietcombank", "999888777", "Nguyen Van A");
@@ -122,7 +122,7 @@ class RevenueServiceUnitTest {
         var shopId = UUID.randomUUID();
 
         when(settlements.sumAvailableBalance(shopId)).thenReturn(150000L);
-        when(withdrawals.sumActiveWithdrawals(shopId)).thenReturn(100000L);
+        when(withdrawals.sumActiveAmount(shopId)).thenReturn(100000L);
 
         var req = new CreateWithdrawalRequest(shopId, 100000L, "Vietcombank", "999888777", "Nguyen Van A");
 
@@ -242,7 +242,7 @@ class RevenueServiceUnitTest {
         when(orders.sumDeliveredRevenue(shopId))
             .thenReturn(new OrderRepository.RevenueSummaryRow(200000L, 1L, 200000L));
         when(settlements.sumAvailableBalance(shopId)).thenReturn(50000L);
-        when(withdrawals.sumActiveWithdrawals(shopId)).thenReturn(190000L);
+        when(withdrawals.sumActiveAmount(shopId)).thenReturn(190000L);
         when(settlements.sumHoldingBalance(shopId)).thenReturn(0L);
 
         var summary = revenueService.getSummary(userId, shopId);

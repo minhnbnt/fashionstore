@@ -21,6 +21,7 @@ import java.util.UUID;
 public class ShopCatalogService {
 
     private final ShopRepository shops;
+    private final ShopCurrentStatusRepository currentStatuses;
     private final ShopCatalogQueryRepository catalogQueries;
     private final CatalogService catalogService;
 
@@ -30,7 +31,8 @@ public class ShopCatalogService {
         @NonNull ShopProductQueryRequest request
     ) {
         var shop = shops.findById(shopId).orElse(null);
-        if (shop == null || shop.getStatus() != ShopStatus.APPROVED) {
+        var current = currentStatuses.findCurrent(shopId).orElse(null);
+        if (shop == null || current == null || current.status() != ShopStatus.APPROVED) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Shop not found");
         }
 
@@ -54,7 +56,8 @@ public class ShopCatalogService {
     @Transactional(readOnly = true)
     public List<ShopCategorySummaryResponse> getShopCategories(@NonNull UUID shopId) {
         var shop = shops.findById(shopId).orElse(null);
-        if (shop == null || shop.getStatus() != ShopStatus.APPROVED) {
+        var current = currentStatuses.findCurrent(shopId).orElse(null);
+        if (shop == null || current == null || current.status() != ShopStatus.APPROVED) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Shop not found");
         }
 

@@ -15,7 +15,7 @@ import java.util.UUID;
  * là 1 row tham chiếu {@code upload} qua FK; {@code kind} là IMAGE hoặc VIDEO,
  * {@code sort_order} giữ thứ tự hiển thị (ảnh theo vị trí trong danh sách, video xếp sau).
  */
-@Table("review_media")
+@Table(schema = "review", name = "review_media")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class ReviewMedia implements Persistable<UUID> {

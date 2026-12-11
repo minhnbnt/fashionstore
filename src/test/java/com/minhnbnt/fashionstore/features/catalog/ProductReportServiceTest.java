@@ -17,6 +17,8 @@ import com.minhnbnt.fashionstore.model.ProductViolationType;
 import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceAccessMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -30,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Import(TestcontainersConfiguration.class)
+@ResourceLock(value = "qna.open_product_reports", mode = ResourceAccessMode.READ)
 @SpringBootTest
 class ProductReportServiceTest {
 

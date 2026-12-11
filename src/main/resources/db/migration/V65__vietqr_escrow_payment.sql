@@ -1,7 +1,10 @@
--- V49__vietqr_escrow_payment.sql
+-- V65__vietqr_escrow_payment.sql (renumbered from V49 when rebasing onto master >= V64;
+-- schema-qualified per V54 domain layout)
 -- Thanh toán trực tuyến VietQR (NAPAS), giữ tiền trung gian (Escrow) và đối soát hoàn tiền.
 
-CREATE TABLE payment_gateway (
+CREATE SCHEMA IF NOT EXISTS payment;
+
+CREATE TABLE payment.payment_gateway (
     code TEXT PRIMARY KEY CHECK (code IN ('COD', 'VIETQR')),
     name TEXT NOT NULL,
     enabled BOOLEAN NOT NULL DEFAULT FALSE,
@@ -13,10 +16,10 @@ CREATE TABLE payment_gateway (
     webhook_secret TEXT,
     sandbox_mode BOOLEAN NOT NULL DEFAULT TRUE,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_by UUID REFERENCES user_profile (id) ON DELETE SET NULL
+    updated_by UUID REFERENCES identity.user_profile (id) ON DELETE SET NULL
 );
 
-INSERT INTO payment_gateway (
+INSERT INTO payment.payment_gateway (
     code, name, enabled, bank_bin, bank_code, bank_name,
     account_number, account_name, webhook_secret, sandbox_mode
 ) VALUES
@@ -45,29 +48,32 @@ INSERT INTO payment_gateway (
         TRUE
     );
 
-ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
-ALTER TABLE orders ADD CONSTRAINT orders_status_check
+ALTER TABLE orders.orders DROP CONSTRAINT IF EXISTS orders_status_check;
+ALTER TABLE orders.orders ADD CONSTRAINT orders_status_check
     CHECK (status IN ('AWAITING_PAYMENT', 'PENDING', 'CONFIRMED', 'SHIPPING', 'DELIVERED', 'CANCELLED'));
 
-ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_method_check;
-ALTER TABLE orders ADD CONSTRAINT orders_payment_method_check
+ALTER TABLE orders.orders DROP CONSTRAINT IF EXISTS orders_payment_method_check;
+ALTER TABLE orders.orders ADD CONSTRAINT orders_payment_method_check
     CHECK (payment_method IN ('COD', 'VIETQR'));
 
-ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_status_check;
-ALTER TABLE orders ADD CONSTRAINT orders_payment_status_check
+ALTER TABLE orders.orders DROP CONSTRAINT IF EXISTS orders_payment_status_check;
+ALTER TABLE orders.orders ADD CONSTRAINT orders_payment_status_check
     CHECK (payment_status IN ('UNPAID', 'PAID', 'COLLECTED', 'FAILED', 'REFUND_PENDING', 'REFUNDED'));
 
-ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_expires_at TIMESTAMPTZ;
-ALTER TABLE orders ADD COLUMN IF NOT EXISTS placed_at TIMESTAMPTZ;
+ALTER TABLE orders.orders ADD COLUMN IF NOT EXISTS payment_expires_at TIMESTAMPTZ;
+ALTER TABLE orders.orders ADD COLUMN IF NOT EXISTS placed_at TIMESTAMPTZ;
 
-UPDATE orders SET placed_at = created_at WHERE placed_at IS NULL AND status <> 'AWAITING_PAYMENT';
+UPDATE orders.orders SET placed_at = created_at WHERE placed_at IS NULL AND status <> 'AWAITING_PAYMENT';
 
 CREATE INDEX IF NOT EXISTS idx_orders_awaiting_expiry
-    ON orders (payment_expires_at) WHERE status = 'AWAITING_PAYMENT';
+    ON orders.orders (payment_expires_at) WHERE status = 'AWAITING_PAYMENT';
 
-CREATE TABLE payment_transaction (
+CREATE TRIGGER trg_payment_gateway_updated BEFORE UPDATE ON payment.payment_gateway
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE payment.payment_transaction (
     id UUID PRIMARY KEY,
-    buyer_id UUID NOT NULL REFERENCES user_profile (id),
+    buyer_id UUID NOT NULL REFERENCES identity.user_profile (id),
     provider TEXT NOT NULL DEFAULT 'VIETQR' CHECK (provider IN ('VIETQR')),
     txn_ref TEXT NOT NULL UNIQUE,
     amount BIGINT NOT NULL CHECK (amount >= 0),
@@ -88,22 +94,26 @@ CREATE TABLE payment_transaction (
     refund_amount BIGINT NOT NULL DEFAULT 0 CHECK (refund_amount >= 0),
     refund_reason TEXT,
     refunded_at TIMESTAMPTZ,
-    refunded_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
+    refunded_by UUID REFERENCES identity.user_profile (id) ON DELETE SET NULL,
     refund_note TEXT,
     raw_payload TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE payment_transaction_order (
-    transaction_id UUID NOT NULL REFERENCES payment_transaction (id) ON DELETE CASCADE,
-    order_id UUID NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+CREATE TRIGGER trg_payment_transaction_updated BEFORE UPDATE ON payment.payment_transaction
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE payment.payment_transaction_order (
+    transaction_id UUID NOT NULL REFERENCES payment.payment_transaction (id) ON DELETE CASCADE,
+    order_id UUID NOT NULL REFERENCES orders.orders (id) ON DELETE CASCADE,
     PRIMARY KEY (transaction_id, order_id)
 );
-CREATE INDEX idx_pto_order ON payment_transaction_order (order_id);
+CREATE INDEX idx_pto_order ON payment.payment_transaction_order (order_id);
 
-ALTER TABLE seller_settlement DROP CONSTRAINT IF EXISTS seller_settlement_status_check;
-ALTER TABLE seller_settlement ADD CONSTRAINT seller_settlement_status_check
+ALTER TABLE shop.seller_settlement DROP CONSTRAINT IF EXISTS seller_settlement_status_check;
+ALTER TABLE shop.seller_settlement ADD CONSTRAINT seller_settlement_status_check
     CHECK (status IN ('HOLDING', 'RELEASED', 'WITHDRAWN', 'CANCELLED'));
 
-CREATE UNIQUE INDEX IF NOT EXISTS uq_seller_settlement_order ON seller_settlement (order_id);
+-- NOTE: unique (order_id) on seller_settlement already exists as constraint
+-- uq_seller_settlement_order from master V49__db_audit_red_fixes.sql — do not recreate.

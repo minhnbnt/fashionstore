@@ -40,8 +40,8 @@ public class ShopActivityQueryRepository {
         var sql = """
             SELECT a.id, a.member_id, u.email, u.display_name, a.action, a.target_type,
                    a.target_id, a.detail, a.created_at
-            FROM shop_member_audit a
-            LEFT JOIN user_profile u ON u.id = a.member_id
+            FROM shop.shop_member_audit a
+            LEFT JOIN identity.user_profile u ON u.id = a.member_id
             WHERE a.shop_id = :shop
             """ + filter + """
             ORDER BY a.created_at DESC, a.id DESC
@@ -68,7 +68,7 @@ public class ShopActivityQueryRepository {
             filter = " AND action = :action";
         }
 
-        var query = jdbc.sql("SELECT count(*) FROM shop_member_audit WHERE shop_id = :shop" + filter)
+        var query = jdbc.sql("SELECT count(*) FROM shop.shop_member_audit WHERE shop_id = :shop" + filter)
             .param("shop", shopId);
         if (action != null && !action.isBlank()) {
             query = query.param("action", action);

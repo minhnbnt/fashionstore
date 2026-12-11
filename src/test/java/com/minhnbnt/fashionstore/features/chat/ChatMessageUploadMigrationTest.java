@@ -65,29 +65,29 @@ class ChatMessageUploadMigrationTest {
         try (var connection = connection(); var statement = connection.createStatement()) {
 
             statement.execute("""
-                INSERT INTO user_profile (id, email, display_name)
+                INSERT INTO public.user_profile (id, email, display_name)
                 VALUES ('%s', 'legacy-buyer@t.local', 'Legacy Buyer')
                 """.formatted(BUYER_ID));
 
             statement.execute("""
-                INSERT INTO shop (id, name, slug)
+                INSERT INTO public.shop (id, name, slug)
                 VALUES ('%s', 'Legacy Shop', 'legacy-shop')
                 """.formatted(SHOP_ID));
 
             statement.execute("""
-                INSERT INTO chat_conversation (id, shop_id, buyer_id)
+                INSERT INTO public.chat_conversation (id, shop_id, buyer_id)
                 VALUES ('%s', '%s', '%s')
                 """.formatted(CONVERSATION_ID, SHOP_ID, BUYER_ID));
 
             // Tin nhắn có ảnh đính kèm.
             statement.execute("""
-                INSERT INTO chat_message (id, conversation_id, sender_id, sender_type, content, image_key)
+                INSERT INTO public.chat_message (id, conversation_id, sender_id, sender_type, content, image_key)
                 VALUES ('%s', '%s', '%s', 'BUYER', 'Xem giúp tôi cái này', '%s')
                 """.formatted(MESSAGE_WITH_IMAGE_ID, CONVERSATION_ID, BUYER_ID, IMAGE_KEY));
 
             // Tin nhắn chỉ có chữ — cột image_key NULL.
             statement.execute("""
-                INSERT INTO chat_message (id, conversation_id, sender_id, sender_type, content)
+                INSERT INTO public.chat_message (id, conversation_id, sender_id, sender_type, content)
                 VALUES ('%s', '%s', '%s', 'SELLER', 'Dạ còn hàng nhé bạn')
                 """.formatted(TEXT_ONLY_MESSAGE_ID, CONVERSATION_ID, BUYER_ID));
         }
@@ -123,7 +123,7 @@ class ChatMessageUploadMigrationTest {
     void legacyKeyMapsToBackfilledUploadRow() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement("""
-            SELECT u.s3_key FROM chat_message t JOIN upload u ON u.id = t.image_upload_id
+            SELECT u.s3_key FROM chat.chat_message t JOIN upload.upload u ON u.id = t.image_upload_id
             WHERE t.id = ?
             """)) {
 
@@ -141,7 +141,7 @@ class ChatMessageUploadMigrationTest {
     void textOnlyMessageKeepsNullImage() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement(
-            "SELECT image_upload_id FROM chat_message WHERE id = ?")) {
+            "SELECT image_upload_id FROM chat.chat_message WHERE id = ?")) {
 
             statement.setObject(1, TEXT_ONLY_MESSAGE_ID);
 
@@ -159,7 +159,7 @@ class ChatMessageUploadMigrationTest {
         // "Vệ sĩ" (design D5): consumer GC xoá upload đang bị tham chiếu phải nổ constraint.
         assertThatThrownBy(() -> {
             try (var connection = connection(); var statement = connection.createStatement()) {
-                statement.execute("DELETE FROM upload WHERE s3_key = '" + IMAGE_KEY + "'");
+                statement.execute("DELETE FROM upload.upload WHERE s3_key = '" + IMAGE_KEY + "'");
             }
         }).isInstanceOf(SQLException.class);
     }

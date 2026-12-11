@@ -9,12 +9,12 @@ import java.util.Optional;
 
 public interface PaymentGatewayRepository extends ListCrudRepository<PaymentGateway, String> {
 
-    @Query("SELECT * FROM payment_gateway ORDER BY code ASC")
+    @Query("SELECT * FROM payment.payment_gateway ORDER BY code ASC")
     List<PaymentGateway> findAllOrdered();
 
-    @Query("SELECT * FROM payment_gateway ORDER BY code ASC FOR UPDATE")
+    @Query("SELECT * FROM payment.payment_gateway ORDER BY code ASC FOR UPDATE")
     List<PaymentGateway> findAllForUpdate();
 
-    @Query("SELECT * FROM payment_gateway WHERE code = :code")
+    @Query("SELECT * FROM payment.payment_gateway WHERE code = :code")
     Optional<PaymentGateway> findByCode(String code);
 }

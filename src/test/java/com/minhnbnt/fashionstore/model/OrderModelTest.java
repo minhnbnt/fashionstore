@@ -18,7 +18,6 @@ class OrderModelTest {
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
         assertThat(order.getCancelledBy()).isEqualTo(OrderCanceller.SYSTEM);
         assertThat(order.getCancelReason()).isEqualTo("Quá thời hạn 24 giờ xác nhận");
-        assertThat(order.getCancelledAt()).isNotNull();
     }
 
     @Test

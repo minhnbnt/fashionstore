@@ -114,7 +114,7 @@ class RevenueServiceIntegrationTest {
 
     private void setCreatedAt(UUID orderId, String isoInstant) {
         var at = OffsetDateTime.ofInstant(Instant.parse(isoInstant), ZoneOffset.UTC);
-        jdbc.sql("UPDATE orders SET created_at = :at, updated_at = :at WHERE id = :id")
+        jdbc.sql("UPDATE orders.orders SET created_at = :at, updated_at = :at WHERE id = :id")
             .param("at", at)
             .param("id", orderId)
             .update();
@@ -153,8 +153,8 @@ class RevenueServiceIntegrationTest {
         var shopId = approvedShop(ownerId, "rev-top");
         var buyerId = mirroredUser();
 
-        var shirt = products.save(Product.create(shopId, null, "Ao Thun", "rev-top-shirt", "", ownerId)).getId();
-        var jeans = products.save(Product.create(shopId, null, "Quan Jean", "rev-top-jeans", "", ownerId)).getId();
+        var shirt = products.save(Product.create(shopId, null, "Ao Thun", "rev-top-shirt", "")).getId();
+        var jeans = products.save(Product.create(shopId, null, "Quan Jean", "rev-top-jeans", "")).getId();
 
         var orderA = deliveredOrder(shopId, buyerId, 250000L, "ORD-TOP01");
         items.save(OrderItem.snapshot(orderA, shirt, null, "Ao Thun", "M / Den", "REV-SKU1", 100000L, 2));
@@ -186,8 +186,8 @@ class RevenueServiceIntegrationTest {
         var shopId = approvedShop(ownerId, "rev-clamp");
         var buyerId = mirroredUser();
 
-        var shirt = products.save(Product.create(shopId, null, "Ao Thun", "rev-clamp-shirt", "", ownerId)).getId();
-        var jeans = products.save(Product.create(shopId, null, "Quan Jean", "rev-clamp-jeans", "", ownerId)).getId();
+        var shirt = products.save(Product.create(shopId, null, "Ao Thun", "rev-clamp-shirt", "")).getId();
+        var jeans = products.save(Product.create(shopId, null, "Quan Jean", "rev-clamp-jeans", "")).getId();
 
         var order = deliveredOrder(shopId, buyerId, 250000L, "ORD-CLAMP01");
         items.save(OrderItem.snapshot(order, jeans, null, "Quan Jean", "L / Xanh", "REV-SKU4", 50000L, 1));
@@ -473,14 +473,14 @@ class RevenueServiceIntegrationTest {
 
         // Order 1: subtotal 200,000, voucher discount 30,000, partial completed refund 50,000 -> net 120,000
         var order1 = deliveredOrder(shopId, buyerId, 200_000L, "ORD-NET01");
-        jdbc.sql("UPDATE orders SET discount_amount = 30000, total = 170000 WHERE id = :id")
+        jdbc.sql("UPDATE orders.orders SET discount_amount = 30000, total = 170000 WHERE id = :id")
             .param("id", order1)
             .update();
         insertReturnRequest(order1, shopId, buyerId, "COMPLETED", "REFUND", 50_000L);
 
         // Order 2: subtotal 100,000, discount 10,000, completed EXCHANGE return -> net 90,000
         var order2 = deliveredOrder(shopId, buyerId, 100_000L, "ORD-NET02");
-        jdbc.sql("UPDATE orders SET discount_amount = 10000, total = 90000 WHERE id = :id")
+        jdbc.sql("UPDATE orders.orders SET discount_amount = 10000, total = 90000 WHERE id = :id")
             .param("id", order2)
             .update();
         insertReturnRequest(order2, shopId, buyerId, "COMPLETED", "EXCHANGE", 90_000L);
@@ -517,7 +517,7 @@ class RevenueServiceIntegrationTest {
         var requiredCols = jdbc.sql("""
             SELECT column_name, data_type
             FROM information_schema.columns
-            WHERE table_schema = 'public'
+            WHERE table_schema = 'orders'
               AND table_name = 'return_request'
               AND is_nullable = 'NO'
               AND column_default IS NULL
@@ -552,7 +552,7 @@ class RevenueServiceIntegrationTest {
 
         var colNames = String.join(", ", values.keySet());
         var paramPlaceholders = values.keySet().stream().map(k -> ":" + k).collect(Collectors.joining(", "));
-        var spec = jdbc.sql("INSERT INTO return_request (" + colNames + ") VALUES (" + paramPlaceholders + ")");
+        var spec = jdbc.sql("INSERT INTO orders.return_request (" + colNames + ") VALUES (" + paramPlaceholders + ")");
         for (var entry : values.entrySet()) {
             spec = spec.param(entry.getKey(), entry.getValue());
         }

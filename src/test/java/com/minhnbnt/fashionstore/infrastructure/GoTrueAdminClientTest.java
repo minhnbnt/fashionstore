@@ -36,6 +36,7 @@ class GoTrueAdminClientTest {
         var id = UUID.randomUUID();
         server.expect(requestTo(URL + "/admin/users/" + id))
             .andExpect(method(HttpMethod.PUT))
+            .andExpect(header("apikey", "service-key"))
             .andExpect(header("Authorization", "Bearer service-key"))
             .andExpect(content().json("{\"ban_duration\":\"876000h\"}"))
             .andRespond(withSuccess());
@@ -87,6 +88,7 @@ class GoTrueAdminClientTest {
         var id = UUID.randomUUID();
         server.expect(requestTo(URL + "/admin/users?filter=admin%40t.local&per_page=50"))
             .andExpect(method(HttpMethod.GET))
+            .andExpect(header("apikey", "service-key"))
             .andExpect(header("Authorization", "Bearer service-key"))
             .andRespond(withSuccess(
                 """
@@ -120,6 +122,7 @@ class GoTrueAdminClientTest {
         var id = UUID.randomUUID();
         server.expect(requestTo(URL + "/admin/users"))
             .andExpect(method(HttpMethod.POST))
+            .andExpect(header("apikey", "service-key"))
             .andExpect(header("Authorization", "Bearer service-key"))
             .andExpect(content().json("""
                 {

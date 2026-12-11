@@ -266,7 +266,7 @@ class PaymentRefundFlowTest {
 
         var returnMovements = jdbc.sql("""
                 SELECT COUNT(*)
-                FROM stock_movement
+                FROM catalog.stock_movement
                 WHERE variant_id = :variantId
                   AND reason = 'ORDER_RETURN'
                   AND reference_id = :orderId

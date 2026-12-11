@@ -484,7 +484,7 @@ class CatalogServiceTest {
         assertThat(hiddenProd.status()).isEqualTo("HIDDEN");
 
         // Now set shop to untrusted (kyc_status = PENDING_REVIEW and is_trusted = false)
-        jdbc.sql("UPDATE shop SET is_trusted = false, kyc_status = 'PENDING_REVIEW' WHERE id = :id")
+        jdbc.sql("UPDATE shop.shop SET is_trusted = false, kyc_status = 'PENDING_REVIEW' WHERE id = :id")
             .param("id", shop.id())
             .update();
 
@@ -579,7 +579,7 @@ class CatalogServiceTest {
         shops.approve(adminId, shop.id());
 
         // Make shop untrusted so products start as PENDING
-        jdbc.sql("UPDATE shop SET is_trusted = false, kyc_status = 'PENDING_REVIEW' WHERE id = :id")
+        jdbc.sql("UPDATE shop.shop SET is_trusted = false, kyc_status = 'PENDING_REVIEW' WHERE id = :id")
             .param("id", shop.id())
             .update();
 
@@ -1030,7 +1030,7 @@ class CatalogServiceTest {
         var p1 = catalog.createProduct(ownerId, shopId, productRequest("bulk-guard-active"));
 
         // Untrusted shop → products created afterwards start as PENDING
-        jdbc.sql("UPDATE shop SET is_trusted = false, kyc_status = 'PENDING_REVIEW' WHERE id = :id")
+        jdbc.sql("UPDATE shop.shop SET is_trusted = false, kyc_status = 'PENDING_REVIEW' WHERE id = :id")
             .param("id", shopId)
             .update();
         var p2 = catalog.createProduct(ownerId, shopId, productRequest("bulk-guard-pending"));
@@ -1087,7 +1087,7 @@ class CatalogServiceTest {
         var p1 = catalog.createProduct(ownerId, shopId, productRequest("bulk-guard-deleted"));
         var p2 = catalog.createProduct(ownerId, shopId, productRequest("bulk-guard-novariant"));
 
-        jdbc.sql("DELETE FROM product_variant WHERE product_id = :id")
+        jdbc.sql("DELETE FROM catalog.product_variant WHERE product_id = :id")
             .param("id", p2.id())
             .update();
 

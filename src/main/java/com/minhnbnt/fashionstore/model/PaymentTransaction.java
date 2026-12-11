@@ -14,7 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("payment_transaction")
+@Table(schema = "payment", name = "payment_transaction")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class PaymentTransaction implements Persistable<UUID> {

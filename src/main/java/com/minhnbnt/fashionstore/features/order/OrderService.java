@@ -4,7 +4,11 @@ import com.minhnbnt.fashionstore.dto.admin.AdminOrderDetailResponse;
 import com.minhnbnt.fashionstore.dto.admin.AdminOrderFilter;
 import com.minhnbnt.fashionstore.dto.admin.AdminOrderResponse;
 import com.minhnbnt.fashionstore.dto.admin.AdminOrderSummaryResponse;
+import com.minhnbnt.fashionstore.dto.admin.AdminTopCategoryResponse;
+import com.minhnbnt.fashionstore.dto.admin.AdminTopProductResponse;
+import com.minhnbnt.fashionstore.dto.admin.AdminTopShopResponse;
 import com.minhnbnt.fashionstore.dto.admin.DailyOrderTotals;
+import com.minhnbnt.fashionstore.dto.admin.FulfillmentTotals;
 import com.minhnbnt.fashionstore.dto.admin.OrderRevenueTotals;
 import com.minhnbnt.fashionstore.dto.common.PageResponse;
 import com.minhnbnt.fashionstore.dto.admin.OrderTimelineResponse;
@@ -23,6 +27,7 @@ import com.minhnbnt.fashionstore.dto.payment.VietQrSessionResponse;
 import com.minhnbnt.fashionstore.dto.voucher.VoucherLineItem;
 import com.minhnbnt.fashionstore.features.catalog.ProductStockService;
 import com.minhnbnt.fashionstore.features.order.repository.OrderAdminQueryRepository;
+import com.minhnbnt.fashionstore.features.order.repository.OrderHistoryQueryRepository;
 import com.minhnbnt.fashionstore.features.order.repository.OrderItemRepository;
 import com.minhnbnt.fashionstore.features.order.repository.OrderMonitoringQueryRepository;
 import com.minhnbnt.fashionstore.features.order.repository.OrderRepository;
@@ -103,6 +108,8 @@ public class OrderService {
     private final ShopAuditService audit;
 
     private final OrderAdminQueryRepository adminQueries;
+
+    private final OrderHistoryQueryRepository historyQueries;
 
     private final OrderMonitoringQueryRepository monitoring;
 
@@ -333,7 +340,6 @@ public class OrderService {
             if (snapshot.variantId() != null) {
                 productStock.recordStockMovement(
                     snapshot.variantId(),
-                    shopId,
                     snapshot.quantity(),
                     "ORDER_CREATED",
                     order.getId()
@@ -380,6 +386,31 @@ public class OrderService {
     @Transactional(readOnly = true)
     public Map<LocalDate, DailyOrderTotals> totalsPerDay(@NonNull Instant from, @NonNull ZoneId zone) {
         return adminQueries.totalsPerDay(from, zone);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminTopShopResponse> topShops(@NonNull Instant from, int limit) {
+        return adminQueries.topShops(from, limit);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminTopProductResponse> topProducts(@NonNull Instant from, int limit) {
+        return adminQueries.topProducts(from, limit);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminTopCategoryResponse> topCategories(@NonNull Instant from, int limit) {
+        return adminQueries.topCategories(from, limit);
+    }
+
+    @Transactional(readOnly = true)
+    public FulfillmentTotals fulfillment(@NonNull Instant from) {
+        return adminQueries.fulfillment(from);
+    }
+
+    @Transactional(readOnly = true)
+    public long countOpenReturns() {
+        return adminQueries.countOpenReturns();
     }
 
     @Transactional(readOnly = true)
@@ -817,6 +848,7 @@ public class OrderService {
         var orderItems = items.findByOrderId(orderId);
         var displayInfos = loadProductDisplayInfos(orderItems);
         var itemResponses = toItemResponses(orderItems, displayInfos);
+        var milestones = historyQueries.milestonesOf(orderId);
 
         return new AdminOrderDetailResponse(
             summary,
@@ -827,10 +859,10 @@ public class OrderService {
             order.getShippingAddress(),
             order.getNote(),
             order.getCancelNote(),
-            order.getConfirmedAt(),
-            order.getShippedAt(),
-            order.getDeliveredAt(),
-            order.getCancelledAt(),
+            milestones.confirmedAt(),
+            milestones.shippedAt(),
+            milestones.deliveredAt(),
+            milestones.cancelledAt(),
             itemResponses,
             monitoring.timeline(orderId),
             returnRequests.listForOrder(orderId),
@@ -1112,10 +1144,7 @@ public class OrderService {
             + " (mã vận đơn: " + saved.getTrackingCode() + ")";
         histories.save(OrderStatusHistory.record(saved.getId(), from, OrderStatus.SHIPPING, userId, historyNote));
 
-        var shippedAt = saved.getShippedAt();
-        if (shippedAt == null) {
-            shippedAt = clock.instant();
-        }
+        var shippedAt = clock.instant();
         trackingEvents.save(OrderTrackingEvent.record(
             saved.getId(),
             OrderTrackingStatus.PICKED_UP.name(),
@@ -1156,10 +1185,7 @@ public class OrderService {
 
         var orderItems = items.findByOrderId(order.getId());
         var saved = orders.save(order);
-        var deliveredAt = saved.getDeliveredAt();
-        if (deliveredAt == null) {
-            deliveredAt = clock.instant();
-        }
+        var deliveredAt = clock.instant();
         String deliveryLocation = saved.getShippingAddress();
         if (deliveryLocation.isBlank()) {
             deliveryLocation = "Địa chỉ người nhận";
@@ -1303,7 +1329,8 @@ public class OrderService {
         }
         int days = Math.max(1, systemSettings.current().autoCompleteDays());
         var cutoff = clock.instant().minus(days, ChronoUnit.DAYS);
-        if (order.getDeliveredAt() == null || order.getDeliveredAt().isAfter(cutoff)) {
+        var deliveredAt = historyQueries.milestonesOf(orderId).deliveredAt();
+        if (deliveredAt == null || deliveredAt.isAfter(cutoff)) {
             return;
         }
 
@@ -1483,7 +1510,6 @@ public class OrderService {
             productStock.incrementVariantStock(item.getVariantId(), item.getQuantity());
             productStock.recordStockMovement(
                 item.getVariantId(),
-                order.getShopId(),
                 item.getQuantity(),
                 "ORDER_CANCEL",
                 order.getId()
@@ -1613,6 +1639,7 @@ public class OrderService {
             }
         }
         int autoCompleteDays = Math.max(1, systemSettings.current().autoCompleteDays());
+        var milestonesByOrderId = historyQueries.milestonesFor(orderIds);
         var result = new ArrayList<OrderResponse>(orderList.size());
         for (var order : orderList) {
             var orderItems = itemsByOrderId.getOrDefault(order.getId(), List.of());
@@ -1625,7 +1652,8 @@ public class OrderService {
                 displayInfos,
                 returnStatus,
                 blockingReturn,
-                autoCompleteDays
+                autoCompleteDays,
+                milestonesByOrderId.getOrDefault(order.getId(), OrderHistoryQueryRepository.EMPTY)
             ));
         }
         return result;
@@ -1652,7 +1680,8 @@ public class OrderService {
             displayInfos,
             returnStatus,
             blockingReturn,
-            autoCompleteDays
+            autoCompleteDays,
+            historyQueries.milestonesOf(order.getId())
         );
     }
 
@@ -1663,7 +1692,8 @@ public class OrderService {
         Map<UUID, ProductStockService.ProductDisplayInfo> displayInfos,
         @Nullable String returnStatus,
         boolean blockingReturn,
-        int autoCompleteDays
+        int autoCompleteDays,
+        OrderHistoryQueryRepository.OrderMilestones milestones
     ) {
         var itemResponses = toItemResponses(orderItems, displayInfos);
         String shopName = "Shop";
@@ -1678,10 +1708,10 @@ public class OrderService {
         }
         Instant autoCompleteAt = null;
         if (order.getStatus() == OrderStatus.DELIVERED
-            && order.getDeliveredAt() != null
+            && milestones.deliveredAt() != null
             && order.getReceivedAt() == null
             && !blockingReturn) {
-            autoCompleteAt = order.getDeliveredAt().plus(autoCompleteDays, ChronoUnit.DAYS);
+            autoCompleteAt = milestones.deliveredAt().plus(autoCompleteDays, ChronoUnit.DAYS);
         }
 
         return new OrderResponse(
@@ -1706,12 +1736,12 @@ public class OrderService {
             order.getCancelReason(),
             order.getCancelNote(),
             cancelledByName,
-            order.getConfirmedAt(),
-            order.getShippedAt(),
-            order.getDeliveredAt(),
+            milestones.confirmedAt(),
+            milestones.shippedAt(),
+            milestones.deliveredAt(),
             order.getReceivedAt(),
             autoCompleteAt,
-            order.getCancelledAt(),
+            milestones.cancelledAt(),
             returnStatus,
             itemResponses,
             order.getCreatedAt(),

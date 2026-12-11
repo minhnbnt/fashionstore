@@ -3,6 +3,7 @@ package com.minhnbnt.fashionstore.features.catalog;
 import com.minhnbnt.fashionstore.TestcontainersConfiguration;
 import com.minhnbnt.fashionstore.dto.catalog.ProductResponse;
 import com.minhnbnt.fashionstore.dto.catalog.ProductSummaryResponse;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,11 +81,12 @@ class CatalogServiceGetDetailsIntegrationTest {
     @Test
     void skipsProductsFromShopsNotApproved() {
         var pendingShopId = UUID.randomUUID();
-        jdbc.sql("INSERT INTO shop (id, name, slug, status) VALUES (:id, :name, :slug, 'PENDING')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", pendingShopId)
             .param("name", "Shop Chưa Duyệt")
             .param("slug", "shop-pending-" + pendingShopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, pendingShopId, "PENDING");
         var hiddenProdId = UUID.randomUUID();
         insertProduct(pendingShopId, hiddenProdId, "Áo Shop Chưa Duyệt", Instant.now().minusSeconds(100));
 
@@ -116,15 +118,16 @@ class CatalogServiceGetDetailsIntegrationTest {
     }
 
     private void insertShop() {
-        jdbc.sql("INSERT INTO shop (id, name, slug, status) VALUES (:id, :name, :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", shopId)
             .param("name", "Shop Batch")
             .param("slug", "shop-batch-" + shopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, shopId, "APPROVED");
     }
 
     private void insertCategory() {
-        jdbc.sql("INSERT INTO category (id, name, slug) VALUES (:id, :name, :slug)")
+        jdbc.sql("INSERT INTO catalog.category (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", categoryId)
             .param("name", "Áo Batch")
             .param("slug", "ao-batch-" + categoryId)
@@ -137,7 +140,7 @@ class CatalogServiceGetDetailsIntegrationTest {
 
     private void insertProduct(UUID productShopId, UUID productId, String name, Instant createdAt) {
         jdbc.sql("""
-            INSERT INTO product (id, shop_id, category_id, name, slug, status, description, created_at)
+            INSERT INTO catalog.product (id, shop_id, category_id, name, slug, status, description, created_at)
             VALUES (:id, :shopId, :catId, :name, :slug, 'ACTIVE', 'mô tả', :createdAt)
             """)
             .param("id", productId)
@@ -151,7 +154,7 @@ class CatalogServiceGetDetailsIntegrationTest {
 
     private void insertVariant(UUID productId, long price, @Nullable Long compareAtPrice) {
         jdbc.sql("""
-            INSERT INTO product_variant (id, shop_id, product_id, sku, size, color,
+            INSERT INTO catalog.product_variant (id, shop_id, product_id, sku, size, color,
                                          price, compare_at_price, stock_quantity, is_default)
             VALUES (:id, :shopId, :prodId, :sku, 'M', 'Đen', :price, :compareAtPrice, 10, true)
             """)
@@ -168,13 +171,13 @@ class CatalogServiceGetDetailsIntegrationTest {
     private String insertImage(UUID productId, int sortOrder) {
         var s3Key = "shop/" + productId + "-" + sortOrder + "-"
             + UUID.randomUUID().toString().substring(0, 8) + ".jpg";
-        jdbc.sql("INSERT INTO upload (id, s3_key, content_type) VALUES (:id, :s3Key, 'image/jpeg')")
+        jdbc.sql("INSERT INTO upload.upload (id, s3_key, content_type) VALUES (:id, :s3Key, 'image/jpeg')")
             .param("id", UUID.randomUUID())
             .param("s3Key", s3Key)
             .update();
         jdbc.sql("""
-            INSERT INTO product_image (id, product_id, upload_id, sort_order)
-            VALUES (:id, :prodId, (SELECT id FROM upload WHERE s3_key = :s3Key), :sortOrder)
+            INSERT INTO catalog.product_image (id, product_id, upload_id, sort_order)
+            VALUES (:id, :prodId, (SELECT id FROM upload.upload WHERE s3_key = :s3Key), :sortOrder)
             """)
             .param("id", UUID.randomUUID())
             .param("prodId", productId)
@@ -186,13 +189,13 @@ class CatalogServiceGetDetailsIntegrationTest {
 
     private void insertBuyerAndReview(UUID productId, int stars) {
         var buyerId = UUID.randomUUID();
-        jdbc.sql("INSERT INTO user_profile (id, email, display_name) VALUES (:id, :email, :name)")
+        jdbc.sql("INSERT INTO identity.user_profile (id, email, display_name) VALUES (:id, :email, :name)")
             .param("id", buyerId)
             .param("email", "buyer-" + buyerId + "@test.local")
             .param("name", "Buyer")
             .update();
         jdbc.sql("""
-            INSERT INTO review (id, product_id, buyer_id, buyer_display_name, stars, comment)
+            INSERT INTO review.review (id, product_id, buyer_id, buyer_display_name, stars, comment)
             VALUES (:id, :prodId, :buyerId, 'Buyer', :stars, 'Ổn')
             """)
             .param("id", UUID.randomUUID())

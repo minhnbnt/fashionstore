@@ -57,7 +57,7 @@ Admin được xác định từ GoTrue `app_metadata.role=admin`; `user_profile
 | [x] | 15b | GET | `/api/products/batch?ids=id1,id2,…` | Public summary tối đa 20 product theo id, đúng thứ tự; chỉ `ACTIVE` của shop `APPROVED`, id không hiển thị được bị bỏ qua (phục vụ agent AI show sản phẩm) |
 | [x] | 16 | GET | `/api/search/products?q=&category=&size=&color=&minPrice=&maxPrice=&sort=&page=` | Search BM25 + lọc danh mục/biến thể/giá + sắp xếp + phân trang (`idx_product_bm25`, bắt buộc `to_bm25query` + `status='ACTIVE'`) |
 | [x] | 16b | GET | `/api/search/facets?q=&category=` | Size/màu/khoảng giá có sẵn để dựng bộ lọc |
-| [x] | 16c | POST | `/api/search/products/by-image` | Search bằng ảnh: gRPC sang embed-worker lấy vector Fashion-CLIP, ANN top-N trên diskann, dedupe theo product. Multipart `file` ≤ 8MB, `limit` 1–100 |
+| [x] | 16c | POST | `/api/search/products/by-image` | Search bằng ảnh: gRPC sang embed-worker lấy vector Fashion-CLIP, ANN top-N trên hnsw, dedupe theo product. Multipart `file` ≤ 8MB, `limit` 1–100 |
 
 Chi tiết luồng này xem `docs/catalog.md`.
 
@@ -88,7 +88,7 @@ Chi tiết luồng này xem `docs/catalog.md`.
 
 | Xong | # | Method | Path | Mô tả |
 |------|---|--------|------|-------|
-| [x] | 24 | GET | `/api/admin/stats` | Dashboard: tài khoản theo trạng thái/role, shop + đơn theo trạng thái, GMV, COD đã thu, xu hướng 14 ngày (giờ VN) |
+| [x] | 24 | GET | `/api/admin/stats` | Dashboard: tài khoản theo trạng thái/role, shop + đơn theo trạng thái, GMV, COD đã thu, xu hướng 60 ngày (giờ VN) |
 | [x] | 25 | GET | `/api/admin/users?status=&role=&q=&page=&size=` | Tìm/lọc tài khoản phân trang |
 | [x] | 26 | GET | `/api/admin/users/{id}` | Chi tiết + shop tham gia + số đơn + audit trail |
 | [x] | 27 | PATCH | `/api/admin/users/{id}/lock` | Khóa kèm lý do; tạm khóa shop mà user làm OWNER |
@@ -311,20 +311,21 @@ Chi tiết luồng này xem `docs/wishlist.md`.
 | [x] | 111 | GET | `/api/seller/shops/{shopId}/stats/customers/overview` | Tổng quan khách hàng: mới, quay lại, retention rate, AOV |
 | [x] | 112 | GET | `/api/seller/shops/{shopId}/stats/customers/top` | Top khách hàng chi tiêu nhiều nhất |
 | [x] | 113 | GET | `/api/seller/shops/{shopId}/stats/customers/follower-trend` | Tăng trưởng người theo dõi shop |
+| [x] | 114 | GET | `/api/seller/shops/{shopId}/stats/overview` | Trang tổng quan shop: đơn theo trạng thái, tốc độ xử lý, người mua lại, đánh giá, sản phẩm + tồn kho, top sản phẩm/danh mục/người mua 30 ngày, số liệu theo ngày 60 ngày (giờ VN) |
 
 ## Flow 18 — Thanh toán Trực tuyến VietQR, Giữ tiền (Escrow) & Đối soát Hoàn tiền
 
 | Xong | # | Method | Path | Mô tả |
 |------|---|--------|------|-------|
-| [x] | 114 | GET | `/api/public/payment-methods` | Danh sách cổng thanh toán đang bật (`COD`, `VIETQR`) kèm giới hạn COD và thời gian giữ đơn |
-| [x] | 115 | GET | `/api/payments/vietqr/{txnRef}` | Buyer/Admin xem phiên thanh toán mã VietQR (ảnh QR, ngân hàng, số tiền, hạn thanh toán, các đơn gộp) |
-| [x] | 116 | POST | `/api/admin/payments/transactions/{id}/confirm-transfer` | Admin đối soát thủ công sao kê hoặc giả lập đã nhận tiền chuyển khoản VietQR (nhận đủ / chuyển thiếu) |
-| [x] | 117 | POST | `/api/orders/{id}/payments/vietqr` | Buyer tạo/lấy lại phiên thanh toán VietQR cho đơn `AWAITING_PAYMENT` còn hạn |
-| [x] | 118 | POST | `/api/public/payments/vietqr/webhook` | Webhook biến động số dư (SePay/Casso) xác thực `webhookSecret` constant-time và đối chiếu số tiền |
-| [x] | 119 | GET | `/api/admin/payment-gateways` | Admin xem cấu hình các cổng thanh toán (`webhookSecret` write-only) |
-| [x] | 120 | PUT | `/api/admin/payment-gateways/{code}` | Admin cập nhật cấu hình cổng `COD`/`VIETQR` (kèm ghi `ConfigAuditService`) |
-| [x] | 121 | GET | `/api/admin/payments/transactions` | Admin tra cứu/lọc giao dịch VietQR và danh sách giao dịch chờ hoàn tiền (`refundStatus = PENDING`) |
-| [x] | 122 | PATCH | `/api/admin/payments/transactions/{id}/refunded` | Admin đánh dấu đã hoàn tiền cho khách (`REFUND_PENDING` → `REFUNDED`) kèm ghi chú đối soát |
-| [x] | 123 | GET | `/api/admin/payments/withdrawals` | Admin xem danh sách yêu cầu rút tiền (`SellerWithdrawal`) của các Shop |
-| [x] | 124 | PATCH | `/api/admin/payments/withdrawals/{id}/approve` | Admin duyệt đã chuyển khoản rút tiền cho Shop (`REQUESTED` → `COMPLETED`) |
-| [x] | 125 | PATCH | `/api/admin/payments/withdrawals/{id}/reject` | Admin từ chối lệnh rút tiền của Shop (`REQUESTED` → `REJECTED`, hoàn lại số dư ví khả dụng) |
+| [x] | 115 | GET | `/api/public/payment-methods` | Danh sách cổng thanh toán đang bật (`COD`, `VIETQR`) kèm giới hạn COD và thời gian giữ đơn |
+| [x] | 116 | GET | `/api/payments/vietqr/{txnRef}` | Buyer/Admin xem phiên thanh toán mã VietQR (ảnh QR, ngân hàng, số tiền, hạn thanh toán, các đơn gộp) |
+| [x] | 117 | POST | `/api/admin/payments/transactions/{id}/confirm-transfer` | Admin đối soát thủ công sao kê hoặc giả lập đã nhận tiền chuyển khoản VietQR (nhận đủ / chuyển thiếu) |
+| [x] | 118 | POST | `/api/orders/{id}/payments/vietqr` | Buyer tạo/lấy lại phiên thanh toán VietQR cho đơn `AWAITING_PAYMENT` còn hạn |
+| [x] | 119 | POST | `/api/public/payments/vietqr/webhook` | Webhook biến động số dư (SePay/Casso) xác thực `webhookSecret` constant-time và đối chiếu số tiền |
+| [x] | 120 | GET | `/api/admin/payment-gateways` | Admin xem cấu hình các cổng thanh toán (`webhookSecret` write-only) |
+| [x] | 121 | PUT | `/api/admin/payment-gateways/{code}` | Admin cập nhật cấu hình cổng `COD`/`VIETQR` (kèm ghi `ConfigAuditService`) |
+| [x] | 122 | GET | `/api/admin/payments/transactions` | Admin tra cứu/lọc giao dịch VietQR và danh sách giao dịch chờ hoàn tiền (`refundStatus = PENDING`) |
+| [x] | 123 | PATCH | `/api/admin/payments/transactions/{id}/refunded` | Admin đánh dấu đã hoàn tiền cho khách (`REFUND_PENDING` → `REFUNDED`) kèm ghi chú đối soát |
+| [x] | 124 | GET | `/api/admin/payments/withdrawals` | Admin xem danh sách yêu cầu rút tiền (`SellerWithdrawal`) của các Shop |
+| [x] | 125 | PATCH | `/api/admin/payments/withdrawals/{id}/approve` | Admin duyệt đã chuyển khoản rút tiền cho Shop (`REQUESTED` → `COMPLETED`) |
+| [x] | 126 | PATCH | `/api/admin/payments/withdrawals/{id}/reject` | Admin từ chối lệnh rút tiền của Shop (`REQUESTED` → `REJECTED`, hoàn lại số dư ví khả dụng) |

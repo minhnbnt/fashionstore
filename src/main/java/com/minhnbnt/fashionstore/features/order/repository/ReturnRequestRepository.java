@@ -17,8 +17,26 @@ public interface ReturnRequestRepository extends CrudRepository<ReturnRequest, U
     @Lock(LockMode.PESSIMISTIC_WRITE)
     Optional<ReturnRequest> findLockedById(UUID id);
 
+    /**
+     * Từ V58, {@code shop_id}/{@code buyer_id} bị drop khỏi {@code return_request} — derive qua
+     * JOIN {@code orders.orders} (order_id FK RESTRICT nên order luôn tồn tại).
+     */
+    @Query("""
+        SELECT rr.*
+        FROM orders.return_request rr
+        JOIN orders.orders o ON o.id = rr.order_id
+        WHERE o.shop_id = :shopId
+        ORDER BY rr.created_at DESC
+        """)
     List<ReturnRequest> findByShopIdOrderByCreatedAtDesc(UUID shopId);
 
+    @Query("""
+        SELECT rr.*
+        FROM orders.return_request rr
+        JOIN orders.orders o ON o.id = rr.order_id
+        WHERE o.shop_id = :shopId AND rr.status = :status
+        ORDER BY rr.created_at DESC
+        """)
     List<ReturnRequest> findByShopIdAndStatusOrderByCreatedAtDesc(UUID shopId, ReturnStatus status);
 
     List<ReturnRequest> findByOrderId(UUID orderId);
@@ -27,12 +45,19 @@ public interface ReturnRequestRepository extends CrudRepository<ReturnRequest, U
 
     List<ReturnRequest> findByOrderIdInOrderByCreatedAtDesc(Collection<UUID> orderIds);
 
+    @Query("""
+        SELECT rr.*
+        FROM orders.return_request rr
+        JOIN orders.orders o ON o.id = rr.order_id
+        WHERE o.buyer_id = :buyerId
+        ORDER BY rr.created_at DESC
+        """)
     List<ReturnRequest> findByBuyerIdOrderByCreatedAtDesc(UUID buyerId);
 
     @Query("""
         SELECT EXISTS (
             SELECT 1
-            FROM return_request rr
+            FROM orders.return_request rr
             WHERE rr.order_id = :orderId
               AND rr.status IN ('REQUESTED', 'APPROVED', 'COMPLETED')
         )

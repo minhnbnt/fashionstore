@@ -12,7 +12,7 @@ import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("payment_gateway")
+@Table(schema = "payment", name = "payment_gateway")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class PaymentGateway implements Persistable<String> {

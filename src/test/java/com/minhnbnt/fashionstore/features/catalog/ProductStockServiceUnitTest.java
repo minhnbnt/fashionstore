@@ -94,7 +94,7 @@ class ProductStockServiceUnitTest {
     @DisplayName("requireActiveProduct throws 404 when product is inactive")
     void requireActiveProduct_inactiveProduct_throws404() {
         var shopId = UUID.randomUUID();
-        var product = Product.create(shopId, null, "Ao thun", "ao-thun", "Mo ta", null);
+        var product = Product.create(shopId, null, "Ao thun", "ao-thun", "Mo ta");
         product.hide();
         when(products.findById(product.getId())).thenReturn(Optional.of(product));
 
@@ -108,7 +108,7 @@ class ProductStockServiceUnitTest {
     @DisplayName("requireActiveProduct throws 404 when shop is not approved")
     void requireActiveProduct_unapprovedShop_throws404() {
         var shopId = UUID.randomUUID();
-        var product = Product.create(shopId, null, "Ao thun", "ao-thun", "Mo ta", null);
+        var product = Product.create(shopId, null, "Ao thun", "ao-thun", "Mo ta");
         when(products.findById(product.getId())).thenReturn(Optional.of(product));
         when(shops.isShopApproved(shopId)).thenReturn(false);
 
@@ -122,7 +122,7 @@ class ProductStockServiceUnitTest {
     @DisplayName("requireActiveProduct returns product when product and shop are valid")
     void requireActiveProduct_validProduct_returnsProduct() {
         var shopId = UUID.randomUUID();
-        var product = Product.create(shopId, null, "Ao thun", "ao-thun", "Mo ta", null);
+        var product = Product.create(shopId, null, "Ao thun", "ao-thun", "Mo ta");
         when(products.findById(product.getId())).thenReturn(Optional.of(product));
         when(shops.isShopApproved(shopId)).thenReturn(true);
 
@@ -160,10 +160,9 @@ class ProductStockServiceUnitTest {
     @DisplayName("recordStockMovement saves StockMovement entity")
     void recordStockMovement_savesEntity() {
         var variantId = UUID.randomUUID();
-        var shopId = UUID.randomUUID();
         var orderId = UUID.randomUUID();
 
-        service.recordStockMovement(variantId, shopId, 2, "ORDER_CHECKOUT", orderId);
+        service.recordStockMovement(variantId, 2, "ORDER_CHECKOUT", orderId);
 
         verify(movements).save(any(StockMovement.class));
     }

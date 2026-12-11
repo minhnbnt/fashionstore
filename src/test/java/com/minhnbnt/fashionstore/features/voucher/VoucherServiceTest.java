@@ -88,7 +88,7 @@ class VoucherServiceTest {
 
     private Product createShopProduct(UUID shopId, UUID ownerId, String name) {
         var slug = "prod-" + UUID.randomUUID().toString().substring(0, 8);
-        var product = Product.create(shopId, null, name, slug, "Mo ta", ownerId);
+        var product = Product.create(shopId, null, name, slug, "Mo ta");
         return products.save(product);
     }
 
@@ -96,7 +96,7 @@ class VoucherServiceTest {
         var orderId = UUID.randomUUID();
         var orderCode = "ORD-" + orderId.toString().substring(0, 8).toUpperCase(Locale.ROOT);
         jdbc.sql("""
-            INSERT INTO orders (
+            INSERT INTO orders.orders (
                 id, code, shop_id, buyer_id, status, payment_method, payment_status,
                 subtotal, shipping_fee, discount_amount, total,
                 shipping_name, shipping_phone, shipping_address, note,

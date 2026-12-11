@@ -1,5 +1,6 @@
 package com.minhnbnt.fashionstore.features.shop;
 
+import java.time.LocalDate;
 import com.minhnbnt.fashionstore.dto.shop.UpdateShopProfileRequest;
 import com.minhnbnt.fashionstore.model.Shop;
 import jakarta.validation.Validation;
@@ -53,7 +54,7 @@ class ShopProfileValidationTest {
         var shop = Shop.create(
             "Test Shop", "test-shop", "Description", null, null,
             "0901234567", "Hanoi", "INDIVIDUAL", "Nguyen Van Test", "123456789",
-            "2020-01-01", "Hanoi", null, null, null, null, null,
+            LocalDate.of(2020, 1, 1), "Hanoi", null, null, null, null, null,
             "Techcombank", "1903000", "TEST OWNER"
         );
 
@@ -74,7 +75,7 @@ class ShopProfileValidationTest {
         var shop = Shop.create(
             "Test Shop", "test-shop", "Description", null, null,
             "0901234567", "Hanoi", "INDIVIDUAL", "Nguyen Van Test", "123456789",
-            "2020-01-01", "Hanoi", null, null, null, null, null,
+            LocalDate.of(2020, 1, 1), "Hanoi", null, null, null, null, null,
             "Techcombank", "1903000", "TEST OWNER"
         );
 

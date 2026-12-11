@@ -17,6 +17,7 @@ public enum ShopPermission {
     REVIEW_REPLY,
     CHAT_ACCESS,
     DECORATION_WRITE,
+    SHOP_WRITE,
     VOUCHER_READ,
     VOUCHER_WRITE;
 

@@ -11,7 +11,7 @@ import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-@Table("upload")
+@Table(schema = "upload", name = "upload")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class Upload implements Persistable<UUID> {

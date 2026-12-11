@@ -11,9 +11,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
-@Table("shop")
+@Table(schema = "shop", name = "shop")
 @Getter
 public class Shop implements Persistable<UUID> {
 
@@ -29,16 +30,6 @@ public class Shop implements Persistable<UUID> {
     private @Nullable UUID logoUploadId;
 
     private @Nullable UUID bannerUploadId;
-
-    private ShopStatus status;
-
-    private @Nullable String statusReason;
-
-    private @Nullable UUID approvedBy;
-
-    private @Nullable Instant approvedAt;
-
-    private Instant submittedAt;
 
     private @Nullable String phone;
 
@@ -82,7 +73,7 @@ public class Shop implements Persistable<UUID> {
 
     private @Nullable UUID idSelfieUploadId;
 
-    private @Nullable String idIssuedDate;
+    private @Nullable LocalDate idIssuedDate;
 
     private @Nullable String idIssuedPlace;
 
@@ -107,11 +98,6 @@ public class Shop implements Persistable<UUID> {
         String description,
         @Nullable UUID logoUploadId,
         @Nullable UUID bannerUploadId,
-        ShopStatus status,
-        @Nullable String statusReason,
-        @Nullable UUID approvedBy,
-        @Nullable Instant approvedAt,
-        Instant submittedAt,
         @Nullable String phone,
         @Nullable String address,
         @Nullable String returnPolicy,
@@ -133,7 +119,7 @@ public class Shop implements Persistable<UUID> {
         @Nullable UUID idFrontUploadId,
         @Nullable UUID idBackUploadId,
         @Nullable UUID idSelfieUploadId,
-        @Nullable String idIssuedDate,
+        @Nullable LocalDate idIssuedDate,
         @Nullable String idIssuedPlace,
         @Nullable String kycStatus,
         @Nullable String kycRejectionReason,
@@ -146,17 +132,6 @@ public class Shop implements Persistable<UUID> {
         this.description = description;
         this.logoUploadId = logoUploadId;
         this.bannerUploadId = bannerUploadId;
-        this.status = status;
-        this.statusReason = statusReason;
-        this.approvedBy = approvedBy;
-        this.approvedAt = approvedAt;
-        if (submittedAt != null) {
-            this.submittedAt = submittedAt;
-        } else if (createdAt != null) {
-            this.submittedAt = createdAt;
-        } else {
-            this.submittedAt = Instant.now();
-        }
         this.phone = phone;
         this.address = address;
         this.returnPolicy = returnPolicy;
@@ -221,7 +196,7 @@ public class Shop implements Persistable<UUID> {
         @Nullable String sellerType,
         @Nullable String legalName,
         @Nullable String idNumber,
-        @Nullable String idIssuedDate,
+        @Nullable LocalDate idIssuedDate,
         @Nullable String idIssuedPlace,
         @Nullable String taxCode,
         @Nullable UUID idFrontUploadId,
@@ -238,7 +213,6 @@ public class Shop implements Persistable<UUID> {
         }
         var shop = new Shop(
             UUID.randomUUID(), name, slug, description, logoUploadId, bannerUploadId,
-            ShopStatus.PENDING, null, null, null, now,
             phone, address, null, 2, effectiveSellerType,
             taxCode, idNumber, idFrontUploadId, businessCertUploadId,
             null, 0, 0,
@@ -252,72 +226,31 @@ public class Shop implements Persistable<UUID> {
         return shop;
     }
 
-    public void approve(UUID adminId) {
-        if (status != ShopStatus.PENDING) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending shops can be approved");
-        }
-        status = ShopStatus.APPROVED;
-        statusReason = null;
+    /**
+     * Side-effect của việc duyệt shop; trạng thái hiện tại nằm ở {@code shop_status_history}
+     * (V57) nên guard state do {@code ShopService.transition()} đảm nhiệm, entity chỉ mutate
+     * các cột còn lại. Thời điểm duyệt derive từ dòng history APPROVED mới nhất.
+     */
+    public void markApproved() {
         kycStatus = "VERIFIED";
-        approvedBy = adminId;
-        approvedAt = Instant.now();
-        updatedAt = Instant.now();
     }
 
-    public void reject(@Nullable String reason) {
-        if (status != ShopStatus.PENDING) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending shops can be rejected");
-        }
-        status = ShopStatus.REJECTED;
-        statusReason = reason;
+    public void markRejected(@Nullable String reason) {
         kycStatus = "REJECTED";
         kycRejectionReason = reason;
-        updatedAt = Instant.now();
-    }
-
-    public void reject() {
-        reject(null);
     }
 
     /**
-     * Owner sửa hồ sơ xong gửi duyệt lại, xếp cuối hàng đợi theo submittedAt mới.
+     * Owner sửa hồ sơ xong gửi duyệt lại, xếp cuối hàng đợi (dòng PENDING mới do
+     * {@code ShopService.transition()} ghi quyết định thứ tự).
      */
-    public void resubmit() {
-        if (status != ShopStatus.REJECTED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only rejected shops can be resubmitted");
-        }
-        status = ShopStatus.PENDING;
-        statusReason = null;
+    public void markResubmitted() {
         kycStatus = "PENDING_REVIEW";
         kycRejectionReason = null;
-        submittedAt = Instant.now();
-        updatedAt = Instant.now();
     }
 
-    public void suspend(@Nullable String reason) {
-        if (status != ShopStatus.APPROVED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only approved shops can be suspended");
-        }
-        status = ShopStatus.SUSPENDED;
-        statusReason = reason;
-        updatedAt = Instant.now();
-    }
-
-    public void suspend() {
-        suspend(null);
-    }
-
-    public void reinstate() {
-        if (status != ShopStatus.SUSPENDED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only suspended shops can be reinstated");
-        }
-        status = ShopStatus.APPROVED;
-        statusReason = null;
-        updatedAt = Instant.now();
-    }
-
-    public void unsuspend() {
-        reinstate();
+    public void touchUpdatedAt() {
+        this.updatedAt = Instant.now();
     }
 
     public void updateDetails(

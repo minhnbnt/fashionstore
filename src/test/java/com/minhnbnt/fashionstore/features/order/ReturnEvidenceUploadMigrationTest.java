@@ -72,29 +72,29 @@ class ReturnEvidenceUploadMigrationTest {
         try (var connection = connection(); var statement = connection.createStatement()) {
 
             statement.execute("""
-                INSERT INTO user_profile (id, email, display_name)
+                INSERT INTO public.user_profile (id, email, display_name)
                 VALUES ('%s', 'legacy-returner@t.local', 'Legacy Returner')
                 """.formatted(BUYER_ID));
 
             statement.execute("""
-                INSERT INTO shop (id, name, slug)
+                INSERT INTO public.shop (id, name, slug)
                 VALUES ('%s', 'Legacy Shop', 'legacy-return-shop')
                 """.formatted(SHOP_ID));
 
             statement.execute("""
-                INSERT INTO orders (id, code, shop_id, buyer_id, subtotal, shipping_fee, total, shipping_name, shipping_phone, shipping_address)
+                INSERT INTO public.orders (id, code, shop_id, buyer_id, subtotal, shipping_fee, total, shipping_name, shipping_phone, shipping_address)
                 VALUES ('%s', 'ORD-V44', '%s', '%s', 100000, 0, 100000, 'Legacy Returner', '0900', 'Ha Noi')
                 """.formatted(ORDER_ID, SHOP_ID, BUYER_ID));
 
             // Yêu cầu trả hàng có 2 file bằng chứng (ảnh + video).
             statement.execute("""
-                INSERT INTO return_request (id, order_id, shop_id, buyer_id, reason, evidence_keys)
+                INSERT INTO public.return_request (id, order_id, shop_id, buyer_id, reason, evidence_keys)
                 VALUES ('%s', '%s', '%s', '%s', 'DAMAGED', '{%s,%s}')
                 """.formatted(RETURN_WITH_EVIDENCE_ID, ORDER_ID, SHOP_ID, BUYER_ID, EVIDENCE_KEY_1, EVIDENCE_KEY_2));
 
             // Yêu cầu không kèm bằng chứng — evidence_keys rỗng.
             statement.execute("""
-                INSERT INTO return_request (id, order_id, shop_id, buyer_id, reason)
+                INSERT INTO public.return_request (id, order_id, shop_id, buyer_id, reason)
                 VALUES ('%s', '%s', '%s', '%s', 'CHANGE_MIND')
                 """.formatted(RETURN_NO_EVIDENCE_ID, ORDER_ID, SHOP_ID, BUYER_ID));
         }
@@ -128,8 +128,8 @@ class ReturnEvidenceUploadMigrationTest {
     void evidenceKeysBackfillInArrayOrder() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement("""
-            SELECT u.s3_key, re.sort_order FROM return_evidence re
-            JOIN upload u ON u.id = re.upload_id
+            SELECT u.s3_key, re.sort_order FROM orders.return_evidence re
+            JOIN upload.upload u ON u.id = re.upload_id
             WHERE re.return_request_id = ?
             ORDER BY re.sort_order
             """)) {
@@ -155,7 +155,7 @@ class ReturnEvidenceUploadMigrationTest {
     void returnWithoutEvidenceHasNoRows() throws SQLException {
 
         try (var connection = connection(); var statement = connection.prepareStatement(
-            "SELECT COUNT(*) FROM return_evidence WHERE return_request_id = ?")) {
+            "SELECT COUNT(*) FROM orders.return_evidence WHERE return_request_id = ?")) {
 
             statement.setObject(1, RETURN_NO_EVIDENCE_ID);
 
@@ -173,7 +173,7 @@ class ReturnEvidenceUploadMigrationTest {
         // "Vệ sĩ" (design D5): consumer GC xoá upload đang bị tham chiếu phải nổ constraint.
         assertThatThrownBy(() -> {
             try (var connection = connection(); var statement = connection.createStatement()) {
-                statement.execute("DELETE FROM upload WHERE s3_key = '" + EVIDENCE_KEY_1 + "'");
+                statement.execute("DELETE FROM upload.upload WHERE s3_key = '" + EVIDENCE_KEY_1 + "'");
             }
         }).isInstanceOf(SQLException.class);
     }

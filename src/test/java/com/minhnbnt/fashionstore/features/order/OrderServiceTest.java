@@ -34,6 +34,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -249,6 +250,56 @@ class OrderServiceTest {
     }
 
     @Test
+    void buyerCancelMilestoneDerivesFromStatusHistory() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var shopId = approvedShop(ownerId, "shop-order-cancel-at");
+        var variantId = variantInShop(ownerId, shopId, "ao-order-cancel-at", "SKU-ORDER-CA", 10);
+        var created = orders.checkout(
+            buyerId,
+            new CheckoutRequest(shopId, List.of(new CheckoutItemRequest(variantId, 1)), "An", "0901", "Ha Noi")
+        );
+
+        var cancelled = orders.cancel(buyerId, created.id());
+
+        // V61: cột cancelled_at đã drop — response phải derive đúng created_at của dòng history
+        var historyAt = jdbc.sql("""
+                SELECT max(created_at) FROM orders.order_status_history
+                WHERE order_id = :orderId AND to_status = 'CANCELLED'
+                """)
+            .param("orderId", created.id())
+            .query(Timestamp.class)
+            .single();
+        assertThat(cancelled.cancelledAt()).isNotNull();
+        assertThat(cancelled.cancelledAt()).isEqualTo(historyAt.toInstant());
+    }
+
+    @Test
+    void confirmMilestoneDerivesFromStatusHistory() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var shopId = approvedShop(ownerId, "shop-order-confirm-at");
+        var variantId = variantInShop(ownerId, shopId, "ao-order-confirm-at", "SKU-ORDER-CF", 10);
+        var created = orders.checkout(
+            buyerId,
+            new CheckoutRequest(shopId, List.of(new CheckoutItemRequest(variantId, 1)), "An", "0901", "Ha Noi")
+        );
+
+        var confirmed = orders.confirm(ownerId, created.id());
+
+        // V61: cột confirmed_at đã drop — response phải derive đúng created_at của dòng history
+        var historyAt = jdbc.sql("""
+                SELECT max(created_at) FROM orders.order_status_history
+                WHERE order_id = :orderId AND to_status = 'CONFIRMED'
+                """)
+            .param("orderId", created.id())
+            .query(Timestamp.class)
+            .single();
+        assertThat(confirmed.confirmedAt()).isNotNull();
+        assertThat(confirmed.confirmedAt()).isEqualTo(historyAt.toInstant());
+    }
+
+    @Test
     void cancelAfterConfirmFails() {
         var ownerId = mirroredUser();
         var buyerId = mirroredUser();
@@ -332,7 +383,7 @@ class OrderServiceTest {
             new CheckoutRequest(shopId, List.of(new CheckoutItemRequest(variantId, 1)), "An", "0901", "Ha Noi")
         );
 
-        jdbc.sql("UPDATE orders SET created_at = NOW() - INTERVAL '25 hours' WHERE id = ?")
+        jdbc.sql("UPDATE orders.orders SET created_at = NOW() - INTERVAL '25 hours' WHERE id = ?")
             .param(created.id())
             .update();
 
@@ -705,7 +756,7 @@ class OrderServiceTest {
         var shopId = approvedShop(ownerId, "shop-order-cod-limit");
         var variantId = variantInShop(ownerId, shopId, "ao-order-cod-limit", "SKU-ORDER-COD-LIM", 10);
 
-        jdbc.sql("UPDATE system_setting SET value = '100000' WHERE key = 'order.cod_max_total'").update();
+        jdbc.sql("UPDATE settings.system_setting SET value = '100000' WHERE key = 'order.cod_max_total'").update();
         try {
             assertThatThrownBy(() -> orders.checkout(
                 buyerId,
@@ -721,7 +772,7 @@ class OrderServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(e -> assertStatus((ResponseStatusException) e, HttpStatus.CONFLICT));
         } finally {
-            jdbc.sql("UPDATE system_setting SET value = '10000000' WHERE key = 'order.cod_max_total'").update();
+            jdbc.sql("UPDATE settings.system_setting SET value = '10000000' WHERE key = 'order.cod_max_total'").update();
         }
     }
 }

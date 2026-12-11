@@ -50,9 +50,9 @@ class PaymentGatewayServiceTest {
 
     @BeforeEach
     void resetState() {
-        jdbc.sql("DELETE FROM admin_config_audit").update();
+        jdbc.sql("DELETE FROM settings.admin_config_audit").update();
         jdbc.sql("""
-            UPDATE payment_gateway
+            UPDATE payment.payment_gateway
             SET name = 'Thanh toán khi nhận hàng (COD)',
                 enabled = TRUE,
                 bank_bin = NULL,
@@ -66,7 +66,7 @@ class PaymentGatewayServiceTest {
             WHERE code = 'COD'
             """).update();
         jdbc.sql("""
-            UPDATE payment_gateway
+            UPDATE payment.payment_gateway
             SET name = 'Chuyển khoản ngân hàng (VietQR)',
                 enabled = TRUE,
                 bank_bin = '970422',
@@ -79,9 +79,9 @@ class PaymentGatewayServiceTest {
                 updated_by = NULL
             WHERE code = 'VIETQR'
             """).update();
-        jdbc.sql("UPDATE system_setting SET value = '0' WHERE key = 'order.cod_min_total'").update();
-        jdbc.sql("UPDATE system_setting SET value = '10000000' WHERE key = 'order.cod_max_total'").update();
-        jdbc.sql("UPDATE system_setting SET value = '15' WHERE key = 'order.payment_hold_minutes'").update();
+        jdbc.sql("UPDATE settings.system_setting SET value = '0' WHERE key = 'order.cod_min_total'").update();
+        jdbc.sql("UPDATE settings.system_setting SET value = '10000000' WHERE key = 'order.cod_max_total'").update();
+        jdbc.sql("UPDATE settings.system_setting SET value = '15' WHERE key = 'order.payment_hold_minutes'").update();
 
         adminId = UUID.randomUUID();
         users.upsert(adminId, new CreateUserRequest("admin-" + adminId + "@t.local", "Admin"));
@@ -124,7 +124,7 @@ class PaymentGatewayServiceTest {
 
     @Test
     void disablingSandboxModeWhileKeepingInsecureDemoWebhookSecretIsRejectedWithConflict() {
-        jdbc.sql("UPDATE payment_gateway SET webhook_secret = 'demo-vietqr-secret-key' WHERE code = 'VIETQR'")
+        jdbc.sql("UPDATE payment.payment_gateway SET webhook_secret = 'demo-vietqr-secret-key' WHERE code = 'VIETQR'")
             .update();
 
         assertThatThrownBy(() -> gateways.update(

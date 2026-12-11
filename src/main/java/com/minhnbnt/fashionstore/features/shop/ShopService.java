@@ -12,6 +12,7 @@ import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
 import com.minhnbnt.fashionstore.model.MemberRole;
 import com.minhnbnt.fashionstore.model.Shop;
 import com.minhnbnt.fashionstore.model.ShopMember;
+import com.minhnbnt.fashionstore.model.ShopPermission;
 import com.minhnbnt.fashionstore.model.ShopStatus;
 import com.minhnbnt.fashionstore.model.ShopStatusHistory;
 import com.minhnbnt.fashionstore.security.ShopAccessChecker;
@@ -27,6 +28,7 @@ import java.text.Normalizer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -37,7 +39,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.stream.StreamSupport;
 
 @Service
@@ -49,6 +50,8 @@ public class ShopService {
     private final ShopMemberRepository members;
 
     private final ShopStatusHistoryRepository histories;
+
+    private final ShopCurrentStatusRepository currentStatuses;
 
     private final ShopAdminQueryRepository adminQueries;
 
@@ -96,7 +99,7 @@ public class ShopService {
             sellerType,
             request.legalName().trim(),
             request.idNumber().trim(),
-            request.idIssuedDate().trim(),
+            parseIdIssuedDate(request.idIssuedDate()),
             request.idIssuedPlace().trim(),
             trimOrNull(request.taxCode()),
             request.idFrontUploadId(),
@@ -113,7 +116,7 @@ public class ShopService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Slug already taken");
         }
         members.add(ShopMember.owner(shop.getId(), ownerId));
-        histories.save(ShopStatusHistory.record(shop.getId(), null, shop.getStatus(), ownerId, ""));
+        histories.save(ShopStatusHistory.record(shop.getId(), null, ShopStatus.PENDING, ownerId, ""));
         return toResponse(shop);
     }
 
@@ -124,27 +127,39 @@ public class ShopService {
         if (ids.isEmpty()) {
             return Map.of();
         }
+        var statuses = currentStatuses.findCurrentStatuses(ids);
         var map = new LinkedHashMap<UUID, ShopSummary>();
-        shops.findAllById(ids).forEach(shop -> map.put(
-            shop.getId(),
-            new ShopSummary(
+        shops.findAllById(ids).forEach(shop -> {
+            boolean approved = statuses.get(shop.getId()) == ShopStatus.APPROVED;
+            map.put(
                 shop.getId(),
-                shop.getName(),
-                shop.getSlug(),
-                shop.getStatus() == ShopStatus.APPROVED
-            )
-        ));
+                new ShopSummary(
+                    shop.getId(),
+                    shop.getName(),
+                    shop.getSlug(),
+                    approved
+                )
+            );
+        });
         return map;
     }
 
     @Transactional
     public ShopResponse approve(@NonNull UUID adminId, @NonNull UUID id) {
-        return transition(adminId, id, "", shop -> shop.approve(adminId));
+        return transition(adminId, id, "", (shop, from) -> {
+            requireState(from == ShopStatus.PENDING, "Only pending shops can be approved");
+            shop.markApproved();
+            return ShopStatus.APPROVED;
+        });
     }
 
     @Transactional
     public ShopResponse reject(@NonNull UUID adminId, @NonNull UUID id, @NonNull String reason) {
-        return transition(adminId, id, reason, shop -> shop.reject(reason));
+        return transition(adminId, id, reason, (shop, from) -> {
+            requireState(from == ShopStatus.PENDING, "Only pending shops can be rejected");
+            shop.markRejected(reason);
+            return ShopStatus.REJECTED;
+        });
     }
 
     @Transactional
@@ -154,7 +169,10 @@ public class ShopService {
 
     @Transactional
     public ShopResponse suspend(@NonNull UUID adminId, @NonNull UUID id, @NonNull String reason) {
-        return transition(adminId, id, reason, shop -> shop.suspend(reason));
+        return transition(adminId, id, reason, (shop, from) -> {
+            requireState(from == ShopStatus.APPROVED, "Only approved shops can be suspended");
+            return ShopStatus.SUSPENDED;
+        });
     }
 
     @Transactional
@@ -164,7 +182,10 @@ public class ShopService {
 
     @Transactional
     public ShopResponse reinstate(@NonNull UUID adminId, @NonNull UUID id) {
-        return transition(adminId, id, "", Shop::reinstate);
+        return transition(adminId, id, "", (shop, from) -> {
+            requireState(from == ShopStatus.SUSPENDED, "Only suspended shops can be reinstated");
+            return ShopStatus.APPROVED;
+        });
     }
 
     @Transactional
@@ -174,14 +195,19 @@ public class ShopService {
 
     @Transactional
     public ShopResponse setTrusted(@NonNull UUID adminId, @NonNull UUID id, boolean trusted) {
-        return transition(adminId, id, "", shop -> shop.setTrusted(trusted));
+        return transition(adminId, id, "", (shop, from) -> {
+            shop.setTrusted(trusted);
+            return from;
+        });
     }
 
     @Transactional
     public ShopResponse resubmit(@NonNull UUID ownerId, @NonNull UUID id) {
-        return transition(ownerId, id, "", shop -> {
+        return transition(ownerId, id, "", (shop, from) -> {
             access.requireShopRole(ownerId, id, MemberRole.OWNER);
-            shop.resubmit();
+            requireState(from == ShopStatus.REJECTED, "Only rejected shops can be resubmitted");
+            shop.markResubmitted();
+            return ShopStatus.PENDING;
         });
     }
 
@@ -200,7 +226,7 @@ public class ShopService {
     @Transactional
     public ShopResponse update(@NonNull UUID userId, @NonNull UUID id, @NonNull UpdateShopRequest request) {
         var shop = lockedShop(id);
-        access.requireShopRole(userId, id, MemberRole.OWNER, MemberRole.STAFF);
+        access.requireShopPermission(userId, id, ShopPermission.SHOP_WRITE);
 
         shop.updateDetails(request.name(), request.description(), request.logoUploadId(), request.bannerUploadId());
         return toResponse(shops.save(shop));
@@ -276,7 +302,11 @@ public class ShopService {
             } catch (IllegalArgumentException ignored) {
             }
         }
-        if (shop == null || shop.getStatus() != ShopStatus.APPROVED) {
+        if (shop == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Shop not found");
+        }
+        var current = currentStatuses.findCurrent(shop.getId()).orElse(null);
+        if (current == null || current.status() != ShopStatus.APPROVED) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Shop not found");
         }
         return toResponse(shop);
@@ -330,19 +360,20 @@ public class ShopService {
 
     @Transactional(readOnly = true)
     public boolean isShopApproved(@NonNull UUID shopId) {
-        var shop = shops.findById(shopId).orElse(null);
-        if (shop == null) {
+        var current = currentStatuses.findCurrent(shopId).orElse(null);
+        if (current == null) {
             return false;
         }
-        return shop.getStatus() == ShopStatus.APPROVED;
+        return current.status() == ShopStatus.APPROVED;
     }
 
-    /** Batch của isShopApproved: 1 query findAllById thay vì 1 query mỗi shop. */
+    /** Batch của isShopApproved: 1 query derive thay vì 1 query mỗi shop. */
     @Transactional(readOnly = true)
     public Set<UUID> findApprovedShopIds(@NonNull Collection<UUID> shopIds) {
+        var statuses = currentStatuses.findCurrentStatuses(shopIds);
         var approved = new HashSet<UUID>();
         for (var shop : shops.findAllById(shopIds)) {
-            if (shop.getStatus() == ShopStatus.APPROVED) {
+            if (statuses.get(shop.getId()) == ShopStatus.APPROVED) {
                 approved.add(shop.getId());
             }
         }
@@ -383,17 +414,34 @@ public class ShopService {
     }
 
     /**
-     * Khóa dòng shop, đổi trạng thái, ghi lịch sử, tất cả trong 1 transaction.
+     * Khóa dòng shop, đọc trạng thái hiện tại (derive từ history trong cùng lock), đổi trạng
+     * thái, ghi lịch sử — tất cả trong 1 transaction. Từ V57 trạng thái hiện tại KHÔNG còn nằm
+     * trên bảng shop: dòng mới nhất của {@code shop_status_history} là nguồn chân lý duy nhất.
      */
-    private ShopResponse transition(UUID actorId, UUID id, String reason, Consumer<Shop> change) {
+    private ShopResponse transition(UUID actorId, UUID id, String reason, ShopMutation change) {
         var shop = lockedShop(id);
-        var from = shop.getStatus();
+        var from = currentStatuses.findCurrent(id).orElse(null);
+        if (from == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Shop has no status history");
+        }
 
-        change.accept(shop);
+        var to = change.apply(shop, from.status());
+        shop.touchUpdatedAt();
         shops.save(shop);
 
-        histories.save(ShopStatusHistory.record(id, from, shop.getStatus(), actorId, reason));
+        histories.save(ShopStatusHistory.record(id, from.status(), to, actorId, reason));
         return toResponse(shop);
+    }
+
+    @FunctionalInterface
+    private interface ShopMutation {
+        ShopStatus apply(Shop shop, ShopStatus from);
+    }
+
+    private static void requireState(boolean ok, String message) {
+        if (!ok) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, message);
+        }
     }
 
     private Shop lockedShop(UUID id) {
@@ -424,6 +472,14 @@ public class ShopService {
             return null;
         }
         return trimmed;
+    }
+
+    /**
+     * DTO đã validate định dạng dd/MM/yyyy (@Pattern). Parse tại biên để entity giữ
+     * {@code LocalDate}, cột DB là {@code DATE} (V52) — format API vẫn dd/MM/yyyy.
+     */
+    private static LocalDate parseIdIssuedDate(String value) {
+        return LocalDate.parse(value.trim(), DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 
     /** Upload phải tồn tại và content-type {@code image/*}. */
@@ -474,6 +530,10 @@ public class ShopService {
     }
 
     public ShopResponse toResponse(Shop shop) {
+        var current = currentStatuses.findCurrent(shop.getId()).orElse(null);
+        if (current == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Shop has no status history");
+        }
         return new ShopResponse(
             shop.getId(),
             shop.getName(),
@@ -483,8 +543,8 @@ public class ShopService {
             shop.getLogoUploadId(),
             mediaUrlOf(shop.getBannerUploadId()),
             shop.getBannerUploadId(),
-            shop.getStatus().name(),
-            shop.getStatusReason(),
+            current.status().name(),
+            current.reason(),
             shop.getPhone(),
             shop.getAddress(),
             shop.getReturnPolicy(),

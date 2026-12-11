@@ -227,7 +227,6 @@ public class ProductQnaService {
         var question = ProductQuestion.create(
             code,
             productId,
-            product.getShopId(),
             askerId,
             displayName,
             content
@@ -597,10 +596,10 @@ public class ProductQnaService {
         var row = queryRepository.findShopQuestionRowById(questionId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
         var question = row.question();
-        access.requireShopPermission(userId, question.getShopId(), ShopPermission.REVIEW_READ);
+        access.requireShopPermission(userId, row.shopId(), ShopPermission.REVIEW_READ);
 
         var qAnswers = answers.findByQuestionIdOrderByCreatedAtAscIdAsc(questionId);
-        boolean canReply = access.permissionsOf(userId, question.getShopId()).contains(ShopPermission.REVIEW_REPLY);
+        boolean canReply = access.permissionsOf(userId, row.shopId()).contains(ShopPermission.REVIEW_REPLY);
 
         var answerResponses = new ArrayList<ProductAnswerResponse>(qAnswers.size());
         for (var a : qAnswers) {
@@ -695,14 +694,14 @@ public class ProductQnaService {
         var row = queryRepository.findShopQuestionRowById(questionId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
         var question = row.question();
-        access.requireShopPermission(userId, question.getShopId(), ShopPermission.REVIEW_REPLY);
+        access.requireShopPermission(userId, row.shopId(), ShopPermission.REVIEW_REPLY);
 
         if (question.getStatus() == ProductQuestionStatus.CLOSED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Question is closed");
         }
 
         var content = normalizeAndValidateContent(request.content());
-        var shopName = shops.getShopName(question.getShopId());
+        var shopName = shops.getShopName(row.shopId());
         var answer = ProductAnswer.createShopAnswer(questionId, userId, shopName, content);
         var savedAnswer = answers.save(answer);
 
@@ -711,7 +710,7 @@ public class ProductQnaService {
         }
 
         audit.record(
-            question.getShopId(),
+            row.shopId(),
             userId,
             "QNA_ANSWER_CREATE",
             "PRODUCT_QUESTION",
@@ -744,8 +743,9 @@ public class ProductQnaService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Answer not found"));
         var question = questions.findById(answer.getQuestionId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
+        var shopId = queryRepository.findShopIdByQuestionId(answer.getQuestionId());
 
-        access.requireShopPermission(userId, question.getShopId(), ShopPermission.REVIEW_REPLY);
+        access.requireShopPermission(userId, shopId, ShopPermission.REVIEW_REPLY);
 
         if (answer.getAuthorRole() != ProductAnswerRole.SHOP) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Shop can only edit its own answers");
@@ -759,7 +759,7 @@ public class ProductQnaService {
         var saved = answers.save(answer);
 
         audit.record(
-            question.getShopId(),
+            shopId,
             userId,
             "QNA_ANSWER_UPDATE",
             "PRODUCT_ANSWER",
@@ -792,8 +792,9 @@ public class ProductQnaService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Answer not found"));
         var question = questions.findById(answer.getQuestionId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
+        var shopId = queryRepository.findShopIdByQuestionId(answer.getQuestionId());
 
-        access.requireShopPermission(userId, question.getShopId(), ShopPermission.REVIEW_REPLY);
+        access.requireShopPermission(userId, shopId, ShopPermission.REVIEW_REPLY);
 
         if (answer.getAuthorRole() != ProductAnswerRole.SHOP) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Shop can only delete its own answers");
@@ -807,7 +808,7 @@ public class ProductQnaService {
         queryRepository.markUnansweredIfNoShopAnswer(question.getId());
 
         audit.record(
-            question.getShopId(),
+            shopId,
             userId,
             "QNA_ANSWER_DELETE",
             "PRODUCT_ANSWER",
@@ -824,13 +825,13 @@ public class ProductQnaService {
         var row = queryRepository.findShopQuestionRowById(questionId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
         var question = row.question();
-        access.requireShopPermission(userId, question.getShopId(), ShopPermission.REVIEW_REPLY);
+        access.requireShopPermission(userId, row.shopId(), ShopPermission.REVIEW_REPLY);
 
         if (question.getStatus() != ProductQuestionStatus.CLOSED) {
             question.close(userId);
             questions.save(question);
             audit.record(
-                question.getShopId(),
+                row.shopId(),
                 userId,
                 "QNA_QUESTION_CLOSE",
                 "PRODUCT_QUESTION",
@@ -850,14 +851,14 @@ public class ProductQnaService {
         var row = queryRepository.findShopQuestionRowById(questionId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
         var question = row.question();
-        access.requireShopPermission(userId, question.getShopId(), ShopPermission.REVIEW_REPLY);
+        access.requireShopPermission(userId, row.shopId(), ShopPermission.REVIEW_REPLY);
 
         if (question.getStatus() == ProductQuestionStatus.CLOSED) {
             boolean hasShopAnswer = answers.countByQuestionIdAndAuthorRole(questionId, ProductAnswerRole.SHOP) > 0;
             question.reopen(hasShopAnswer);
             questions.save(question);
             audit.record(
-                question.getShopId(),
+                row.shopId(),
                 userId,
                 "QNA_QUESTION_REOPEN",
                 "PRODUCT_QUESTION",

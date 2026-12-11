@@ -80,7 +80,6 @@ class OrderTest {
         assertThat(customOrder.getStatus()).isEqualTo(OrderStatus.SHIPPING);
         assertThat(customOrder.getShippingCarrier()).isEqualTo("Viettel Post");
         assertThat(customOrder.getTrackingCode()).isEqualTo("VTP999");
-        assertThat(customOrder.getShippedAt()).isNotNull();
 
         var defaultOrder = pendingOrder();
         defaultOrder.confirm();
@@ -214,7 +213,7 @@ class OrderTest {
         assertThat(order.getPaymentStatus()).isEqualTo(PaymentStatus.FAILED);
         assertThat(order.getCancelReason()).isEqualTo("PAYMENT_EXPIRED");
         assertThat(order.getCancelledBy()).isEqualTo(OrderCanceller.SYSTEM);
-        assertThat(order.getCancelledAt()).isEqualTo(now);
+        assertThat(order.getUpdatedAt()).isEqualTo(now);
 
         assertThatThrownBy(() -> pendingOrder().expirePayment(now))
             .isInstanceOf(ResponseStatusException.class)

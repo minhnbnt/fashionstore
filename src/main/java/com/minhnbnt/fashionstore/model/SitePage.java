@@ -17,7 +17,7 @@ import java.util.UUID;
 /**
  * Trang tĩnh (giới thiệu, chính sách...). Nội dung Markdown, public tại {@code /pages/{slug}} khi đã xuất bản.
  */
-@Table("site_page")
+@Table(schema = "content", name = "site_page")
 @Getter
 @AllArgsConstructor(onConstructor_ = @PersistenceCreator)
 public class SitePage implements Persistable<UUID> {

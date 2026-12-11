@@ -48,9 +48,6 @@
     "name" : "Public - Payments",
     "description" : "Danh sách phương thức thanh toán khả dụng và webhook nhận biến động số dư VietQR."
   }, {
-    "name" : "Orders",
-    "description" : "Buyer checkout COD va theo doi don"
-  }, {
     "name" : "Buyer - Returns",
     "description" : "Buyer yêu cầu đổi / trả hàng"
   }, {
@@ -68,6 +65,9 @@
   }, {
     "name" : "Admin - Banners",
     "description" : "Quản lý banner trang chủ theo vị trí + lịch chạy. Cần role admin."
+  }, {
+    "name" : "Orders",
+    "description" : "Buyer checkout (COD / VietQR) va theo doi don"
   }, {
     "name" : "Admin - Shops",
     "description" : "Duyệt shop mới và kiểm duyệt shop đang hoạt động. Cần role admin."
@@ -8595,8 +8595,8 @@
     "/api/orders" : {
       "post" : {
         "tags" : [ "Orders" ],
-        "summary" : "Checkout COD",
-        "description" : "1 don dung 1 shop, tao don PENDING, chua tru kho.",
+        "summary" : "Checkout don hang (COD hoac VietQR)",
+        "description" : "1 don dung 1 shop; COD tao don PENDING, VIETQR tao don AWAITING_PAYMENT kem phien VietQR; giu va tru ton kho ngay khi dat.",
         "operationId" : "checkout",
         "requestBody" : {
           "content" : {
@@ -15657,6 +15657,124 @@
         } ]
       }
     },
+    "/api/admin/orders/{id}/refunded" : {
+      "patch" : {
+        "tags" : [ "Admin - Orders" ],
+        "summary" : "Xác nhận đã hoàn tiền cho đơn hàng",
+        "description" : "Dành cho đơn ở trạng thái REFUND_PENDING (ví dụ đơn COD trả hàng hoàn tiền ngoài hệ thống).",
+        "operationId" : "adminMarkOrderRefunded",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "description" : "id đơn",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MarkRefundedRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Đơn hàng đã chuyển sang trạng thái REFUNDED",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Ghi chú đối soát không hợp lệ",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không phải admin",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Đơn không tồn tại",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Đơn không ở trạng thái chờ hoàn tiền (REFUND_PENDING)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/admin/orders/{id}/cancel" : {
       "patch" : {
         "tags" : [ "Admin - Orders" ],
@@ -17077,7 +17195,7 @@
       "get" : {
         "tags" : [ "Seller - Statistics" ],
         "summary" : "Doanh thu theo danh mục",
-        "description" : "Doanh thu và số lượng bán phân bổ theo từng danh mục sản phẩm.",
+        "description" : "Doanh thu và số lượng bán phân bổ theo từng danh mục sản phẩm. Truyền from/to để chỉ tính đơn đặt trong khoảng đó; bỏ trống cả hai là từ trước tới nay.",
         "operationId" : "getRevenueByCategory",
         "parameters" : [ {
           "name" : "shopId",
@@ -17087,6 +17205,24 @@
           "schema" : {
             "type" : "string",
             "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "description" : "Từ ngày (YYYY-MM-DD)",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "description" : "Đến ngày (YYYY-MM-DD)",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
           }
         } ],
         "responses" : {
@@ -17691,6 +17827,99 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ShopPerformanceResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Resource not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/seller/shops/{shopId}/stats/overview" : {
+      "get" : {
+        "tags" : [ "Seller - Statistics" ],
+        "summary" : "Số liệu trang tổng quan shop",
+        "description" : "Đơn theo trạng thái, tốc độ xử lý đơn, người mua lại, đánh giá, sản phẩm theo trạng thái và tồn kho, top sản phẩm/danh mục/người mua 30 ngày, và số liệu theo ngày 60 ngày gần nhất (giờ Việt Nam) để so sánh kỳ này với kỳ trước.",
+        "operationId" : "getShopOverviewStats",
+        "parameters" : [ {
+          "name" : "shopId",
+          "in" : "path",
+          "description" : "ID shop",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Số liệu tổng quan shop",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShopOverviewStatsResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShopOverviewStatsResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không có quyền xem doanh thu của shop",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShopOverviewStatsResponse"
                 }
               },
               "application/problem+json" : {
@@ -23992,7 +24221,7 @@
       "get" : {
         "tags" : [ "Admin - Stats" ],
         "summary" : "Số liệu tổng quan",
-        "description" : "Tài khoản theo trạng thái/role, shop theo trạng thái, đơn hàng theo trạng thái, GMV + doanh thu COD đã thu, và xu hướng 14 ngày gần nhất (giờ Việt Nam).",
+        "description" : "Tài khoản theo trạng thái/role, shop theo trạng thái, đơn hàng theo trạng thái, GMV + doanh thu COD đã thu, và xu hướng 60 ngày gần nhất (giờ Việt Nam).",
         "operationId" : "getAdminStats",
         "responses" : {
           "200" : {
@@ -27879,7 +28108,7 @@
           "webhookSecret" : {
             "type" : "string",
             "description" : "Khóa bí mật xác thực Webhook (write-only); null hoặc rỗng = giữ nguyên khóa cũ",
-            "example" : "demo-vietqr-secret-key",
+            "example" : "whsec_vietqr_prod_9f8e7d6c5b4a",
             "maxLength" : 200,
             "minLength" : 0
           },
@@ -31493,25 +31722,6 @@
         },
         "required" : [ "note" ]
       },
-      "AdminCancelOrderRequest" : {
-        "type" : "object",
-        "properties" : {
-          "reason" : {
-            "type" : "string",
-            "description" : "Loại lý do hủy",
-            "enum" : [ "FRAUD_SUSPECTED", "SELLER_UNRESPONSIVE", "BUYER_REQUEST", "PROHIBITED_ITEM", "OTHER" ],
-            "example" : "FRAUD_SUSPECTED"
-          },
-          "note" : {
-            "type" : "string",
-            "description" : "Ghi chú hiển thị cho người mua, shop và lưu vào dòng thời gian",
-            "example" : "Tài khoản đặt 20 đơn cùng SĐT trong 1 giờ, nghi đơn ảo",
-            "maxLength" : 500,
-            "minLength" : 5
-          }
-        },
-        "required" : [ "note", "reason" ]
-      },
       "AdminOrderResponse" : {
         "type" : "object",
         "properties" : {
@@ -31606,6 +31816,25 @@
             "format" : "date-time"
           }
         }
+      },
+      "AdminCancelOrderRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "description" : "Loại lý do hủy",
+            "enum" : [ "FRAUD_SUSPECTED", "SELLER_UNRESPONSIVE", "BUYER_REQUEST", "PROHIBITED_ITEM", "OTHER" ],
+            "example" : "FRAUD_SUSPECTED"
+          },
+          "note" : {
+            "type" : "string",
+            "description" : "Ghi chú hiển thị cho người mua, shop và lưu vào dòng thời gian",
+            "example" : "Tài khoản đặt 20 đơn cùng SĐT trong 1 giờ, nghi đơn ảo",
+            "maxLength" : 500,
+            "minLength" : 5
+          }
+        },
+        "required" : [ "note", "reason" ]
       },
       "WishlistItemResponse" : {
         "type" : "object",
@@ -32096,6 +32325,252 @@
             "format" : "double",
             "description" : "Điểm đánh giá trung bình (1.0 - 5.0)",
             "example" : 4.9
+          }
+        }
+      },
+      "ShopDailyStatResponse" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Ngày (giờ Việt Nam)",
+            "example" : "2026-11-27"
+          },
+          "orders" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Đơn đặt trong ngày (kể cả đơn đã hủy)"
+          },
+          "orderValue" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng giá trị đơn chưa hủy đặt trong ngày (VND)"
+          },
+          "visits" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Lượt truy cập trang gian hàng trong ngày"
+          },
+          "newFollowers" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Người theo dõi mới trong ngày"
+          }
+        }
+      },
+      "ShopOverviewStatsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "totalOrders" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng đơn của shop từ trước tới nay"
+          },
+          "pendingOrders" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Đơn chờ shop xác nhận (PENDING)"
+          },
+          "confirmedOrders" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Đơn đã xác nhận, chờ gửi hàng (CONFIRMED)"
+          },
+          "shippingOrders" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Đơn đang giao (SHIPPING)"
+          },
+          "deliveredOrders" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Đơn đã giao (DELIVERED)"
+          },
+          "cancelledOrders" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Đơn đã hủy (CANCELLED)"
+          },
+          "grossMerchandiseValue" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng giá trị đơn chưa hủy từ trước tới nay (VND)"
+          },
+          "avgConfirmHours" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Thời gian trung bình từ lúc đặt tới lúc shop xác nhận, 30 ngày gần nhất (giờ)"
+          },
+          "avgDeliveryHours" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Thời gian trung bình từ lúc đặt tới lúc giao thành công, 30 ngày gần nhất (giờ)"
+          },
+          "activeBuyers" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số người mua có ít nhất 1 đơn chưa hủy trong 30 ngày gần nhất"
+          },
+          "repeatBuyers" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số người mua có từ 2 đơn chưa hủy trở lên trong 30 ngày gần nhất"
+          },
+          "totalReviews" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng đánh giá trên sản phẩm của shop"
+          },
+          "averageRating" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Điểm đánh giá trung bình (1-5), 0 khi chưa có đánh giá"
+          },
+          "unrepliedReviews" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Đánh giá shop chưa phản hồi"
+          },
+          "totalProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng sản phẩm của shop (trừ sản phẩm đã xóa)"
+          },
+          "activeProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Sản phẩm đang bán (ACTIVE)"
+          },
+          "pendingProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Sản phẩm chờ admin duyệt (PENDING)"
+          },
+          "hiddenProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Sản phẩm shop tự ẩn (HIDDEN)"
+          },
+          "bannedProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Sản phẩm bị admin gỡ do vi phạm (BANNED)"
+          },
+          "inStockProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Sản phẩm đang bán còn đủ hàng"
+          },
+          "lowStockProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Sản phẩm đang bán có phân loại chạm ngưỡng sắp hết"
+          },
+          "outOfStockProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Sản phẩm đang bán đã hết sạch hàng"
+          },
+          "totalFollowers" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng người theo dõi shop"
+          },
+          "topProducts" : {
+            "type" : "array",
+            "description" : "Top 5 sản phẩm theo số lượng bán 30 ngày gần nhất, cao trước",
+            "items" : {
+              "$ref" : "#/components/schemas/ShopTopProductResponse"
+            }
+          },
+          "topCategories" : {
+            "type" : "array",
+            "description" : "Top 5 danh mục theo doanh số 30 ngày gần nhất, cao trước",
+            "items" : {
+              "$ref" : "#/components/schemas/ShopTopCategoryResponse"
+            }
+          },
+          "topBuyers" : {
+            "type" : "array",
+            "description" : "Top 5 người mua theo giá trị đơn 30 ngày gần nhất, cao trước",
+            "items" : {
+              "$ref" : "#/components/schemas/ShopTopBuyerResponse"
+            }
+          },
+          "dailyTrend" : {
+            "type" : "array",
+            "description" : "Số liệu theo ngày (giờ Việt Nam), 60 ngày gần nhất, cũ trước mới sau, ngày cuối là hôm nay",
+            "items" : {
+              "$ref" : "#/components/schemas/ShopDailyStatResponse"
+            }
+          }
+        }
+      },
+      "ShopTopBuyerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "buyerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Id người mua"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Tên hiển thị người mua"
+          },
+          "orders" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số đơn chưa hủy trong 30 ngày gần nhất"
+          },
+          "spent" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng giá trị đơn chưa hủy trong 30 ngày gần nhất (VND)"
+          }
+        }
+      },
+      "ShopTopCategoryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "Tên danh mục; sản phẩm chưa gắn danh mục gom vào \"Chưa phân loại\""
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số lượng bán trong đơn chưa hủy, 30 ngày gần nhất"
+          },
+          "revenue" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Doanh số dòng hàng trong 30 ngày gần nhất (VND)"
+          }
+        }
+      },
+      "ShopTopProductResponse" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Id sản phẩm"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Tên sản phẩm"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số lượng bán trong đơn chưa hủy, 30 ngày gần nhất"
+          },
+          "revenue" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Doanh số dòng hàng (đơn giá x số lượng), 30 ngày gần nhất (VND)"
           }
         }
       },
@@ -33795,12 +34270,168 @@
             "format" : "int64",
             "description" : "Số báo cáo sản phẩm đang chờ xử lý (người mua + hệ thống)"
           },
+          "totalProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng sản phẩm (mọi trạng thái)"
+          },
+          "activeProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Sản phẩm đang bán (ACTIVE)"
+          },
+          "pendingProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Sản phẩm chờ admin duyệt (PENDING)"
+          },
+          "hiddenProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Sản phẩm shop tự ẩn (HIDDEN)"
+          },
+          "bannedProducts" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Sản phẩm bị gỡ do vi phạm (BANNED)"
+          },
+          "totalReviews" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng đánh giá sản phẩm toàn sàn"
+          },
+          "averageRating" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Điểm đánh giá trung bình toàn sàn (1-5), 0 khi chưa có đánh giá"
+          },
+          "openReturnRequests" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Yêu cầu đổi trả đang chờ shop xử lý (REQUESTED)"
+          },
+          "avgConfirmHours" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Thời gian trung bình từ lúc đặt tới lúc shop xác nhận, 30 ngày gần nhất (giờ)"
+          },
+          "avgDeliveryHours" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Thời gian trung bình từ lúc đặt tới lúc giao thành công, 30 ngày gần nhất (giờ)"
+          },
+          "activeBuyers" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số người mua có ít nhất 1 đơn chưa hủy trong 30 ngày gần nhất"
+          },
+          "repeatBuyers" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số người mua có từ 2 đơn chưa hủy trở lên trong 30 ngày gần nhất"
+          },
+          "topShops" : {
+            "type" : "array",
+            "description" : "Top 5 shop theo GMV 30 ngày gần nhất, cao trước",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminTopShopResponse"
+            }
+          },
+          "topProducts" : {
+            "type" : "array",
+            "description" : "Top 5 sản phẩm theo số lượng bán 30 ngày gần nhất, cao trước",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminTopProductResponse"
+            }
+          },
+          "topCategories" : {
+            "type" : "array",
+            "description" : "Top 5 danh mục theo doanh số 30 ngày gần nhất, cao trước",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminTopCategoryResponse"
+            }
+          },
           "dailyTrend" : {
             "type" : "array",
-            "description" : "Số liệu theo ngày (giờ Việt Nam), 14 ngày gần nhất, cũ trước mới sau, ngày cuối là hôm nay",
+            "description" : "Số liệu theo ngày (giờ Việt Nam), 60 ngày gần nhất, cũ trước mới sau, ngày cuối là hôm nay",
             "items" : {
               "$ref" : "#/components/schemas/AdminDailyStatResponse"
             }
+          }
+        }
+      },
+      "AdminTopCategoryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "Tên danh mục; sản phẩm chưa gắn danh mục gom vào \"Chưa phân loại\""
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số lượng bán trong đơn chưa hủy, 30 ngày gần nhất"
+          },
+          "revenue" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Doanh số dòng hàng trong 30 ngày gần nhất (VND)"
+          }
+        }
+      },
+      "AdminTopProductResponse" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Id sản phẩm"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Tên sản phẩm"
+          },
+          "shopName" : {
+            "type" : "string",
+            "description" : "Tên shop bán"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số lượng bán trong đơn chưa hủy, 30 ngày gần nhất"
+          },
+          "revenue" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Doanh số dòng hàng (đơn giá x số lượng), 30 ngày gần nhất (VND)"
+          }
+        }
+      },
+      "AdminTopShopResponse" : {
+        "type" : "object",
+        "properties" : {
+          "shopId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Id shop"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Tên shop"
+          },
+          "slug" : {
+            "type" : "string",
+            "description" : "Slug trang gian hàng"
+          },
+          "orders" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số đơn chưa hủy trong 30 ngày gần nhất"
+          },
+          "gmv" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng giá trị đơn chưa hủy trong 30 ngày gần nhất (VND)"
           }
         }
       },

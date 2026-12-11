@@ -32,7 +32,7 @@ public class ShopMemberRepository {
         }
 
         jdbc.sql("""
-            INSERT INTO shop_member (shop_id, user_id, role, role_id, invited_by, invited_at, status, joined_at)
+            INSERT INTO shop.shop_member (shop_id, user_id, role, role_id, invited_by, invited_at, status, joined_at)
             VALUES (:shop, :user, :role, :roleId, :invitedBy, :invitedAt, :status, :at)
         """)
             .param("shop", member.getShopId())
@@ -47,7 +47,7 @@ public class ShopMemberRepository {
     }
 
     public Optional<MemberRole> findRole(UUID shopId, UUID userId) {
-        return jdbc.sql("SELECT role FROM shop_member WHERE shop_id = :shop AND user_id = :user AND status = 'ACTIVE'")
+        return jdbc.sql("SELECT role FROM shop.shop_member WHERE shop_id = :shop AND user_id = :user AND status = 'ACTIVE'")
             .param("shop", shopId)
             .param("user", userId)
             .query((rs, rowNum) -> MemberRole.valueOf(rs.getString("role")))
@@ -60,8 +60,8 @@ public class ShopMemberRepository {
     public Optional<MemberAccess> findAccess(UUID shopId, UUID userId) {
         return jdbc.sql("""
             SELECT m.role, m.role_id, m.status, r.permissions
-            FROM shop_member m
-            LEFT JOIN shop_role r ON r.id = m.role_id AND r.shop_id = m.shop_id
+            FROM shop.shop_member m
+            LEFT JOIN shop.shop_role r ON r.id = m.role_id AND r.shop_id = m.shop_id
             WHERE m.shop_id = :shop AND m.user_id = :user
             """)
             .param("shop", shopId)
@@ -83,7 +83,7 @@ public class ShopMemberRepository {
     }
 
     public Optional<ShopMember> findMember(UUID shopId, UUID userId) {
-        return jdbc.sql("SELECT * FROM shop_member WHERE shop_id = :shop AND user_id = :user")
+        return jdbc.sql("SELECT * FROM shop.shop_member WHERE shop_id = :shop AND user_id = :user")
             .param("shop", shopId)
             .param("user", userId)
             .query((rs, rowNum) -> toMember(rs))
@@ -96,8 +96,8 @@ public class ShopMemberRepository {
     public List<ShopMemberView> findMemberViews(UUID shopId) {
         return jdbc.sql("""
             SELECT m.*, p.email, p.display_name
-            FROM shop_member m
-            JOIN user_profile p ON p.id = m.user_id
+            FROM shop.shop_member m
+            JOIN identity.user_profile p ON p.id = m.user_id
             WHERE m.shop_id = :shop
             ORDER BY m.joined_at ASC
             """)
@@ -110,7 +110,7 @@ public class ShopMemberRepository {
     }
 
     public List<UUID> findShopIdsByUser(UUID userId) {
-        var sql = "SELECT shop_id FROM shop_member WHERE user_id = :user AND status = 'ACTIVE' "
+        var sql = "SELECT shop_id FROM shop.shop_member WHERE user_id = :user AND status = 'ACTIVE' "
             + "ORDER BY joined_at";
         return jdbc.sql(sql)
             .param("user", userId)
@@ -142,18 +142,19 @@ public class ShopMemberRepository {
                 s.slug as shop_slug,
                 lg.s3_key AS logo_s3_key,
                 bg.s3_key AS banner_s3_key,
-                s.status as shop_status,
+                """ + ShopCurrentStatusRepository.CURRENT_STATUS_SQL + """
+                 as shop_status,
                 sm.role,
                 sm.role_id,
                 sr.name as role_name,
                 sm.status as member_status,
                 sm.joined_at,
                 sr.permissions
-            FROM shop_member sm
-            JOIN shop s ON s.id = sm.shop_id
-            LEFT JOIN upload lg ON lg.id = s.logo_upload_id
-            LEFT JOIN upload bg ON bg.id = s.banner_upload_id
-            LEFT JOIN shop_role sr ON sr.id = sm.role_id AND sr.shop_id = sm.shop_id
+            FROM shop.shop_member sm
+            JOIN shop.shop s ON s.id = sm.shop_id
+            LEFT JOIN upload.upload lg ON lg.id = s.logo_upload_id
+            LEFT JOIN upload.upload bg ON bg.id = s.banner_upload_id
+            LEFT JOIN shop.shop_role sr ON sr.id = sm.role_id AND sr.shop_id = sm.shop_id
             WHERE sm.user_id = :user
             ORDER BY sm.joined_at DESC
             """)
@@ -188,7 +189,7 @@ public class ShopMemberRepository {
     }
 
     public Optional<UUID> findOwner(UUID shopId) {
-        return jdbc.sql("SELECT user_id FROM shop_member WHERE shop_id = :shop AND role = 'OWNER'")
+        return jdbc.sql("SELECT user_id FROM shop.shop_member WHERE shop_id = :shop AND role = 'OWNER'")
             .param("shop", shopId)
             .query((rs, rowNum) -> (UUID) rs.getObject("user_id"))
             .optional();
@@ -203,7 +204,7 @@ public class ShopMemberRepository {
     }
 
     public List<UUID> findActiveUserIdsByShop(UUID shopId) {
-        var sql = "SELECT user_id FROM shop_member WHERE shop_id = :shop AND status = 'ACTIVE' "
+        var sql = "SELECT user_id FROM shop.shop_member WHERE shop_id = :shop AND status = 'ACTIVE' "
             + "ORDER BY joined_at";
         return jdbc.sql(sql)
             .param("shop", shopId)
@@ -212,7 +213,7 @@ public class ShopMemberRepository {
     }
 
     public void updateRole(UUID shopId, UUID userId, MemberRole role, @Nullable UUID roleId) {
-        jdbc.sql("UPDATE shop_member SET role = :role, role_id = :roleId WHERE shop_id = :shop AND user_id = :user")
+        jdbc.sql("UPDATE shop.shop_member SET role = :role, role_id = :roleId WHERE shop_id = :shop AND user_id = :user")
             .param("role", role.name())
             .param("roleId", roleId)
             .param("shop", shopId)
@@ -221,7 +222,7 @@ public class ShopMemberRepository {
     }
 
     public void updateStatus(UUID shopId, UUID userId, String status) {
-        jdbc.sql("UPDATE shop_member SET status = :status WHERE shop_id = :shop AND user_id = :user")
+        jdbc.sql("UPDATE shop.shop_member SET status = :status WHERE shop_id = :shop AND user_id = :user")
             .param("status", status)
             .param("shop", shopId)
             .param("user", userId)

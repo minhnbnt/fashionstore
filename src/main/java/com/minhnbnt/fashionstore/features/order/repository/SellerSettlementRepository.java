@@ -22,23 +22,21 @@ public interface SellerSettlementRepository extends CrudRepository<SellerSettlem
     @Lock(LockMode.PESSIMISTIC_WRITE)
     Optional<SellerSettlement> findLockedByOrderId(UUID orderId);
 
+    /**
+     * Khoá các settlement RELEASED của shop đến hết transaction (FOR UPDATE) — hai withdrawal
+     * song song được tuần tự hoá, cái sau thấy số dư đã trừ (audit 2026-12-05 mục 7).
+     */
     @Query("""
-        SELECT id
-        FROM seller_settlement
-        WHERE shop_id = :shopId
-          AND status IN ('RELEASED', 'WITHDRAWN')
+        SELECT * FROM shop.seller_settlement
+        WHERE shop_id = :shopId AND status = 'RELEASED'
+        ORDER BY released_at, created_at
         FOR UPDATE
         """)
-    List<UUID> lockReleasedByShopId(UUID shopId);
+    List<SellerSettlement> lockReleasedByShopId(UUID shopId);
 
-    @Query("""
-        SELECT COALESCE(SUM(net_amount), 0)
-        FROM seller_settlement
-        WHERE shop_id = :shopId
-          AND status IN ('RELEASED', 'WITHDRAWN')
-        """)
+    @Query("SELECT COALESCE(SUM(net_amount), 0) FROM shop.seller_settlement WHERE shop_id = :shopId AND status = 'RELEASED'")
     long sumAvailableBalance(UUID shopId);
 
-    @Query("SELECT COALESCE(SUM(net_amount), 0) FROM seller_settlement WHERE shop_id = :shopId AND status = 'HOLDING'")
+    @Query("SELECT COALESCE(SUM(net_amount), 0) FROM shop.seller_settlement WHERE shop_id = :shopId AND status = 'HOLDING'")
     long sumHoldingBalance(UUID shopId);
 }

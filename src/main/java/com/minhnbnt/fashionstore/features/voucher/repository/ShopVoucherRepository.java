@@ -32,7 +32,7 @@ public class ShopVoucherRepository {
 
     public ShopVoucher save(ShopVoucher voucher) {
         var sql = """
-            INSERT INTO shop_voucher (
+            INSERT INTO shop.shop_voucher (
                 id, shop_id, code, name, description, discount_type, discount_value,
                 max_discount_amount, min_order_subtotal, product_scope, visibility,
                 usage_limit, used_count, per_buyer_limit, starts_at, ends_at,
@@ -92,14 +92,14 @@ public class ShopVoucherRepository {
     }
 
     public Optional<ShopVoucher> findById(UUID id) {
-        return jdbc.sql("SELECT * FROM shop_voucher WHERE id = :id")
+        return jdbc.sql("SELECT * FROM shop.shop_voucher WHERE id = :id")
             .param("id", id)
             .query(ShopVoucherRepository::mapRow)
             .optional();
     }
 
     public Optional<ShopVoucher> findByShopIdAndId(UUID shopId, UUID id) {
-        return jdbc.sql("SELECT * FROM shop_voucher WHERE shop_id = :shopId AND id = :id")
+        return jdbc.sql("SELECT * FROM shop.shop_voucher WHERE shop_id = :shopId AND id = :id")
             .param("shopId", shopId)
             .param("id", id)
             .query(ShopVoucherRepository::mapRow)
@@ -107,7 +107,7 @@ public class ShopVoucherRepository {
     }
 
     public Optional<ShopVoucher> findByShopIdAndCode(UUID shopId, String code) {
-        return jdbc.sql("SELECT * FROM shop_voucher WHERE shop_id = :shopId AND code = :code")
+        return jdbc.sql("SELECT * FROM shop.shop_voucher WHERE shop_id = :shopId AND code = :code")
             .param("shopId", shopId)
             .param("code", code)
             .query(ShopVoucherRepository::mapRow)
@@ -115,7 +115,7 @@ public class ShopVoucherRepository {
     }
 
     public Optional<ShopVoucher> findLockedByShopIdAndId(UUID shopId, UUID id) {
-        return jdbc.sql("SELECT * FROM shop_voucher WHERE shop_id = :shopId AND id = :id FOR UPDATE")
+        return jdbc.sql("SELECT * FROM shop.shop_voucher WHERE shop_id = :shopId AND id = :id FOR UPDATE")
             .param("shopId", shopId)
             .param("id", id)
             .query(ShopVoucherRepository::mapRow)
@@ -123,7 +123,7 @@ public class ShopVoucherRepository {
     }
 
     public Optional<ShopVoucher> findLockedByShopIdAndCode(UUID shopId, String code) {
-        return jdbc.sql("SELECT * FROM shop_voucher WHERE shop_id = :shopId AND code = :code FOR UPDATE")
+        return jdbc.sql("SELECT * FROM shop.shop_voucher WHERE shop_id = :shopId AND code = :code FOR UPDATE")
             .param("shopId", shopId)
             .param("code", code)
             .query(ShopVoucherRepository::mapRow)
@@ -133,7 +133,7 @@ public class ShopVoucherRepository {
     public List<ShopVoucher> findByShopIdOrderByCreatedAtDesc(UUID shopId) {
         var sql = """
             SELECT *
-            FROM shop_voucher
+            FROM shop.shop_voucher
             WHERE shop_id = :shopId
             ORDER BY created_at DESC, id DESC
             """;
@@ -144,13 +144,13 @@ public class ShopVoucherRepository {
     }
 
     public void deleteById(UUID id) {
-        jdbc.sql("DELETE FROM shop_voucher WHERE id = :id")
+        jdbc.sql("DELETE FROM shop.shop_voucher WHERE id = :id")
             .param("id", id)
             .update();
     }
 
     public void replaceProductIds(UUID voucherId, Collection<UUID> productIds) {
-        jdbc.sql("DELETE FROM shop_voucher_product WHERE voucher_id = :voucherId")
+        jdbc.sql("DELETE FROM shop.shop_voucher_product WHERE voucher_id = :voucherId")
             .param("voucherId", voucherId)
             .update();
 
@@ -159,7 +159,7 @@ public class ShopVoucherRepository {
         }
 
         var sql = new StringBuilder(
-            "INSERT INTO shop_voucher_product (voucher_id, product_id) VALUES "
+            "INSERT INTO shop.shop_voucher_product (voucher_id, product_id) VALUES "
         );
         var params = new HashMap<String, Object>();
         params.put("voucherId", voucherId);
@@ -187,7 +187,7 @@ public class ShopVoucherRepository {
     public List<UUID> findProductIdsByVoucherId(UUID voucherId) {
         var sql = """
             SELECT product_id
-            FROM shop_voucher_product
+            FROM shop.shop_voucher_product
             WHERE voucher_id = :voucherId
             ORDER BY product_id ASC
             """;
@@ -204,7 +204,7 @@ public class ShopVoucherRepository {
 
         var sql = """
             SELECT voucher_id, product_id
-            FROM shop_voucher_product
+            FROM shop.shop_voucher_product
             WHERE voucher_id IN (:voucherIds)
             ORDER BY product_id ASC
             """;
@@ -224,7 +224,7 @@ public class ShopVoucherRepository {
     public int countActiveUsagesByBuyer(UUID voucherId, UUID buyerId) {
         var sql = """
             SELECT COUNT(*)
-            FROM orders
+            FROM orders.orders
             WHERE voucher_id = :voucherId
               AND buyer_id = :buyerId
               AND status <> 'CANCELLED'
@@ -242,7 +242,7 @@ public class ShopVoucherRepository {
         }
         var sql = """
             SELECT voucher_id, COUNT(*) AS cnt
-            FROM orders
+            FROM orders.orders
             WHERE buyer_id = :buyerId
               AND voucher_id IN (:voucherIds)
               AND status <> 'CANCELLED'
@@ -263,7 +263,7 @@ public class ShopVoucherRepository {
 
     public void decrementUsedCount(UUID voucherId, Instant now) {
         var sql = """
-            UPDATE shop_voucher
+            UPDATE shop.shop_voucher
             SET used_count = GREATEST(0, used_count - 1),
                 updated_at = :now
             WHERE id = :voucherId

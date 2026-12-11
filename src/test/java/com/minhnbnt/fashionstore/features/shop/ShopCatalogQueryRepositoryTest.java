@@ -5,6 +5,7 @@ import com.minhnbnt.fashionstore.dto.shop.ShopCategorySummaryResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopProductCollectionType;
 import com.minhnbnt.fashionstore.dto.shop.ShopProductQueryRequest;
 import com.minhnbnt.fashionstore.dto.shop.ShopProductSort;
+import com.minhnbnt.fashionstore.test.ShopTestFixtures;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,23 +44,24 @@ class ShopCatalogQueryRepositoryTest {
         prod3Id = UUID.randomUUID();
 
         // 1. Tạo category
-        jdbc.sql("INSERT INTO category (id, name, slug) VALUES (:id, :name, :slug)")
+        jdbc.sql("INSERT INTO catalog.category (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", categoryId)
             .param("name", "Áo Nam")
             .param("slug", "ao-nam-" + categoryId)
             .update();
 
         // 2. Tạo shop
-        jdbc.sql("INSERT INTO shop (id, name, slug, status) VALUES (:id, :name, :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", shopId)
             .param("name", "Shop Test")
             .param("slug", "shop-test-" + shopId)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, shopId, "APPROVED");
 
         // 3. Tạo sản phẩm:
         // prod1: Áo Polo Thể Thao (ACTIVE, không sale)
         jdbc.sql("""
-            INSERT INTO product (id, shop_id, category_id, name, slug, status, created_at)
+            INSERT INTO catalog.product (id, shop_id, category_id, name, slug, status, created_at)
             VALUES (:id, :shopId, :catId, :name, :slug, 'ACTIVE', :createdAt)
             """)
             .param("id", prod1Id)
@@ -71,7 +73,7 @@ class ShopCatalogQueryRepositoryTest {
             .update();
 
         jdbc.sql("""
-            INSERT INTO product_variant (id, shop_id, product_id, sku, size, color,
+            INSERT INTO catalog.product_variant (id, shop_id, product_id, sku, size, color,
                                          price, compare_at_price, stock_quantity, is_default)
             VALUES (:id, :shopId, :prodId, :sku, 'L', 'Đen', 250000, NULL, 50, true)
             """)
@@ -83,7 +85,7 @@ class ShopCatalogQueryRepositoryTest {
 
         // prod2: Áo Thun Cổ Tròn (ACTIVE, có SALE_OFF: compare_at_price 300000 > price 150000)
         jdbc.sql("""
-            INSERT INTO product (id, shop_id, category_id, name, slug, status, created_at)
+            INSERT INTO catalog.product (id, shop_id, category_id, name, slug, status, created_at)
             VALUES (:id, :shopId, :catId, :name, :slug, 'ACTIVE', :createdAt)
             """)
             .param("id", prod2Id)
@@ -95,7 +97,7 @@ class ShopCatalogQueryRepositoryTest {
             .update();
 
         jdbc.sql("""
-            INSERT INTO product_variant (id, shop_id, product_id, sku, size, color,
+            INSERT INTO catalog.product_variant (id, shop_id, product_id, sku, size, color,
                                          price, compare_at_price, stock_quantity, is_default)
             VALUES (:id, :shopId, :prodId, :sku, 'M', 'Trắng', 150000, 300000, 20, true)
             """)
@@ -107,7 +109,7 @@ class ShopCatalogQueryRepositoryTest {
 
         // prod3: Quần Khaki (HIDDEN - không được xuất hiện trong catalog công khai)
         jdbc.sql("""
-            INSERT INTO product (id, shop_id, category_id, name, slug, status, created_at)
+            INSERT INTO catalog.product (id, shop_id, category_id, name, slug, status, created_at)
             VALUES (:id, :shopId, :catId, :name, :slug, 'HIDDEN', :createdAt)
             """)
             .param("id", prod3Id)
@@ -310,7 +312,7 @@ class ShopCatalogQueryRepositoryTest {
             resolvedDescription = description;
         }
         jdbc.sql("""
-            INSERT INTO product (id, shop_id, category_id, name, slug, status, description, created_at)
+            INSERT INTO catalog.product (id, shop_id, category_id, name, slug, status, description, created_at)
             VALUES (:id, :shopId, :catId, :name, :slug, :status, :description, :createdAt)
             """)
             .param("id", productId)
@@ -329,7 +331,7 @@ class ShopCatalogQueryRepositoryTest {
 
     private void insertVariant(UUID prodId, long price, @Nullable Long compareAtPrice) {
         jdbc.sql("""
-            INSERT INTO product_variant (id, shop_id, product_id, sku, size, color,
+            INSERT INTO catalog.product_variant (id, shop_id, product_id, sku, size, color,
                                          price, compare_at_price, stock_quantity, is_default)
             VALUES (:id, :shopId, :prodId, :sku, 'M', 'Đen', :price, :compareAtPrice, 10, true)
             """)
@@ -344,7 +346,7 @@ class ShopCatalogQueryRepositoryTest {
 
     private UUID insertCategory(String name) {
         var id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO category (id, name, slug) VALUES (:id, :name, :slug)")
+        jdbc.sql("INSERT INTO catalog.category (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", id)
             .param("name", name)
             .param("slug", "cat-" + id)
@@ -354,18 +356,19 @@ class ShopCatalogQueryRepositoryTest {
 
     private UUID insertShop(String name) {
         var id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO shop (id, name, slug, status) VALUES (:id, :name, :slug, 'APPROVED')")
+        jdbc.sql("INSERT INTO shop.shop (id, name, slug) VALUES (:id, :name, :slug)")
             .param("id", id)
             .param("name", name)
             .param("slug", "shop-" + id)
             .update();
+        ShopTestFixtures.seedShopStatus(jdbc, id, "APPROVED");
         return id;
     }
 
     private UUID insertProductInCategory(UUID ownerShopId, UUID catId, String name, String status, long price) {
         var productId = UUID.randomUUID();
         jdbc.sql("""
-            INSERT INTO product (id, shop_id, category_id, name, slug, status, created_at)
+            INSERT INTO catalog.product (id, shop_id, category_id, name, slug, status, created_at)
             VALUES (:id, :shopId, :catId, :name, :slug, :status, :createdAt)
             """)
             .param("id", productId)
@@ -378,7 +381,7 @@ class ShopCatalogQueryRepositoryTest {
             .update();
 
         jdbc.sql("""
-            INSERT INTO product_variant (id, shop_id, product_id, sku, size, color,
+            INSERT INTO catalog.product_variant (id, shop_id, product_id, sku, size, color,
                                          price, compare_at_price, stock_quantity, is_default)
             VALUES (:id, :shopId, :prodId, :sku, 'M', 'Đen', :price, NULL, 10, true)
             """)
@@ -400,7 +403,7 @@ class ShopCatalogQueryRepositoryTest {
 
     private UUID insertUser(String emailPrefix) {
         var userId = UUID.randomUUID();
-        jdbc.sql("INSERT INTO user_profile (id, email, display_name) VALUES (:id, :email, :name)")
+        jdbc.sql("INSERT INTO identity.user_profile (id, email, display_name) VALUES (:id, :email, :name)")
             .param("id", userId)
             .param("email", emailPrefix + "-" + userId + "@test.local")
             .param("name", "Test User")
@@ -411,7 +414,7 @@ class ShopCatalogQueryRepositoryTest {
     private void createOrder(UUID buyerId, String status, UUID prodId, int qty) {
         var orderId = UUID.randomUUID();
         jdbc.sql("""
-            INSERT INTO orders (id, code, shop_id, buyer_id, status, subtotal, shipping_fee, total,
+            INSERT INTO orders.orders (id, code, shop_id, buyer_id, status, subtotal, shipping_fee, total,
                                 shipping_name, shipping_phone, shipping_address, created_at)
             VALUES (:id, :code, :shopId, :buyerId, :status, :total, 0, :total,
                     'Test Buyer', '0901234567', '123 Test St', now())
@@ -425,7 +428,7 @@ class ShopCatalogQueryRepositoryTest {
             .update();
 
         jdbc.sql("""
-            INSERT INTO order_item (id, order_id, product_id, variant_id, product_name, variant_label,
+            INSERT INTO orders.order_item (id, order_id, product_id, variant_id, product_name, variant_label,
                                     sku, unit_price, quantity, line_total)
             VALUES (:id, :orderId, :prodId, NULL, 'Test Product', 'Default',
                     'SKU-TEST', 100000, :qty, :lineTotal)

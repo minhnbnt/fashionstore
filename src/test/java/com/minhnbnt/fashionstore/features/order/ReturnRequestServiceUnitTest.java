@@ -139,7 +139,7 @@ class ReturnRequestServiceUnitTest {
         order.confirmReceipt();
 
         when(orders.findLockedById(orderId)).thenReturn(Optional.of(order));
-        var ret = ReturnRequest.create(orderId, shopId, userId, "DAMAGED", "Item broken");
+        var ret = ReturnRequest.create(orderId, "DAMAGED", "Item broken");
         when(returns.save(any(ReturnRequest.class))).thenReturn(ret);
 
         var req = new CreateReturnRequest("DAMAGED", "Item broken", null);
@@ -174,8 +174,6 @@ class ReturnRequestServiceUnitTest {
 
         var ret = ReturnRequest.create(
             orderId,
-            shopId,
-            userId,
             "DAMAGED",
             "Item broken"
         );
@@ -200,14 +198,16 @@ class ReturnRequestServiceUnitTest {
         var userId = UUID.randomUUID();
         var shopId = UUID.randomUUID();
         var returnId = UUID.randomUUID();
+        var orderId = UUID.randomUUID();
 
         var ret = ReturnRequest.create(
-            UUID.randomUUID(),
-            shopId,
-            userId,
+            orderId,
             "DAMAGED",
             "Broken"
         );
+        // V58: shop_id/buyer_id derive từ order — service load qua findAllById.
+        var order = Order.create("ORD-03", shopId, userId, 100000L, 0L, "Buyer", "0900", "Address");
+        when(orders.findAllById(List.of(orderId))).thenReturn(List.of(order));
 
         when(returns.findById(returnId)).thenReturn(Optional.of(ret));
         when(returns.save(any(ReturnRequest.class))).thenReturn(ret);
@@ -226,14 +226,15 @@ class ReturnRequestServiceUnitTest {
         var userId = UUID.randomUUID();
         var shopId = UUID.randomUUID();
         var returnId = UUID.randomUUID();
+        var orderId = UUID.randomUUID();
 
         var ret = ReturnRequest.create(
-            UUID.randomUUID(),
-            shopId,
-            userId,
+            orderId,
             "DAMAGED",
             "Broken"
         );
+        var order = Order.create("ORD-04", shopId, userId, 100000L, 0L, "Buyer", "0900", "Address");
+        when(orders.findAllById(List.of(orderId))).thenReturn(List.of(order));
 
         when(returns.findById(returnId)).thenReturn(Optional.of(ret));
         when(returns.save(any(ReturnRequest.class))).thenReturn(ret);
@@ -305,8 +306,6 @@ class ReturnRequestServiceUnitTest {
 
         var entity = ReturnRequest.create(
             order.getId(),
-            shopId,
-            buyerId,
             "DAMAGED",
             "Rach tay ao"
         );
@@ -341,8 +340,6 @@ class ReturnRequestServiceUnitTest {
 
         var rejectedEntity = ReturnRequest.create(
             order.getId(),
-            shopId,
-            buyerId,
             "WRONG_ITEM",
             "Sai size"
         );
@@ -379,12 +376,13 @@ class ReturnRequestServiceUnitTest {
 
         var item = OrderItem.snapshot(order.getId(), productId, variantId, "Ao Khoac", "L / Den", "SKU-1", 100_000L, 2);
 
-        var req = ReturnRequest.create(order.getId(), shopId, buyerId, "DAMAGED", "Rach ao");
+        var req = ReturnRequest.create(order.getId(), "DAMAGED", "Rach ao");
         req.approve("REFUND", 230_000L, "Hoan du");
 
         when(returns.findById(req.getId())).thenReturn(Optional.of(req));
         when(returns.save(any(ReturnRequest.class))).thenAnswer(inv -> inv.getArgument(0));
         when(orders.findLockedById(order.getId())).thenReturn(Optional.of(order));
+        when(orders.findAllById(List.of(order.getId()))).thenReturn(List.of(order));
         when(orderItems.findByOrderId(order.getId())).thenReturn(List.of(item));
 
         var resp = returnService.complete(sellerId, req.getId(), "Da nhan hang hoan");
@@ -392,7 +390,7 @@ class ReturnRequestServiceUnitTest {
         assertThat(resp.status()).isEqualTo("COMPLETED");
         assertThat(order.getPaymentStatus()).isEqualTo(PaymentStatus.REFUND_PENDING);
         verify(productStock).incrementVariantStock(variantId, 2);
-        verify(productStock).recordStockMovement(variantId, shopId, 2, "ORDER_RETURN", order.getId());
+        verify(productStock).recordStockMovement(variantId, 2, "ORDER_RETURN", order.getId());
         verify(revenue).adjustSettlementOnReturn(order.getId(), 230_000L);
         verify(orders).save(order);
         verify(paymentTransactions).flagOrderRefund(
@@ -413,12 +411,13 @@ class ReturnRequestServiceUnitTest {
         order.ship();
         order.deliver();
 
-        var req = ReturnRequest.create(order.getId(), shopId, buyerId, "DAMAGED", "Xước nhẹ");
+        var req = ReturnRequest.create(order.getId(), "DAMAGED", "Xước nhẹ");
         req.approve("PARTIAL_REFUND", 50_000L, "Hoan 50k");
 
         when(returns.findById(req.getId())).thenReturn(Optional.of(req));
         when(returns.save(any(ReturnRequest.class))).thenAnswer(inv -> inv.getArgument(0));
         when(orders.findLockedById(order.getId())).thenReturn(Optional.of(order));
+        when(orders.findAllById(List.of(order.getId()))).thenReturn(List.of(order));
 
         var resp = returnService.complete(sellerId, req.getId(), "Hoan mot phan");
 
@@ -451,19 +450,20 @@ class ReturnRequestServiceUnitTest {
             order.getId(), productId, variantId, "Ao So Mi", "M / Trang", "SKU-2", 200_000L, 1
         );
 
-        var req = ReturnRequest.create(order.getId(), shopId, buyerId, "WRONG_ITEM", "Giao nham size");
+        var req = ReturnRequest.create(order.getId(), "WRONG_ITEM", "Giao nham size");
         req.approve("EXCHANGE", 0L, "Doi sang size M");
 
         when(returns.findById(req.getId())).thenReturn(Optional.of(req));
         when(returns.save(any(ReturnRequest.class))).thenAnswer(inv -> inv.getArgument(0));
         when(orders.findLockedById(order.getId())).thenReturn(Optional.of(order));
+        when(orders.findAllById(List.of(order.getId()))).thenReturn(List.of(order));
         when(orderItems.findByOrderId(order.getId())).thenReturn(List.of(item));
 
         var resp = returnService.complete(sellerId, req.getId(), "Da doi hang");
 
         assertThat(resp.status()).isEqualTo("COMPLETED");
         verify(productStock).incrementVariantStock(variantId, 1);
-        verify(productStock).recordStockMovement(variantId, shopId, 1, "ORDER_RETURN", order.getId());
+        verify(productStock).recordStockMovement(variantId, 1, "ORDER_RETURN", order.getId());
         verify(revenue).adjustSettlementOnReturn(order.getId(), 0L);
         verify(paymentTransactions, never()).flagOrderRefund(any(), anyLong(), anyString());
     }

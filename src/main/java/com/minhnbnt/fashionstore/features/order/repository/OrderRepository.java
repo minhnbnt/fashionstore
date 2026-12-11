@@ -19,14 +19,14 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
 
     List<Order> findByShopIdOrderByCreatedAtDesc(UUID shopId);
 
-    @Query("SELECT * FROM orders WHERE shop_id = :shopId AND placed_at IS NOT NULL ORDER BY created_at DESC")
+    @Query("SELECT * FROM orders.orders WHERE shop_id = :shopId AND placed_at IS NOT NULL ORDER BY created_at DESC")
     List<Order> findPlacedByShopIdOrderByCreatedAtDesc(UUID shopId);
 
     List<Order> findByStatusAndCreatedAtBefore(OrderStatus status, Instant cutoff);
 
     @Query("""
         SELECT *
-        FROM orders
+        FROM orders.orders
         WHERE status = 'AWAITING_PAYMENT'
           AND payment_expires_at IS NOT NULL
           AND payment_expires_at <= :now
@@ -44,7 +44,7 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
 
     long countByShopId(UUID shopId);
 
-    @Query("SELECT COUNT(*) FROM orders WHERE shop_id = :shopId AND placed_at IS NOT NULL")
+    @Query("SELECT COUNT(*) FROM orders.orders WHERE shop_id = :shopId AND placed_at IS NOT NULL")
     long countPlacedByShopId(UUID shopId);
 
     public record RevenueSummaryRow(long totalRevenue, long totalOrders, long avgOrderValue) {
@@ -69,12 +69,12 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
                                    ELSE 0
                                END
                            )
-                           FROM return_request rr
+                           FROM orders.return_request rr
                            WHERE rr.order_id = o.id
                              AND rr.status = 'COMPLETED'
                        ), 0)
                    )::bigint AS net_rev
-            FROM orders o
+            FROM orders.orders o
             WHERE o.shop_id = :shopId
               AND o.status = 'DELIVERED'
         ) t
@@ -95,14 +95,14 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
                                    ELSE 0
                                END
                            )
-                           FROM return_request rr
+                           FROM orders.return_request rr
                            WHERE rr.order_id = o.id
                              AND rr.status = 'COMPLETED'
                        ), 0)
                    )
                )::bigint AS revenue,
                COUNT(*) AS orders
-        FROM orders o
+        FROM orders.orders o
         WHERE o.shop_id = :shopId
           AND o.status = 'DELIVERED'
         GROUP BY day
@@ -112,18 +112,25 @@ public interface OrderRepository extends CrudRepository<Order, UUID> {
 
     @Query("""
         SELECT o.*
-        FROM orders o
+        FROM orders.orders o
         WHERE o.status = 'DELIVERED'
           AND o.received_at IS NULL
-          AND o.delivered_at IS NOT NULL
-          AND o.delivered_at <= :cutoff
+          AND EXISTS (
+              SELECT 1
+              FROM orders.order_status_history h
+              WHERE h.order_id = o.id
+                AND h.to_status = 'DELIVERED'
+                AND h.created_at <= :cutoff
+          )
           AND NOT EXISTS (
               SELECT 1
-              FROM return_request rr
+              FROM orders.return_request rr
               WHERE rr.order_id = o.id
                 AND rr.status IN ('REQUESTED', 'APPROVED', 'COMPLETED')
           )
-        ORDER BY o.delivered_at ASC, o.id
+        ORDER BY (SELECT MAX(h2.created_at)
+                  FROM orders.order_status_history h2
+                  WHERE h2.order_id = o.id AND h2.to_status = 'DELIVERED') ASC, o.id
         """)
     List<Order> findDeliveredReadyForAutoComplete(Instant cutoff);
 }
