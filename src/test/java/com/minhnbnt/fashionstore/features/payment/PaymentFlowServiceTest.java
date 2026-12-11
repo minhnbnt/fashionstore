@@ -517,6 +517,77 @@ class PaymentFlowServiceTest {
     }
 
     @Test
+    void confirmTransferByAdminRejectedWhenSandboxModeDisabled() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var adminId = mirroredUser();
+        var suffix = UUID.randomUUID().toString().substring(0, 8);
+        var shopId = approvedShop(ownerId, "flow-nosbx-" + suffix);
+        var variantId = variantInShop(ownerId, shopId, "ao-nosbx-" + suffix, "SKU-NOSBX-" + suffix, 10);
+
+        var created = orders.checkout(
+            buyerId,
+            new CheckoutRequest(
+                shopId,
+                List.of(new CheckoutItemRequest(variantId, 1)),
+                "An",
+                "0901234567",
+                "Ha Noi",
+                PaymentMethod.VIETQR
+            )
+        );
+        var txnRef = Objects.requireNonNull(created.paymentTxnRef());
+        var session = paymentFlow.getSessionForViewer(buyerId, false, txnRef);
+
+        jdbc.sql("UPDATE payment.payment_gateway SET sandbox_mode = false WHERE code = 'VIETQR'").update();
+        try {
+            assertThatThrownBy(() -> paymentFlow.confirmTransferByAdmin(adminId, session.transactionId(), null))
+                .isInstanceOf(ResponseStatusException.class)
+                .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+        } finally {
+            jdbc.sql("UPDATE payment.payment_gateway SET sandbox_mode = true WHERE code = 'VIETQR'").update();
+        }
+
+        var after = paymentFlow.getSessionForViewer(buyerId, false, txnRef);
+        assertThat(after.status()).isEqualTo("PENDING");
+        assertThat(after.receivedAmount()).isZero();
+    }
+
+    @Test
+    void confirmTransferByAdminRejectsAmountExceedingRemainingBalance() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var adminId = mirroredUser();
+        var suffix = UUID.randomUUID().toString().substring(0, 8);
+        var shopId = approvedShop(ownerId, "flow-overcap-" + suffix);
+        var variantId = variantInShop(ownerId, shopId, "ao-overcap-" + suffix, "SKU-OVC-" + suffix, 10);
+
+        var created = orders.checkout(
+            buyerId,
+            new CheckoutRequest(
+                shopId,
+                List.of(new CheckoutItemRequest(variantId, 1)),
+                "An",
+                "0901234567",
+                "Ha Noi",
+                PaymentMethod.VIETQR
+            )
+        );
+        var txnRef = Objects.requireNonNull(created.paymentTxnRef());
+        var session = paymentFlow.getSessionForViewer(buyerId, false, txnRef);
+
+        assertThatThrownBy(() -> paymentFlow.confirmTransferByAdmin(adminId, session.transactionId(), 999_999L))
+            .isInstanceOf(ResponseStatusException.class)
+            .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+            .isEqualTo(HttpStatus.BAD_REQUEST);
+
+        var after = paymentFlow.getSessionForViewer(buyerId, false, txnRef);
+        assertThat(after.status()).isEqualTo("PENDING");
+        assertThat(after.receivedAmount()).isZero();
+    }
+
+    @Test
     void multiplePartialTransfersAccumulateAndPromoteToSuccessWhenTotalReached() {
         var ownerId = mirroredUser();
         var buyerId = mirroredUser();
