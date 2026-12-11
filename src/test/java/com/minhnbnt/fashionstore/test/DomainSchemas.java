@@ -42,6 +42,7 @@ public final class DomainSchemas {
         Map.entry("product_answer", "qna"),
         Map.entry("product_audit_log", "catalog"),
         Map.entry("product_embedding", "catalog"),
+        Map.entry("product_garment", "catalog"),
         Map.entry("product_image", "catalog"),
         Map.entry("product_moderation_history", "catalog"),
         Map.entry("product_question", "qna"),
