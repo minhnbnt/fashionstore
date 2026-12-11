@@ -16,7 +16,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Ghim các ràng buộc quan hệ do audit 2026-12-05 phát hiện (docs/issues/db-schema-audit-2026-12-05.md,
  * các mục vàng 3, 8b, 9 và mục 6): FK cart_item.variant_id, composite FK shop_member → shop_role
- * cùng shop, FK shop_visit_log.visitor_id + order_tracking_event.created_by, drop index trùng.
+ * cùng shop, FK shop_visit_log.visitor_id + order_tracking_event.created_by, drop index trùng;
+ * và FK cart.buyer_id do finding 2026-12-06 mục 1 (docs/issues/db-findings-2026-12-06.md).
  */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -143,6 +144,21 @@ class DbAuditYellowSchemaTest {
     @Test
     void orderTrackingEventCreatedByForeignKeyExists() {
         assertThat(constraintCount("orders.order_tracking_event", "fk_order_tracking_created_by")).isEqualTo(1L);
+    }
+
+    @Test
+    void cartBuyerForeignKeyExists() {
+        assertThat(constraintCount("cart.cart", "fk_cart_buyer")).isEqualTo(1L);
+    }
+
+    @Test
+    void cartRejectsUnknownBuyer() {
+        // UUID bất kỳ không được nhét vào cart.buyer_id — DB phải ép buyer tồn tại
+        // (finding 2026-12-06 mục 1, docs/issues/db-findings-2026-12-06.md).
+        assertThatThrownBy(() -> jdbc.sql("INSERT INTO cart.cart (id, buyer_id) VALUES (:id, :buyerId)")
+                .param("id", UUID.randomUUID())
+                .param("buyerId", UUID.randomUUID())
+                .update()).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
