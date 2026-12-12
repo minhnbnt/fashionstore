@@ -5,7 +5,7 @@ import com.minhnbnt.fashionstore.dto.identity.UserResponse;
 import com.minhnbnt.fashionstore.features.identity.AccountProvisioner;
 import com.minhnbnt.fashionstore.features.identity.UserController;
 import com.minhnbnt.fashionstore.features.identity.UserService;
-import com.minhnbnt.fashionstore.features.shop.ShopController;
+import com.minhnbnt.fashionstore.features.shop.controller.ShopController;
 import com.minhnbnt.fashionstore.features.shop.service.ShopService;
 import com.minhnbnt.fashionstore.model.AccountStatus;
 import com.minhnbnt.fashionstore.model.UserRole;
