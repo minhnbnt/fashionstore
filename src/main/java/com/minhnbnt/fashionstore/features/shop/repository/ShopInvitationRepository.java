@@ -1,4 +1,4 @@
-package com.minhnbnt.fashionstore.features.shop;
+package com.minhnbnt.fashionstore.features.shop.repository;
 
 import com.minhnbnt.fashionstore.model.ShopInvitation;
 import org.springframework.data.jdbc.repository.query.Modifying;

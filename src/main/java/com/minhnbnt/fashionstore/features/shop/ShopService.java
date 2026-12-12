@@ -1,5 +1,11 @@
 package com.minhnbnt.fashionstore.features.shop;
 
+import com.minhnbnt.fashionstore.features.shop.repository.ShopAdminQueryRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopCurrentStatusRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopFollowerRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopMemberRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopStatusHistoryRepository;
 import com.minhnbnt.fashionstore.dto.admin.AdminShopResponse;
 import com.minhnbnt.fashionstore.dto.admin.StatusHistoryResponse;
 import com.minhnbnt.fashionstore.dto.common.PageResponse;

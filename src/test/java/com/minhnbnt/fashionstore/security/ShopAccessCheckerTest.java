@@ -1,7 +1,7 @@
 package com.minhnbnt.fashionstore.security;
 
-import com.minhnbnt.fashionstore.features.shop.ShopMemberRepository;
-import com.minhnbnt.fashionstore.features.shop.ShopRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopMemberRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopRepository;
 import com.minhnbnt.fashionstore.model.MemberRole;
 import com.minhnbnt.fashionstore.model.ShopPermission;
 import org.jspecify.annotations.Nullable;

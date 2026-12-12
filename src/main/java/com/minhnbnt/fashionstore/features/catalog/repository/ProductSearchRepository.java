@@ -1,7 +1,7 @@
 package com.minhnbnt.fashionstore.features.catalog.repository;
 
 import com.minhnbnt.fashionstore.dto.catalog.ProductSort;
-import com.minhnbnt.fashionstore.features.shop.ShopCurrentStatusRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopCurrentStatusRepository;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;

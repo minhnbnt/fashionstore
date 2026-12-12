@@ -1,4 +1,4 @@
-package com.minhnbnt.fashionstore.features.shop;
+package com.minhnbnt.fashionstore.features.shop.repository;
 
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import com.minhnbnt.fashionstore.model.MemberRole;

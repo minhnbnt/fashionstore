@@ -1,4 +1,4 @@
-package com.minhnbnt.fashionstore.features.shop;
+package com.minhnbnt.fashionstore.features.shop.repository;
 
 import com.minhnbnt.fashionstore.dto.shop.ShopCategorySummaryResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopProductCollectionType;

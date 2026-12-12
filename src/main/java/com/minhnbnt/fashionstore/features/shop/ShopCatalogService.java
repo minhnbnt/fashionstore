@@ -1,5 +1,8 @@
 package com.minhnbnt.fashionstore.features.shop;
 
+import com.minhnbnt.fashionstore.features.shop.repository.ShopCatalogQueryRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopCurrentStatusRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopRepository;
 import com.minhnbnt.fashionstore.dto.catalog.ProductResponse;
 import com.minhnbnt.fashionstore.dto.common.PageResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopCategorySummaryResponse;

@@ -2,7 +2,7 @@ package com.minhnbnt.fashionstore.features.catalog.search;
 
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import com.minhnbnt.fashionstore.features.shop.ShopCurrentStatusRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopCurrentStatusRepository;
 import com.pgvector.PGvector;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;

@@ -1,6 +1,6 @@
 package com.minhnbnt.fashionstore.features.shop.excel;
 
-import com.minhnbnt.fashionstore.features.shop.ShopStatsRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopStatsRepository;
 import com.minhnbnt.fashionstore.model.Shop;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;

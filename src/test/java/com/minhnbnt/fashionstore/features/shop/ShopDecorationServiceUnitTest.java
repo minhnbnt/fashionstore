@@ -1,5 +1,6 @@
 package com.minhnbnt.fashionstore.features.shop;
 
+import com.minhnbnt.fashionstore.features.shop.repository.ShopDecorationRepository;
 import com.minhnbnt.fashionstore.model.ShopDecoration;
 import com.minhnbnt.fashionstore.model.ShopPermission;
 import com.minhnbnt.fashionstore.security.ShopAccessChecker;

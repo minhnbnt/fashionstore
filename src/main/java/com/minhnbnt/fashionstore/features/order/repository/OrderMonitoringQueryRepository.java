@@ -5,7 +5,7 @@ import com.minhnbnt.fashionstore.dto.admin.AdminOrderResponse;
 import com.minhnbnt.fashionstore.dto.admin.AdminOrderSummaryResponse;
 import com.minhnbnt.fashionstore.dto.admin.OrderTimelineResponse;
 import com.minhnbnt.fashionstore.features.order.OrderSlaPolicy;
-import com.minhnbnt.fashionstore.features.shop.ShopCurrentStatusRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopCurrentStatusRepository;
 import com.minhnbnt.fashionstore.infrastructure.SqlLike;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;

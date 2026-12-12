@@ -1,5 +1,8 @@
 package com.minhnbnt.fashionstore.features.shop;
 
+import com.minhnbnt.fashionstore.features.shop.repository.ShopRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopStatsRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopVisitLogRepository;
 import com.minhnbnt.fashionstore.model.ShopPermission;
 import com.minhnbnt.fashionstore.security.ShopAccessChecker;
 import org.junit.jupiter.api.BeforeEach;

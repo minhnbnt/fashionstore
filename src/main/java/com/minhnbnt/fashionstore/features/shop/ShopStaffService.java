@@ -1,5 +1,10 @@
 package com.minhnbnt.fashionstore.features.shop;
 
+import com.minhnbnt.fashionstore.features.shop.repository.ShopActivityQueryRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopInvitationRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopMemberRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopRoleRepository;
 import com.minhnbnt.fashionstore.dto.identity.AccountInfo;
 import com.minhnbnt.fashionstore.dto.shop.ChangeMemberRoleRequest;
 import com.minhnbnt.fashionstore.dto.shop.CreateShopRoleRequest;

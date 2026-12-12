@@ -4,7 +4,7 @@ import com.minhnbnt.fashionstore.dto.admin.AdminProductReportResponse;
 import com.minhnbnt.fashionstore.dto.admin.AdminProductResponse;
 import com.minhnbnt.fashionstore.dto.admin.BannedKeywordResponse;
 import com.minhnbnt.fashionstore.dto.admin.ProductModerationHistoryResponse;
-import com.minhnbnt.fashionstore.features.shop.ShopCurrentStatusRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopCurrentStatusRepository;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import com.minhnbnt.fashionstore.infrastructure.SqlLike;
 import com.minhnbnt.fashionstore.model.ProductStatus;

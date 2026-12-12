@@ -1,6 +1,6 @@
 package com.minhnbnt.fashionstore.features.shop.excel;
 
-import com.minhnbnt.fashionstore.features.shop.ShopStatsRepository;
+import com.minhnbnt.fashionstore.features.shop.repository.ShopStatsRepository;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

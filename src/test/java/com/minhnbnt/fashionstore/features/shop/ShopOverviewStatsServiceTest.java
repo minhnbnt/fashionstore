@@ -1,5 +1,6 @@
 package com.minhnbnt.fashionstore.features.shop;
 
+import com.minhnbnt.fashionstore.features.shop.repository.ShopOverviewQueryRepository;
 import com.minhnbnt.fashionstore.dto.admin.DailyOrderTotals;
 import com.minhnbnt.fashionstore.dto.admin.FulfillmentTotals;
 import com.minhnbnt.fashionstore.dto.shop.ShopReviewTotals;
