@@ -1,5 +1,7 @@
 package com.minhnbnt.fashionstore.features.shop;
 
+import com.minhnbnt.fashionstore.features.shop.service.ShopService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopStaffService;
 import com.minhnbnt.fashionstore.features.shop.repository.ShopInvitationRepository;
 import com.minhnbnt.fashionstore.features.shop.repository.ShopMemberAuditRepository;
 import com.minhnbnt.fashionstore.features.shop.repository.ShopMemberRepository;

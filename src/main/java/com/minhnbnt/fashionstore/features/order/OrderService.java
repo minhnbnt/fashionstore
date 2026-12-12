@@ -34,8 +34,8 @@ import com.minhnbnt.fashionstore.features.order.repository.OrderTrackingEventRep
 import com.minhnbnt.fashionstore.features.order.repository.ReturnRequestRepository;
 import com.minhnbnt.fashionstore.features.settings.SystemSettingsService;
 import com.minhnbnt.fashionstore.features.shipping.ShippingFeeService;
-import com.minhnbnt.fashionstore.features.shop.ShopAuditService;
-import com.minhnbnt.fashionstore.features.shop.ShopService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopAuditService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopService;
 import com.minhnbnt.fashionstore.model.AdminCancelReason;
 import com.minhnbnt.fashionstore.model.BuyerCancelReason;
 import com.minhnbnt.fashionstore.model.Order;

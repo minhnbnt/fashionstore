@@ -2,7 +2,7 @@ package com.minhnbnt.fashionstore.features.shop.controller;
 
 import com.minhnbnt.fashionstore.dto.shop.DecorationResponse;
 import com.minhnbnt.fashionstore.dto.shop.SaveDraftLayoutRequest;
-import com.minhnbnt.fashionstore.features.shop.ShopDecorationService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopDecorationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

@@ -1,4 +1,4 @@
-package com.minhnbnt.fashionstore.features.shop;
+package com.minhnbnt.fashionstore.features.shop.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

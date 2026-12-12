@@ -5,7 +5,7 @@ import com.minhnbnt.fashionstore.dto.catalog.CreateProductReportRequest;
 import com.minhnbnt.fashionstore.dto.catalog.ProductReportResponse;
 import com.minhnbnt.fashionstore.features.catalog.repository.ProductReportRepository;
 import com.minhnbnt.fashionstore.features.catalog.repository.ProductRepository;
-import com.minhnbnt.fashionstore.features.shop.ShopService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopService;
 import com.minhnbnt.fashionstore.model.ProductReport;
 import com.minhnbnt.fashionstore.model.ProductStatus;
 import com.minhnbnt.fashionstore.model.ReportStatus;

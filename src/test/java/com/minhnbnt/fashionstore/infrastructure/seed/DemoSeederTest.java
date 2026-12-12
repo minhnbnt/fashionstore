@@ -12,10 +12,10 @@ import com.minhnbnt.fashionstore.features.order.RevenueService;
 import com.minhnbnt.fashionstore.features.order.repository.SellerSettlementRepository;
 import com.minhnbnt.fashionstore.features.order.repository.SellerWithdrawalRepository;
 import com.minhnbnt.fashionstore.features.review.ReviewService;
-import com.minhnbnt.fashionstore.features.shop.ShopDecorationService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopDecorationService;
 import com.minhnbnt.fashionstore.features.shop.repository.ShopRepository;
-import com.minhnbnt.fashionstore.features.shop.ShopService;
-import com.minhnbnt.fashionstore.features.shop.ShopStaffService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopStaffService;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
 

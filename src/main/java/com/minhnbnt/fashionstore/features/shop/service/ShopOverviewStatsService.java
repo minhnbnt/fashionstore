@@ -1,4 +1,4 @@
-package com.minhnbnt.fashionstore.features.shop;
+package com.minhnbnt.fashionstore.features.shop.service;
 
 import com.minhnbnt.fashionstore.features.shop.repository.ShopOverviewQueryRepository;
 import com.minhnbnt.fashionstore.dto.admin.DailyOrderTotals;

@@ -7,7 +7,7 @@ import com.minhnbnt.fashionstore.dto.shop.ShopResponse;
 import com.minhnbnt.fashionstore.features.catalog.CatalogService;
 import com.minhnbnt.fashionstore.features.identity.UserService;
 import com.minhnbnt.fashionstore.features.order.OrderService;
-import com.minhnbnt.fashionstore.features.shop.ShopService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopService;
 import com.minhnbnt.fashionstore.infrastructure.GoTrueAdminClient;
 import com.minhnbnt.fashionstore.model.ShopStatus;
 import com.minhnbnt.fashionstore.model.UserRole;

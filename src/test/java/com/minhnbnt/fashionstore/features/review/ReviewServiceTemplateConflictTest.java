@@ -10,7 +10,7 @@ import com.minhnbnt.fashionstore.features.review.repository.ReviewMediaRepositor
 import com.minhnbnt.fashionstore.features.review.repository.ReviewReplyTemplateRepository;
 import com.minhnbnt.fashionstore.features.review.repository.ReviewRepository;
 import com.minhnbnt.fashionstore.features.review.repository.SellerReviewQueryRepository;
-import com.minhnbnt.fashionstore.features.shop.ShopAuditService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopAuditService;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
 import com.minhnbnt.fashionstore.infrastructure.media.VideoMetadataService;

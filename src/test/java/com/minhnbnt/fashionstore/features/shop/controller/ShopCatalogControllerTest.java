@@ -5,7 +5,7 @@ import com.minhnbnt.fashionstore.dto.catalog.ProductResponse;
 import com.minhnbnt.fashionstore.dto.common.PageResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopCategorySummaryResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopProductQueryRequest;
-import com.minhnbnt.fashionstore.features.shop.ShopCatalogService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopCatalogService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;

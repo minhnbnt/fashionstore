@@ -1,4 +1,4 @@
-package com.minhnbnt.fashionstore.features.shop;
+package com.minhnbnt.fashionstore.features.shop.service;
 
 import com.minhnbnt.fashionstore.features.shop.repository.ShopRepository;
 import com.minhnbnt.fashionstore.features.shop.repository.ShopStatsRepository;

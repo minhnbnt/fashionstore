@@ -6,7 +6,7 @@ import com.minhnbnt.fashionstore.dto.shop.ShopCategorySummaryResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopProductCollectionType;
 import com.minhnbnt.fashionstore.dto.shop.ShopProductQueryRequest;
 import com.minhnbnt.fashionstore.dto.shop.ShopProductSort;
-import com.minhnbnt.fashionstore.features.shop.ShopCatalogService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopCatalogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

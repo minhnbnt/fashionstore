@@ -17,7 +17,7 @@ import com.minhnbnt.fashionstore.features.order.OrderService;
 import com.minhnbnt.fashionstore.features.shop.repository.ShopMemberAuditRepository;
 import com.minhnbnt.fashionstore.features.shop.repository.ShopMemberRepository;
 import com.minhnbnt.fashionstore.features.shop.repository.ShopRoleRepository;
-import com.minhnbnt.fashionstore.features.shop.ShopService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopService;
 import com.minhnbnt.fashionstore.model.ReviewSort;
 import com.minhnbnt.fashionstore.model.ReviewTag;
 import com.minhnbnt.fashionstore.model.ShopMember;

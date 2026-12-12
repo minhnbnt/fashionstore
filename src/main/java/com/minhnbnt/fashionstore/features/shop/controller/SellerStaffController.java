@@ -10,7 +10,7 @@ import com.minhnbnt.fashionstore.dto.shop.ShopRoleResponse;
 import com.minhnbnt.fashionstore.dto.shop.StaffInvitationResponse;
 import com.minhnbnt.fashionstore.dto.shop.UpdateMemberStatusRequest;
 import com.minhnbnt.fashionstore.dto.common.PageResponse;
-import com.minhnbnt.fashionstore.features.shop.ShopStaffService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopStaffService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

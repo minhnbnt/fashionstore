@@ -1,7 +1,7 @@
 package com.minhnbnt.fashionstore.features.shop.controller;
 
 import com.minhnbnt.fashionstore.dto.shop.SellerShopMembershipResponse;
-import com.minhnbnt.fashionstore.features.shop.ShopStaffService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopStaffService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;

@@ -21,7 +21,7 @@ import com.minhnbnt.fashionstore.features.qna.repository.ProductQuestionReposito
 import com.minhnbnt.fashionstore.features.shop.repository.ShopMemberAuditRepository;
 import com.minhnbnt.fashionstore.features.shop.repository.ShopMemberRepository;
 import com.minhnbnt.fashionstore.features.shop.repository.ShopRoleRepository;
-import com.minhnbnt.fashionstore.features.shop.ShopService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopService;
 import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
 import com.minhnbnt.fashionstore.model.ProductAnswerRole;
 import com.minhnbnt.fashionstore.model.ProductQuestionSort;

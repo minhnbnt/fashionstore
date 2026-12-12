@@ -2,7 +2,7 @@ package com.minhnbnt.fashionstore.features.shop.controller;
 
 import com.minhnbnt.fashionstore.config.SecurityConfig;
 import com.minhnbnt.fashionstore.dto.shop.SellerShopMembershipResponse;
-import com.minhnbnt.fashionstore.features.shop.ShopStaffService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopStaffService;
 import com.minhnbnt.fashionstore.model.MemberRole;
 import com.minhnbnt.fashionstore.model.ShopStatus;
 import org.junit.jupiter.api.Test;

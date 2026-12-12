@@ -17,7 +17,7 @@ import com.minhnbnt.fashionstore.features.identity.UserService;
 import com.minhnbnt.fashionstore.features.order.OrderService;
 import com.minhnbnt.fashionstore.features.order.OrderSlaPolicy;
 import com.minhnbnt.fashionstore.features.order.ReturnRequestService;
-import com.minhnbnt.fashionstore.features.shop.ShopService;
+import com.minhnbnt.fashionstore.features.shop.service.ShopService;
 import com.minhnbnt.fashionstore.model.AdminCancelReason;
 import com.minhnbnt.fashionstore.model.OrderAlert;
 import com.minhnbnt.fashionstore.model.OrderStatus;
