@@ -154,6 +154,23 @@ services:
       OPENAI_BASE_PATH: /api/gateway
       OPENAI_TOKEN: xxx
 
+  ngrok:
+    image: ngrok/ngrok:latest
+    profiles: ["tunnel"]
+
+    command:
+      - http
+      - host.docker.internal:8080
+
+    ports:
+      - "4040:4040"
+
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   mailpit_data:
   postgres_data:
