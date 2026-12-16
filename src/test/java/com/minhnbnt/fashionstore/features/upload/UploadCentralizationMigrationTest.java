@@ -254,11 +254,13 @@ class UploadCentralizationMigrationTest {
         }
 
         // Dọn sạch để các test khác đếm số message không bị nhiễu bất kể thứ tự chạy.
+        // Xoá row trước rồi mới xoá message: trigger trg_upload_gc_delete (V69) bắn
+        // thêm một message khi row bị xoá.
         try (var connection = connection(); var statement = connection.createStatement()) {
 
+            statement.execute("DELETE FROM upload.upload WHERE s3_key = 'newly-inserted.jpeg'");
             statement.execute(
                 "DELETE FROM pgmq.q_upload_gc WHERE message ->> 's3_key' = 'newly-inserted.jpeg'");
-            statement.execute("DELETE FROM upload.upload WHERE s3_key = 'newly-inserted.jpeg'");
         }
     }
 
