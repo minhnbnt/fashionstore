@@ -45,7 +45,7 @@ public class UserController {
     ) {
         var subject = Objects.requireNonNull(jwt.getSubject());
 
-        return users.upsert(UUID.fromString(subject), request);
+        return users.upsertFromToken(UUID.fromString(subject), jwt.getClaimAsString("email"), request);
     }
 
     @GetMapping("/api/users/me")
