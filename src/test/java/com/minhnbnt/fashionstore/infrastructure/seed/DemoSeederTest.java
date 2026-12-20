@@ -134,7 +134,7 @@ class DemoSeederTest {
             // ảnh sản phẩm do fetcher nạp bytes rồi putObject + tạo row.
             assertThat(uploads.findByS3Key("demo/logo.webp")).isPresent();
             assertThat(uploads.findByS3Key("demo/banner.webp")).isPresent();
-            assertThat(uploads.findByS3Key("demo/id-front.webp")).isPresent();
+            assertThat(uploads.findByS3Key("kyc/demo-id-front.webp")).isPresent();
             var productImage = uploads.findByS3Key("demo/ao-thun-oversize-1.jpg").orElseThrow();
             assertThat(productImage.getContentType()).isEqualTo("image/jpeg");
             assertThat(uploads.findByS3Key("demo/vay-hoa-nhi-2.jpg")).isPresent();
