@@ -25,14 +25,16 @@ public class S3Config {
 
     @Bean
     public S3Presigner s3Presigner(
-        @Value("${s3.endpoint}") URI endpoint,
+        // Presigned URL (upload PUT, KYC GET) do browser gọi trực tiếp nên phải ký theo
+        // public base URL; S3Client bên dưới vẫn dùng s3.endpoint internal cho server-side.
+        @Value("${s3.public-base-url}") URI publicBaseUrl,
         @Value("${s3.region}") String region,
         @Value("${s3.access-key}") String accessKey,
         @Value("${s3.secret-key}") String secretKey
     ) {
 
         return S3Presigner.builder()
-            .endpointOverride(endpoint)
+            .endpointOverride(publicBaseUrl)
             .region(Region.of(region))
             .credentialsProvider(credentials(accessKey, secretKey))
             .serviceConfiguration(serviceConfiguration())
