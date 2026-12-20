@@ -41,6 +41,7 @@ class AiChatServiceUnitTest {
     private AiMessageRepository messageRepo;
 
     @Mock
+    @SuppressWarnings("UnusedVariable") // injected into AiChatService via @InjectMocks
     private ObjectMapper objectMapper;
 
     @InjectMocks

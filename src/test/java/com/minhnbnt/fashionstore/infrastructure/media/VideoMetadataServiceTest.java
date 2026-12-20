@@ -22,6 +22,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -174,7 +175,7 @@ class VideoMetadataServiceTest {
 
         var inputStream = new ResponseInputStream<>(
             GetObjectResponse.builder().build(),
-            AbortableInputStream.create(new ByteArrayInputStream("not an mp4 file".getBytes()))
+            AbortableInputStream.create(new ByteArrayInputStream("not an mp4 file".getBytes(StandardCharsets.UTF_8)))
         );
         when(s3Client.getObject(any(GetObjectRequest.class))).thenReturn(inputStream);
 

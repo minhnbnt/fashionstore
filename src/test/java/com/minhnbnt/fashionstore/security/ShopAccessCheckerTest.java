@@ -27,6 +27,7 @@ class ShopAccessCheckerTest {
     private ShopMemberRepository members;
 
     @Mock
+    @SuppressWarnings("UnusedVariable") // injected into ShopAccessChecker via @InjectMocks
     private ShopRepository shops;
 
     @InjectMocks

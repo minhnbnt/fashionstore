@@ -131,7 +131,7 @@ class CartServiceTest {
         return variants.findByProductIdOrderByCreatedAtAsc(created.id()).get(0).getId();
     }
 
-    private UUID variantInPendingShop(UUID ownerId, UUID shopId, String slug, String sku) {
+    private UUID variantInPendingShop(UUID shopId, String slug, String sku) {
         var product = products.save(Product.create(shopId, null, "Ao " + slug, slug, ""));
         var variant = variants.save(
             ProductVariant.create(shopId, product.getId(), sku, "M", "Den", 100000L, null, 10, true)
@@ -442,7 +442,7 @@ class CartServiceTest {
         var ownerId = mirroredUser();
         var buyerId = mirroredUser();
         var shopId = pendingShop(ownerId, "shop-cart-e");
-        var variantId = variantInPendingShop(ownerId, shopId, "ao-cart-e", "SKU-CART-E");
+        var variantId = variantInPendingShop(shopId, "ao-cart-e", "SKU-CART-E");
         carts.addItem(buyerId, new CartItemRequest(variantId, 1));
 
         assertThatThrownBy(() -> carts.checkout(buyerId, shipping()))

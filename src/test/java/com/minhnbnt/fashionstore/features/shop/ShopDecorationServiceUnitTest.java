@@ -27,6 +27,7 @@ class ShopDecorationServiceUnitTest {
     private ShopAccessChecker access;
 
     @Mock
+    @SuppressWarnings("UnusedVariable") // injected into ShopDecorationService via @InjectMocks
     private ShopAuditService audit;
 
     @InjectMocks

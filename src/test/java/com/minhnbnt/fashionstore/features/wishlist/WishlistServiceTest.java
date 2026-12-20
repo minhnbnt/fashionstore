@@ -94,7 +94,7 @@ class WishlistServiceTest {
         return created.id();
     }
 
-    private UUID productRowInShop(UUID ownerId, UUID shopId, String slug, String sku) {
+    private UUID productRowInShop(UUID shopId, String slug, String sku) {
         var product = products.save(Product.create(shopId, null, "Ao " + slug, slug, ""));
         variants.save(ProductVariant.create(shopId, product.getId(), sku, "M", "Den", 100000L, null, 10, true));
         return product.getId();
@@ -151,7 +151,7 @@ class WishlistServiceTest {
         var ownerId = user();
         var buyerId = user();
         var shopId = pendingShop(ownerId, "shop-wish-c");
-        var productId = productRowInShop(ownerId, shopId, "ao-wish-c", "SKU-WISH-C");
+        var productId = productRowInShop(shopId, "ao-wish-c", "SKU-WISH-C");
 
         assertThatThrownBy(() -> wishlist.toggle(buyerId, productId))
             .isInstanceOf(ResponseStatusException.class)
@@ -199,7 +199,7 @@ class WishlistServiceTest {
         var ownerId = user();
         var buyerId = user();
         var shopId = pendingShop(ownerId, "shop-wish-f");
-        var productId = productRowInShop(ownerId, shopId, "ao-wish-f", "SKU-WISH-F");
+        var productId = productRowInShop(shopId, "ao-wish-f", "SKU-WISH-F");
         items.save(WishlistItem.create(buyerId, productId));
 
         var list = wishlist.getWishlist(buyerId);

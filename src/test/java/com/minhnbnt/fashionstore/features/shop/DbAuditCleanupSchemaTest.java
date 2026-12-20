@@ -59,7 +59,7 @@ class DbAuditCleanupSchemaTest {
         return id;
     }
 
-    private UUID reviewFor(UUID shopId, UUID ownerId) {
+    private UUID reviewFor(UUID shopId) {
         var product = products.save(Product.create(
             shopId,
             null,
@@ -116,7 +116,7 @@ class DbAuditCleanupSchemaTest {
         var adminId = mirroredUser();
         var shop = shops.register(ownerId, ShopTestFixtures.createRequest(uploads, "Shop Cleanup Trigger", "cleanup-trigger-" + UUID.randomUUID()));
         shops.approve(adminId, shop.id());
-        var reviewId = reviewFor(shop.id(), ownerId);
+        var reviewId = reviewFor(shop.id());
         jdbc.sql("UPDATE review.review SET updated_at = now() - interval '1 hour' WHERE id = :id")
             .param("id", reviewId)
             .update();

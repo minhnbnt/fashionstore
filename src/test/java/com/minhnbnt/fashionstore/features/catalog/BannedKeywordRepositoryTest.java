@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,7 +48,7 @@ class BannedKeywordRepositoryTest {
         // keyword B chèn sau A: nếu xuất hiện cả hai thì A phải đứng trước B
         assertThat(all).extracting("keyword").containsSubsequence(keywordA, keywordB);
 
-        assertThat(keywords.existsByKeywordIgnoringCase(keywordA.toUpperCase())).isTrue();
+        assertThat(keywords.existsByKeywordIgnoringCase(keywordA.toUpperCase(Locale.ROOT))).isTrue();
         assertThat(keywords.existsByKeywordIgnoringCase("no-such-keyword-" + UUID.randomUUID())).isFalse();
     }
 
