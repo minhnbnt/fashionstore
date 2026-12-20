@@ -71,7 +71,7 @@ class S3UrlServiceTest {
     private static String queryParam(String url, String name) {
         var query = url.substring(url.indexOf('?') + 1);
 
-        for (var pair : query.split("&")) {
+        for (var pair : query.split("&", -1)) {
             var eq = pair.indexOf('=');
             if (eq < 0) {
                 continue;

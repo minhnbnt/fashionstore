@@ -86,6 +86,7 @@ class ReturnRequestServiceUnitTest {
     private UploadRepository uploads;
 
     @Mock
+    @SuppressWarnings("UnusedVariable") // injected into ReturnRequestService via @InjectMocks
     private S3UrlService s3Urls;
 
     @InjectMocks

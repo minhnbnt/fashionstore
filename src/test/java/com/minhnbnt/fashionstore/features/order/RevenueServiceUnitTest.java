@@ -51,6 +51,7 @@ class RevenueServiceUnitTest {
     private OrderRepository orders;
 
     @Mock
+    @SuppressWarnings("UnusedVariable") // injected into RevenueService via @InjectMocks
     private OrderItemRepository items;
 
     @Mock
@@ -60,6 +61,7 @@ class RevenueServiceUnitTest {
     private ShopAccessChecker access;
 
     @Mock
+    @SuppressWarnings("UnusedVariable") // injected into RevenueService via @InjectMocks
     private ShopAuditService audit;
 
     @Mock

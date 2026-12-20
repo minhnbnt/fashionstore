@@ -32,8 +32,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 class DbDomainSchemaTest {
 
-    private static final Set<String> SYSTEM_SCHEMAS = Set.of("pg_catalog", "information_schema");
-
     @Autowired
     private JdbcClient jdbc;
 

@@ -24,6 +24,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -158,7 +159,7 @@ class BannedKeywordServiceTest {
         var word = uniqueWord("dup");
         adminProducts.addKeyword(mirroredUser(), new CreateBannedKeywordRequest(word, ProductViolationType.SPAM));
 
-        var upper = new CreateBannedKeywordRequest("  " + word.toUpperCase() + " ", ProductViolationType.SPAM);
+        var upper = new CreateBannedKeywordRequest("  " + word.toUpperCase(Locale.ROOT) + " ", ProductViolationType.SPAM);
         assertThatThrownBy(() -> adminProducts.addKeyword(mirroredUser(), upper))
             .satisfies(e -> assertStatus(e, HttpStatus.CONFLICT));
     }

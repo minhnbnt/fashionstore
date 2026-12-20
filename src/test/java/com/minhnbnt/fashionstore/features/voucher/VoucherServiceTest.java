@@ -86,7 +86,7 @@ class VoucherServiceTest {
         return created.id();
     }
 
-    private Product createShopProduct(UUID shopId, UUID ownerId, String name) {
+    private Product createShopProduct(UUID shopId, String name) {
         var slug = "prod-" + UUID.randomUUID().toString().substring(0, 8);
         var product = Product.create(shopId, null, name, slug, "Mo ta");
         return products.save(product);
@@ -124,9 +124,9 @@ class VoucherServiceTest {
         var shopId = createApprovedShop(ownerId, "Voucher Shop");
         var otherShopId = createApprovedShop(ownerId, "Other Shop");
 
-        var productA = createShopProduct(shopId, ownerId, "Áo Sơ Mi Lụa");
-        var productB = createShopProduct(shopId, ownerId, "Quần Tây Âu");
-        var foreignProduct = createShopProduct(otherShopId, ownerId, "Áo Khoác Shop Khác");
+        var productA = createShopProduct(shopId, "Áo Sơ Mi Lụa");
+        var productB = createShopProduct(shopId, "Quần Tây Âu");
+        var foreignProduct = createShopProduct(otherShopId, "Áo Khoác Shop Khác");
 
         var now = clock.instant();
         var startsAt = now.minusSeconds(300);
@@ -426,8 +426,8 @@ class VoucherServiceTest {
     void updateToggleDeleteAndAuditBehaviorWhenUnusedVersusUsed() {
         var ownerId = createUser();
         var shopId = createApprovedShop(ownerId, "Audit Shop");
-        var productA = createShopProduct(shopId, ownerId, "Đầm Công Sở");
-        var productB = createShopProduct(shopId, ownerId, "Chân Váy Xếp Ly");
+        var productA = createShopProduct(shopId, "Đầm Công Sở");
+        var productB = createShopProduct(shopId, "Chân Váy Xếp Ly");
         var now = clock.instant();
         var startsAt = now.minusSeconds(300);
         var endsAt = now.plusSeconds(3600);
@@ -621,7 +621,7 @@ class VoucherServiceTest {
         var ownerId = createUser();
         var buyerId = createUser();
         var shopId = createApprovedShop(ownerId, "Storefront Shop");
-        var productA = createShopProduct(shopId, ownerId, "Áo Thun Trắng");
+        var productA = createShopProduct(shopId, "Áo Thun Trắng");
         var now = clock.instant();
 
         var ongoingPublic = vouchers.create(
@@ -790,8 +790,8 @@ class VoucherServiceTest {
         var ownerId = createUser();
         var buyerId = createUser();
         var shopId = createApprovedShop(ownerId, "Checkout Shop");
-        var productA = createShopProduct(shopId, ownerId, "Áo Len");
-        var productB = createShopProduct(shopId, ownerId, "Quần Jeans");
+        var productA = createShopProduct(shopId, "Áo Len");
+        var productB = createShopProduct(shopId, "Quần Jeans");
         var now = clock.instant();
 
         var voucher = vouchers.create(
