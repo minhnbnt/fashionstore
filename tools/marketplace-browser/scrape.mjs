@@ -159,8 +159,17 @@ function parseCliArgs(argv) {
   const resume = parseBoolean(valueOf('--resume'), true)
   const headless = parseBoolean(valueOf('--headless'), false)
   const noPause = argv.includes('--no-pause') || parseBoolean(valueOf('--no-pause'), false)
+  const out = valueOf('--out')
+  const pagesPerQuery = parseNumber(valueOf('--pages'), 2, 1, 10)
+  const waitMinutes = parseNumber(valueOf('--wait-minutes'), 15, 1, 120)
+  // --garments: chạy generate-garments.py (tạo ảnh thử đồ từ ẢNH MẪU CHUNG, không phải ảnh thật của sản phẩm)
+  const garments = argv.includes('--garments')
 
   return {
+    out,
+    pagesPerQuery,
+    waitMinutes,
+    garments,
     source,
     limit,
     shopLimit,
@@ -175,7 +184,7 @@ async function createHttpDownloader(context) {
   return async function downloadImage(url) {
     if (context) {
       try {
-        const res = await context.request.get(url, { timeout: 20_000 })
+        const res = await context.request.get(url, { timeout: 20_000, headers: { accept: 'image/jpeg,image/png;q=0.9' } })
         if (res.ok()) {
           const contentType = res.headers()['content-type'] ?? ''
           if (contentType.toLowerCase().startsWith('image/')) {
@@ -196,7 +205,8 @@ async function createHttpDownloader(context) {
       const response = await fetch(url, {
         headers: {
           'user-agent': 'Mozilla/5.0 (compatible; FashionStoreCatalogImporter/1.0)',
-          accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+          // xin JPEG/PNG: AVIF không đọc được ở nhiều công cụ (và bị lưu nhầm đuôi .jpg)
+          accept: 'image/jpeg,image/png;q=0.9',
         },
         signal: controller.signal,
       })
@@ -218,7 +228,10 @@ async function createHttpDownloader(context) {
 export async function runCli(argv = process.argv.slice(2)) {
   const cliOptions = parseCliArgs(argv)
   const root = path.resolve(import.meta.dirname, '..', '..')
-  const outputDir = path.join(root, 'data', 'marketplace-import')
+  // --out <thư mục>: ghi dữ liệu vào thư mục riêng (không đụng dữ liệu cũ)
+  const outputDir = cliOptions.out
+    ? path.resolve(cliOptions.out)
+    : path.join(root, 'data', 'marketplace-import')
   const profileDir = path.join(import.meta.dirname, '.profile')
 
   const storage = new MarketplaceStorage({
@@ -256,16 +269,32 @@ export async function runCli(argv = process.argv.slice(2)) {
       viewport: { width: 1400, height: 900 },
       locale: 'vi-VN',
     })
-    if (!cliOptions.noPause) {
+    if (!cliOptions.noPause && process.stdin.isTTY) {
       rl = createInterface({ input, output })
     }
   }
 
-  async function pause(page, marketplace) {
-    if (cliOptions.noPause || !rl) {
+  async function pause(page, marketplace, isReady = null) {
+    if (cliOptions.noPause) {
       return
     }
     await page.bringToFront()
+    if (!rl) {
+      if (!isReady) {
+        return
+      }
+      // Không có terminal tương tác: tự chờ tới khi người dùng đăng nhập / xác minh xong trong Chrome.
+      console.log(`\n[scraper] ${marketplace}: đang chờ bạn đăng nhập / xác minh trong cửa sổ Chrome (tối đa ${cliOptions.waitMinutes} phút)...`)
+      const deadline = Date.now() + cliOptions.waitMinutes * 60_000
+      while (Date.now() < deadline) {
+        if (await isReady()) {
+          console.log(`[scraper] ${marketplace}: đã sẵn sàng, tiếp tục cào.`)
+          return
+        }
+        await new Promise((resolve) => setTimeout(resolve, 3000))
+      }
+      throw new Error(`${marketplace}: hết thời gian chờ đăng nhập / xác minh`)
+    }
     await rl.question(
       `\n${marketplace}: hãy đăng nhập/xử lý xác thực trong Chrome, mở trang kết quả sản phẩm, rồi nhấn Enter tại đây...`,
     )
@@ -296,8 +325,14 @@ export async function runCli(argv = process.argv.slice(2)) {
     await storage.flushShops()
     await storage.flushProducts()
     const garmentScript = path.join(import.meta.dirname, 'lib', 'generate-garments.py')
-    const pyRes = spawnSync('python', [garmentScript, outputDir], { stdio: 'inherit' })
-    if (pyRes.status !== 0) {
+    const pyRes = cliOptions.garments
+      ? spawnSync('python', [garmentScript, outputDir], { stdio: 'inherit' })
+      : { status: 0, skipped: true }
+    if (pyRes.skipped) {
+      console.log('[scraper] giữ ảnh thử đồ thật của sản phẩm (bỏ qua generate-garments; thêm --garments để chạy)')
+    } else if (pyRes.error) {
+      console.warn('[scraper] bỏ qua bước garment flat-lay: không tìm thấy Python')
+    } else if (pyRes.status !== 0) {
       console.warn('[scraper] cảnh báo: bước xử lý garment flat-lay trả về mã', pyRes.status)
     }
     console.log(

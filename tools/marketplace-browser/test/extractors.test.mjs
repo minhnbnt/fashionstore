@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import { parseLazadaPdpPayload } from '../lib/extractors/lazada.mjs'
-import { parseShopeePdpPayload } from '../lib/extractors/shopee.mjs'
+import { parseShopeePdpPayload, classifyShopeeTitle } from '../lib/extractors/shopee.mjs'
 import { parseTikiPdpPayload } from '../lib/extractors/tiki.mjs'
 import { QuotaTracker } from '../scrape.mjs'
 
@@ -327,4 +327,75 @@ test('QuotaTracker prioritizes discovering new shops up to shopLimit and balance
     tracker.canAcceptCandidate({ source: 'TIKI', sourceId: 'p3', shopKey: 'TIKI-S1' }),
     false,
   )
+})
+
+test('parseShopeePdpPayload (get_pc) keeps real color names, per-color images, real stock and attributes', () => {
+  const pdpData = {
+    data: {
+      item: {
+        item_id: 9001,
+        shop_id: 42,
+        title: 'Áo Thun Baby Tee Nữ Cotton Co Giãn Form Ôm',
+        price_min: 8900000000,
+        price_min_before_discount: 15000000000,
+        description: 'Áo thun baby tee.\nChất cotton co giãn 4 chiều.\n- Form ôm tôn dáng\nZalo: 0901234567',
+        tier_variations: [
+          { name: 'Size', options: ['M (40-48kg)', 'L (49-55kg)'] },
+          { name: 'Màu sắc', options: ['Xanh Mint', 'Kem Sữa'], images: ['h_mint', 'h_kem'] },
+        ],
+        models: [
+          { model_id: 1, price: 8900000000, price_before_discount: 15000000000, stock: 0, extinfo: { tier_index: [0, 0] } },
+          { model_id: 2, price: 8900000000, price_before_discount: 15000000000, stock: 37, extinfo: { tier_index: [0, 1] } },
+          { model_id: 3, price: 9900000000, price_before_discount: 15000000000, stock: 12, extinfo: { tier_index: [1, 0] } },
+        ],
+      },
+      product_images: { images: ['g1', 'g2'] },
+      product_attributes: {
+        attrs: [{ name: 'Chất liệu', value: 'Cotton' }, { name: 'Xuất xứ', value: 'Việt Nam' }],
+        categories: [{ display_name: 'Thời Trang Nữ' }, { display_name: 'Áo' }],
+      },
+      product_review: { rating_star: 4.87, total_rating_count: 1520, historical_sold: 10234 },
+      shop_detailed: { shop_id: 42, name: 'Local Brand ABC', rating_star: 4.9, follower_count: 52000 },
+    },
+  }
+  const { shop, product } = parseShopeePdpPayload(pdpData, null, { categorySlug: 'ao' })
+  assert.equal(shop.shopKey, 'SHOPEE-42')
+  assert.equal(product.sourceId, '42-9001')
+  assert.equal(product.categorySlug, 'ao')
+  assert.equal(product.price, 89000)
+  assert.equal(product.originalPrice, 150000)
+  assert.deepEqual(product.variants.map((v) => [v.color, v.size, v.stockQuantity]), [
+    ['Xanh Mint', 'M', 0],
+    ['Kem Sữa', 'M', 37],
+    ['Xanh Mint', 'L', 12],
+  ])
+  assert.equal(product.variants[1].imageUrl, 'https://down-vn.img.susercontent.com/file/h_kem')
+  assert.equal(product.variants[1].defaultVariant, true)
+  assert.equal(product.variants[2].price, 99000)
+  assert.equal(product.material, 'Cotton')
+  assert.equal(product.origin, 'Việt Nam')
+  assert.equal(product.careInstructions, null)
+  assert.equal(product.weightGrams, null)
+  assert.ok(product.sizeGuide.includes('Size M: 40-48kg'))
+  assert.deepEqual(product.imageUrls, [
+    'https://down-vn.img.susercontent.com/file/g1',
+    'https://down-vn.img.susercontent.com/file/g2',
+  ])
+  assert.ok(product.description.includes('- Chất liệu: Cotton'))
+  assert.ok(product.description.includes('Form ôm tôn dáng'))
+  assert.ok(!product.description.includes('0901234567'))
+  assert.equal(product.soldCount, 10234)
+})
+
+test('classifyShopeeTitle keeps only tops, jackets, bottoms, skirts/dresses', () => {
+  assert.equal(classifyShopeeTitle('Áo Khoác Dù Nam Nữ 2 Lớp Chống Nước'), 'ao-khoac')
+  assert.equal(classifyShopeeTitle('Áo thun nữ form rộng phối quần jean'), 'ao')
+  assert.equal(classifyShopeeTitle('Quần Jean Nam Ống Suông'), 'quan')
+  assert.equal(classifyShopeeTitle('Quần váy xếp ly tennis'), 'quan')
+  assert.equal(classifyShopeeTitle('Chân Váy Chữ A Lưng Cao'), 'vay-dam')
+  assert.equal(classifyShopeeTitle('Đầm suông cổ vuông'), 'vay-dam')
+  assert.equal(classifyShopeeTitle('Set áo thun + chân váy'), null)
+  assert.equal(classifyShopeeTitle('Quần lót nam cotton'), null)
+  assert.equal(classifyShopeeTitle('Túi tote vải canvas'), null)
+  assert.equal(classifyShopeeTitle('Bộ đồ ngủ lụa'), null)
 })

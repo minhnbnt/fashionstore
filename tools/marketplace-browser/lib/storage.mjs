@@ -138,9 +138,6 @@ export class MarketplaceStorage {
   async init() {
     await mkdir(this.outputDir, { recursive: true })
     await mkdir(path.join(this.outputDir, 'images', 'shops'), { recursive: true })
-    await mkdir(path.join(this.outputDir, 'images', 'lazada'), { recursive: true })
-    await mkdir(path.join(this.outputDir, 'images', 'shopee'), { recursive: true })
-    await mkdir(path.join(this.outputDir, 'images', 'tiki'), { recursive: true })
 
     if (!this.resume) {
       return
@@ -417,6 +414,62 @@ export class MarketplaceStorage {
       product.garmentImageFiles = []
     }
 
+    return product
+  }
+
+  /**
+   * Tải ảnh riêng của từng phân loại (ảnh màu trên Shopee) và gắn đúng vào variant.imageFile.
+   * Gọi SAU ensureProductImages (hàm đó xoá imageFile của biến thể để tránh nhân bản ảnh gallery).
+   */
+  async ensureVariantImages(product, downloadFn) {
+    if (!Array.isArray(product.variants)) {
+      return product
+    }
+    const sourceFolder = String(product.source ?? 'shopee').toLowerCase()
+    const baseId = safeId(product.sourceId)
+    const fileByUrl = new Map()
+    // ảnh màu trùng với ảnh gallery đã tải -> dùng lại file đó
+    if (Array.isArray(product.imageUrls) && Array.isArray(product.imageFiles)) {
+      for (let i = 0; i < product.imageUrls.length; i++) {
+        const stem = `images/${sourceFolder}/${baseId}${i === 0 ? '' : '-' + (i + 1)}.`
+        const rel = product.imageFiles.find((f) => f.startsWith(stem))
+        if (rel) {
+          fileByUrl.set(product.imageUrls[i], rel)
+        }
+      }
+    }
+    let index = 0
+    for (const variant of product.variants) {
+      const url = variant.imageUrl
+      if (!url) {
+        continue
+      }
+      if (!fileByUrl.has(url)) {
+        index++
+        let rel = null
+        for (const ext of ['.jpg', '.webp', '.png']) {
+          const checkRel = path.join('images', sourceFolder, `${baseId}-v${index}${ext}`).replaceAll('\\', '/')
+          if (await fileExistsWithContent(path.join(this.outputDir, checkRel))) {
+            rel = checkRel
+            break
+          }
+        }
+        if (!rel && downloadFn) {
+          try {
+            const downloaded = await downloadFn(url)
+            if (downloaded && downloaded.body && downloaded.body.length > 40) {
+              const ext = extensionFromContentType(downloaded.contentType, url)
+              rel = path.join('images', sourceFolder, `${baseId}-v${index}${ext}`).replaceAll('\\', '/')
+              await writeFile(path.join(this.outputDir, rel), downloaded.body)
+            }
+          } catch {
+            rel = null
+          }
+        }
+        fileByUrl.set(url, rel)
+      }
+      variant.imageFile = fileByUrl.get(url) ?? null
+    }
     return product
   }
 
