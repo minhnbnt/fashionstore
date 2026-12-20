@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "scrape": "node scrape.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "rewrite": "node rewrite-shopee-style.mjs"
   },
   "dependencies": {
     "playwright": "^1.56.1"
