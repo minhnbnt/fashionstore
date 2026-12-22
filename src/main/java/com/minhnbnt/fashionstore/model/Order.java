@@ -429,7 +429,7 @@ public class Order implements Persistable<UUID> {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only shipping orders can be delivered");
         }
         status = OrderStatus.DELIVERED;
-        if (paymentStatus != PaymentStatus.PAID) {
+        if ("COD".equals(paymentMethod) && paymentStatus == PaymentStatus.UNPAID) {
             paymentStatus = PaymentStatus.COLLECTED;
         }
         updatedAt = Instant.now();

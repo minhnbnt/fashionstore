@@ -106,7 +106,11 @@ public class SellerOrderController {
     }
 
     @PatchMapping("/{id}/deliver")
-    @Operation(summary = "Hoàn tất đơn COD", description = "SHIPPING -> DELIVERED, thu tiền COD.")
+    @Operation(
+        summary = "Xác nhận giao hàng thành công",
+        description = "SHIPPING -> DELIVERED. Đơn COD chưa thanh toán được đánh dấu đã thu tiền (COLLECTED); "
+            + "đơn VietQR giữ nguyên trạng thái PAID."
+    )
     @ApiResponse(responseCode = "200", description = "Đơn sau khi giao")
     @ApiResponse(responseCode = "401", description = "Thiếu hoặc sai JWT")
     @ApiResponse(responseCode = "403",
