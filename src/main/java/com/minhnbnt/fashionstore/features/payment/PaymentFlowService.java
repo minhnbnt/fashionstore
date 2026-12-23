@@ -29,8 +29,6 @@ public class PaymentFlowService {
 
     private final PaymentTransactionService paymentTransactions;
 
-    private final PaymentGatewayService paymentGateways;
-
     private final OrderService orderService;
 
     private final IdentityDirectoryService identityDirectory;
@@ -132,72 +130,6 @@ public class PaymentFlowService {
             tx.getReceivedAmount(),
             orderIds
         );
-    }
-
-    @Transactional
-    public PaymentTransactionResponse confirmTransferByAdmin(
-        UUID adminId,
-        UUID transactionId,
-        @Nullable Long amount
-    ) {
-        var tx = paymentTransactions.findById(transactionId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment transaction not found"));
-
-        if (tx.getStatus() == PaymentTransactionStatus.SUCCESS) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment transaction is already paid");
-        }
-
-        // Confirm thủ công chỉ là mô phỏng/giả lập: tuyệt đối không mint tiền thật khi sandbox tắt.
-        // (sandboxMode trước đây chỉ được hiển thị, không đường nào enforce.)
-        var gateway = paymentGateways.requireActiveVietQrGateway();
-        if (!gateway.isSandboxMode()) {
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Admin transfer simulation is only available in sandbox mode"
-            );
-        }
-
-        var prevStatus = tx.getStatus().name();
-        long effectiveHeld = Math.max(0L, tx.getReceivedAmount() - tx.alreadyRefundedAmount());
-        var remaining = tx.getAmount() - effectiveHeld;
-        var transferDelta = Math.max(1L, remaining);
-        if (amount != null) {
-            if (amount <= 0) {
-                throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Confirmed transfer amount must be positive"
-                );
-            }
-            if (amount > remaining) {
-                throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Confirmed transfer amount exceeds remaining balance"
-                );
-            }
-            transferDelta = amount;
-        }
-
-        var bankTxId = "ADM-" + UUID.randomUUID().toString().substring(0, 8);
-        processIncomingTransfer(
-            "ADMIN_CONFIRM " + tx.getTxnRef(),
-            transferDelta,
-            bankTxId,
-            "{\"adminId\":\"" + adminId + "\"}"
-        );
-
-        var updated = paymentTransactions.findById(transactionId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment transaction not found"));
-
-        configAudit.record(
-            ConfigAuditEntity.PAYMENT_TRANSACTION,
-            updated.getTxnRef(),
-            "CONFIRM_TRANSFER",
-            prevStatus,
-            updated.getStatus().name() + ": " + updated.getReceivedAmount(),
-            adminId
-        );
-
-        return toTransactionResponse(updated);
     }
 
     @Transactional(noRollbackFor = ResponseStatusException.class)
