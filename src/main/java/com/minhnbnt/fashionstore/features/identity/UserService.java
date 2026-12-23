@@ -59,6 +59,36 @@ public class UserService {
         return toResponse(users.save(created));
     }
 
+    /**
+     * Upsert do chính user gọi: email lấy từ claim của JWT, không tin email trong body, để user không tự
+     * gán email của người khác (lời mời nhân viên, tra cứu admin đều khớp theo email profile).
+     * Token không có claim email thì giữ email đang lưu; chỉ khi tạo mới mới phải dùng email trong body.
+     */
+    @Transactional
+    public UserResponse upsertFromToken(
+        @NonNull UUID id,
+        @Nullable String tokenEmail,
+        @NonNull CreateUserRequest request
+    ) {
+        var existing = users.findLockedById(id);
+        if (existing.isPresent()) {
+            var profile = existing.get();
+            if (tokenEmail != null && !tokenEmail.isBlank()) {
+                profile.changeEmail(tokenEmail);
+            }
+            profile.rename(request.displayName());
+            return toResponse(users.save(profile));
+        }
+
+        var email = request.email();
+        if (tokenEmail != null && !tokenEmail.isBlank()) {
+            email = tokenEmail;
+        }
+        var created = UserProfile.create(id, email, request.displayName());
+
+        return toResponse(users.save(created));
+    }
+
     @Transactional(readOnly = true)
     public UserResponse getById(UUID id) {
 

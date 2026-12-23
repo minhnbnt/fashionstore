@@ -15,6 +15,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -73,14 +75,29 @@ class UserControllerTest {
     void upsertUserReturnsProfile() throws Exception {
         var id = UUID.randomUUID();
         var response = new UserResponse(id, "a@t.local", "An", null, "CUSTOMER", "ACTIVE", null, Instant.now());
-        when(userService.upsert(any(), any())).thenReturn(response);
+        when(userService.upsertFromToken(any(), any(), any())).thenReturn(response);
 
         mockMvc.perform(post("/api/users")
-                .with(jwt().jwt(builder -> builder.subject(id.toString())))
+                .with(jwt().jwt(builder -> builder.subject(id.toString()).claim("email", "a@t.local")))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"a@t.local\",\"displayName\":\"An\"}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(id.toString()));
+    }
+
+    @Test
+    void upsertUserPassesTokenEmailClaimNotBodyEmail() throws Exception {
+        var id = UUID.randomUUID();
+        var response = new UserResponse(id, "owner@t.local", "An", null, "CUSTOMER", "ACTIVE", null, Instant.now());
+        when(userService.upsertFromToken(any(), any(), any())).thenReturn(response);
+
+        mockMvc.perform(post("/api/users")
+                .with(jwt().jwt(builder -> builder.subject(id.toString()).claim("email", "owner@t.local")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"victim@t.local\",\"displayName\":\"An\"}"))
+            .andExpect(status().isOk());
+
+        verify(userService).upsertFromToken(eq(id), eq("owner@t.local"), any());
     }
 
     @Test

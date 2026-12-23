@@ -73,6 +73,45 @@ class UserServiceTest {
     }
 
     @Test
+    void upsertFromTokenCreatesProfileWithTokenEmailNotBodyEmail() {
+        var id = UUID.randomUUID();
+
+        var created = userService.upsertFromToken(
+            id,
+            "token-" + id + "@t.local",
+            new CreateUserRequest("spoof-" + id + "@t.local", "An")
+        );
+
+        assertThat(created.email()).isEqualTo("token-" + id + "@t.local");
+        assertThat(created.displayName()).isEqualTo("An");
+    }
+
+    @Test
+    void upsertFromTokenIgnoresBodyEmailOnUpdate() {
+        var id = UUID.randomUUID();
+        userService.upsertFromToken(id, "owner-" + id + "@t.local", new CreateUserRequest("owner-" + id + "@t.local", "An"));
+
+        var updated = userService.upsertFromToken(
+            id,
+            "owner-" + id + "@t.local",
+            new CreateUserRequest("victim-" + id + "@t.local", "Binh")
+        );
+
+        assertThat(updated.email()).isEqualTo("owner-" + id + "@t.local");
+        assertThat(updated.displayName()).isEqualTo("Binh");
+    }
+
+    @Test
+    void upsertFromTokenWithoutEmailClaimKeepsStoredEmail() {
+        var id = mirroredUser();
+
+        var updated = userService.upsertFromToken(id, null, new CreateUserRequest("victim-" + id + "@t.local", "Chi"));
+
+        assertThat(updated.email()).isEqualTo("u-" + id + "@t.local");
+        assertThat(updated.displayName()).isEqualTo("Chi");
+    }
+
+    @Test
     void changeAvatarStoresUploadReference() {
         var id = mirroredUser();
         var uploadId = uploadOf("image/png");
