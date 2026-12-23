@@ -6,12 +6,14 @@ import com.minhnbnt.fashionstore.grpc.EmbeddingServiceGrpc;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Gọi embed-worker. Chỉ đổi status gRPC sang HTTP, không chứa logic search. */
 @Component
+@Slf4j
 @RequiredArgsConstructor
 public class EmbeddingClient {
 
@@ -25,6 +27,7 @@ public class EmbeddingClient {
                 EmbedImageRequest.newBuilder().setImage(ByteString.copyFrom(image)).build());
             var values = reply.getVectorList();
             if (values.size() != DIM) {
+                log.error("Embedding worker returned {} dimensions, expected {}", values.size(), DIM);
                 throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY, "worker trả " + values.size() + " chiều, cần " + DIM);
             }
@@ -34,6 +37,9 @@ public class EmbeddingClient {
             }
             return vector;
         } catch (StatusRuntimeException exc) {
+            var status = exc.getStatus();
+            log.error("Embedding worker call failed: code={} description={}",
+                status.getCode(), status.getDescription());
             throw map(exc);
         }
     }

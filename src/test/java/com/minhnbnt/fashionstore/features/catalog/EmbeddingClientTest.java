@@ -1,5 +1,9 @@
 package com.minhnbnt.fashionstore.features.catalog;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.google.protobuf.ByteString;
 import com.minhnbnt.fashionstore.infrastructure.EmbeddingClient;
 import com.minhnbnt.fashionstore.grpc.EmbedImageReply;
@@ -14,6 +18,7 @@ import io.grpc.stub.StreamObserver;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -29,6 +34,8 @@ class EmbeddingClientTest {
     private ManagedChannel channel;
     private final AtomicReference<Throwable> failure = new AtomicReference<>();
     private final AtomicReference<EmbedImageReply> reply = new AtomicReference<>();
+    private ListAppender<ILoggingEvent> logAppender;
+    private Logger clientLogger;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -51,10 +58,16 @@ class EmbeddingClientTest {
             .build()
             .start();
         channel = InProcessChannelBuilder.forName(name).directExecutor().build();
+
+        logAppender = new ListAppender<>();
+        logAppender.start();
+        clientLogger = (Logger) LoggerFactory.getLogger(EmbeddingClient.class);
+        clientLogger.addAppender(logAppender);
     }
 
     @AfterEach
     void tearDown() throws Exception {
+        clientLogger.detachAppender(logAppender);
         channel.shutdownNow().awaitTermination(5, TimeUnit.SECONDS);
         server.shutdownNow().awaitTermination(5, TimeUnit.SECONDS);
     }
@@ -75,6 +88,7 @@ class EmbeddingClientTest {
     void returnsVectorValues() {
         reply.set(valid());
         assertThat(client().embed(new byte[]{1, 2, 3})).hasSize(512);
+        assertThat(logAppender.list).isEmpty();
     }
 
     @Test
@@ -83,6 +97,10 @@ class EmbeddingClientTest {
         assertThatThrownBy(() -> client().embed(new byte[]{1}))
             .isInstanceOfSatisfying(ResponseStatusException.class,
                 exc -> assertThat(exc.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY));
+        assertThat(logAppender.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getFormattedMessage()).contains("returned 1 dimensions").contains("512");
+        });
     }
 
     @Test
@@ -91,6 +109,10 @@ class EmbeddingClientTest {
         assertThatThrownBy(() -> client().embed(new byte[]{1}))
             .isInstanceOfSatisfying(ResponseStatusException.class,
                 exc -> assertThat(exc.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        assertThat(logAppender.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getFormattedMessage()).contains("UNAVAILABLE").contains("down");
+        });
     }
 
     @Test
