@@ -99,7 +99,7 @@ class EmbeddingClientTest {
                 exc -> assertThat(exc.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY));
         assertThat(logAppender.list).anySatisfy(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.ERROR);
-            assertThat(event.getFormattedMessage()).contains("1").contains("512");
+            assertThat(event.getFormattedMessage()).contains("returned 1 dimensions").contains("512");
         });
     }
 
