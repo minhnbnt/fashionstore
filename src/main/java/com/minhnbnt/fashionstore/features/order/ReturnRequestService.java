@@ -410,7 +410,7 @@ public class ReturnRequestService {
 
     private List<ReturnRequestResponse> toResponses(List<ReturnRequest> requests) {
         if (requests.isEmpty()) {
-            return List.of();
+            return new ArrayList<>();
         }
         var orderIds = new LinkedHashSet<UUID>();
         for (var req : requests) {

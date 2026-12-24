@@ -99,7 +99,7 @@ public class ShopCurrentStatusRepository {
     /** Batch của {@link #findCurrent}: 1 query cho nhiều shop, shop thiếu dòng thì không có key. */
     public Map<UUID, ShopStatus> findCurrentStatuses(Collection<UUID> shopIds) {
         if (shopIds.isEmpty()) {
-            return Map.of();
+            return new LinkedHashMap<>();
         }
         var rows = jdbc.sql("""
                 SELECT DISTINCT ON (h.shop_id) h.shop_id, h.to_status

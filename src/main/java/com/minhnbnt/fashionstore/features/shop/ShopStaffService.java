@@ -669,7 +669,7 @@ public class ShopStaffService {
             if (r.role() == MemberRole.OWNER) {
                 perms = Arrays.stream(ShopPermission.values()).map(Enum::name).toList();
             } else {
-                perms = List.of(r.permissions());
+                perms = r.permissions();
             }
 
             var roleName = r.roleName();

@@ -41,6 +41,8 @@ class AiChatServiceUnitTest {
     private AiMessageRepository messageRepo;
 
     @Mock
+    // Inject qua reflection cho @InjectMocks — Error Prone không thấy lần đọc.
+    @SuppressWarnings("UnusedVariable")
     private ObjectMapper objectMapper;
 
     @InjectMocks

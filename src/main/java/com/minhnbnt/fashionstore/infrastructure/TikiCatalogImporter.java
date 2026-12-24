@@ -373,6 +373,9 @@ public class TikiCatalogImporter implements ApplicationRunner {
     private record SourceCategory(int id, String urlKey, String name, String slug, int sortOrder) {
     }
 
+    // byte[] là payload nhị phân thô của ảnh tải về; record chỉ là carrier tạm thời trong
+    // lúc import, không dùng equals/hashCode nên array component là có chủ ý.
+    @SuppressWarnings("ArrayRecordComponent")
     private record DownloadedImage(byte[] bytes, String contentType, String extension) {
     }
 

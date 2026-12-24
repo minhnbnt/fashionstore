@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,6 +28,8 @@ class ShopAccessCheckerTest {
     private ShopMemberRepository members;
 
     @Mock
+    // Inject qua reflection cho @InjectMocks — Error Prone không thấy lần đọc.
+    @SuppressWarnings("UnusedVariable")
     private ShopRepository shops;
 
     @InjectMocks
@@ -38,7 +41,7 @@ class ShopAccessCheckerTest {
         String status,
         String... permissions
     ) {
-        return new ShopMemberRepository.MemberAccess(role, roleId, status, permissions);
+        return new ShopMemberRepository.MemberAccess(role, roleId, status, List.of(permissions));
     }
 
     private static void assertForbidden(Runnable call, String reason) {

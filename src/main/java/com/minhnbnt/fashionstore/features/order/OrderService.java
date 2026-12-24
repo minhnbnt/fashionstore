@@ -209,7 +209,7 @@ public class OrderService {
         );
         orders.save(order);
 
-        var createdItems = persistOrderItemsAndMovements(order, request.shopId(), prepared.snapshots());
+        var createdItems = persistOrderItemsAndMovements(order, prepared.snapshots());
         histories.save(OrderStatusHistory.record(order.getId(), null, OrderStatus.AWAITING_PAYMENT, buyerId));
 
         return new VietQrDraftOrder(order, toResponse(order, createdItems));
@@ -236,7 +236,7 @@ public class OrderService {
         );
         orders.save(order);
 
-        var createdItems = persistOrderItemsAndMovements(order, request.shopId(), prepared.snapshots());
+        var createdItems = persistOrderItemsAndMovements(order, prepared.snapshots());
         histories.save(OrderStatusHistory.record(order.getId(), null, OrderStatus.PENDING, buyerId));
 
         notifications.create(
@@ -389,7 +389,6 @@ public class OrderService {
 
     private List<OrderItem> persistOrderItemsAndMovements(
         Order order,
-        UUID shopId,
         List<OrderItemSnapshot> snapshots
     ) {
         for (var snapshot : snapshots) {
@@ -1677,7 +1676,7 @@ public class OrderService {
 
     private List<OrderResponse> toResponses(List<Order> orderList) {
         if (orderList.isEmpty()) {
-            return List.of();
+            return new ArrayList<>();
         }
         var orderIds = new ArrayList<UUID>(orderList.size());
         var shopIds = new LinkedHashSet<UUID>();

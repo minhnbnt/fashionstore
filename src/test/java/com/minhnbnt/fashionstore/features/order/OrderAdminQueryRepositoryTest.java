@@ -41,7 +41,6 @@ class OrderAdminQueryRepositoryTest {
     private UUID categoryId;
     private UUID productId;
     private UUID variantId;
-    private UUID deliveredOrderId;
 
     @BeforeEach
     void setUp() {
@@ -87,7 +86,7 @@ class OrderAdminQueryRepositoryTest {
             .param("sku", "SKU-" + variantId)
             .update();
 
-        deliveredOrderId = createOrder("DELIVERED", 400000L, "COLLECTED");
+        createOrder("DELIVERED", 400000L, "COLLECTED");
         createOrder("CANCELLED", 250000L, "UNPAID");
     }
 

@@ -701,8 +701,7 @@ public class BrowserMarketplaceImporter implements ApplicationRunner {
                 price,
                 uploadIdByS3Key,
                 usedSkusInShop,
-                existingProductSkus,
-                seenGalleryUploadIds
+                existingProductSkus
             );
 
             var description = resolveDescription(item, source, sourceId);
@@ -984,8 +983,7 @@ public class BrowserMarketplaceImporter implements ApplicationRunner {
         long fallbackPrice,
         Map<String, UUID> uploadIdByS3Key,
         Set<String> usedSkusInShop,
-        Set<String> existingProductSkus,
-        Set<UUID> galleryUploadIds
+        Set<String> existingProductSkus
     ) throws IOException {
         var rawVariants = new ArrayList<ParsedVariant>();
         var seenColorSize = new HashSet<String>();
@@ -1115,7 +1113,7 @@ public class BrowserMarketplaceImporter implements ApplicationRunner {
                 normalized.add(rawVariants.get(i).withDefault(false));
             }
         }
-        return normalized;
+        return List.copyOf(normalized);
     }
 
     private static String allocateUniqueSku(

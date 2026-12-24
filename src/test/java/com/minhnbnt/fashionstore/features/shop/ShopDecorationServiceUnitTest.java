@@ -27,6 +27,8 @@ class ShopDecorationServiceUnitTest {
     private ShopAccessChecker access;
 
     @Mock
+    // Inject qua reflection cho @InjectMocks — Error Prone không thấy lần đọc.
+    @SuppressWarnings("UnusedVariable")
     private ShopAuditService audit;
 
     @InjectMocks

@@ -199,7 +199,7 @@ public class ShopVoucherRepository {
 
     public Map<UUID, Set<UUID>> findProductIdsByVoucherIds(Collection<UUID> voucherIds) {
         if (voucherIds.isEmpty()) {
-            return Map.of();
+            return new HashMap<>();
         }
 
         var sql = """
@@ -238,7 +238,7 @@ public class ShopVoucherRepository {
 
     public Map<UUID, Integer> countActiveUsagesByBuyerForVouchers(Collection<UUID> voucherIds, UUID buyerId) {
         if (voucherIds.isEmpty()) {
-            return Map.of();
+            return new HashMap<>();
         }
         var sql = """
             SELECT voucher_id, COUNT(*) AS cnt
