@@ -1,6 +1,6 @@
 package com.minhnbnt.fashionstore.features.bank;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.minhnbnt.fashionstore.dto.bank.BankResponse;
 import com.minhnbnt.fashionstore.dto.bank.LookupAccountResponse;
 import java.time.Duration;
@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
@@ -24,7 +25,6 @@ import org.springframework.web.server.ResponseStatusException;
 public class BankService {
 
     private static final Logger log = LoggerFactory.getLogger(BankService.class);
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private final String bankLookupApiKey;
     private final String bankLookupApiSecret;
@@ -153,7 +153,7 @@ public class BankService {
                 "account", accountNumber
             );
 
-            var rawJson = bankLookupClient.post()
+            var response = bankLookupClient.post()
                 .uri("/")
                 .header("x-api-key", bankLookupApiKey)
                 .header("x-api-secret", bankLookupApiSecret)
@@ -164,35 +164,28 @@ public class BankService {
                 .onStatus(status -> status.value() == 422, (req, resp) -> {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bank account not found or invalid");
                 })
-                .body(String.class);
+                .body(ApiResponse.class);
 
-            if (rawJson == null || rawJson.isBlank()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bank account information not found");
-            }
-
-            var root = OBJECT_MAPPER.readTree(rawJson);
-            if (root.path("success").asBoolean(false)) {
-                var data = root.path("data");
-                if (data.isObject()) {
-                    var ownerName = data.path("ownerName").asText("");
-                    var bank = data.path("bank").asText("");
-                    if (!ownerName.isBlank()) {
-                        var bankCode = bank;
-                        if (bankCode.isBlank()) {
-                            bankCode = resolveBankCode(bin);
-                        }
-                        return new LookupAccountResponse(
-                            bankCode,
-                            accountNumber,
-                            ownerName.trim().toUpperCase(Locale.ROOT)
-                        );
-                    }
+            if (response != null && response.success()
+                && response.data() != null
+                && StringUtils.hasText(response.data().ownerName())) {
+                var bank = response.data().bank();
+                var bankCode = "";
+                if (StringUtils.hasText(bank)) {
+                    bankCode = bank;
+                } else {
+                    bankCode = resolveBankCode(bin);
                 }
+                return new LookupAccountResponse(
+                    bankCode,
+                    accountNumber,
+                    response.data().ownerName().trim().toUpperCase(Locale.ROOT)
+                );
             }
 
             var msg = "Bank account information not found";
-            if (root.hasNonNull("msg")) {
-                msg = root.path("msg").asText();
+            if (response != null && StringUtils.hasText(response.msg())) {
+                msg = response.msg();
             }
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, msg);
         } catch (ResponseStatusException rse) {
@@ -227,5 +220,14 @@ public class BankService {
             .findFirst()
             .map(BankResponse::code)
             .orElse("BANK");
+    }
+
+    /** Body trả về của BankLookup API: {@code data} là object khi success, mảng rỗng khi lỗi. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record ApiResponse(boolean success, @Nullable String msg, @Nullable Data data) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Data(@Nullable String ownerName, @Nullable String bank) {
     }
 }

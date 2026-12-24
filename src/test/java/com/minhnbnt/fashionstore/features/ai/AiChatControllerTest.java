@@ -1,6 +1,6 @@
 package com.minhnbnt.fashionstore.features.ai;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.minhnbnt.fashionstore.config.SecurityConfig;
 import com.minhnbnt.fashionstore.dto.ai.AiConversationResponse;
 import com.minhnbnt.fashionstore.dto.ai.AiMessageResponse;
@@ -38,7 +38,7 @@ class AiChatControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
