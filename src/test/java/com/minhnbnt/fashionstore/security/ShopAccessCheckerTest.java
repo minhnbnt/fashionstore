@@ -28,6 +28,8 @@ class ShopAccessCheckerTest {
     private ShopMemberRepository members;
 
     @Mock
+    // Inject qua reflection cho @InjectMocks — Error Prone không thấy lần đọc.
+    @SuppressWarnings("UnusedVariable")
     private ShopRepository shops;
 
     @InjectMocks

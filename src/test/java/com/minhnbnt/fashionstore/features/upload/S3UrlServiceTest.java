@@ -68,6 +68,9 @@ class S3UrlServiceTest {
         assertThat(queryParam(signed.url(), "X-Amz-Expires")).isEqualTo("120");
     }
 
+    // split("&") an toàn: "&" không phải regex metachar và presigned URL không có
+    // param rỗng ở cuối nên hành vi bỏ segment rỗng cuối không xảy ra.
+    @SuppressWarnings("StringSplitter")
     private static String queryParam(String url, String name) {
         var query = url.substring(url.indexOf('?') + 1);
 

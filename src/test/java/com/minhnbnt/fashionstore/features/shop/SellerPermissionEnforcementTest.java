@@ -152,7 +152,7 @@ class SellerPermissionEnforcementTest {
         return returnRepository.save(request).getId();
     }
 
-    private UUID reviewFor(UUID shopId, UUID ownerId) {
+    private UUID reviewFor(UUID shopId) {
         var product = products.save(Product.create(
             shopId,
             null,
@@ -337,7 +337,7 @@ class SellerPermissionEnforcementTest {
         var ownerId = mirroredUser();
         var shopId = approvedShop(ownerId, "perm-review-read-" + UUID.randomUUID());
         var staffId = staffWith(ownerId, shopId, ShopPermission.REVIEW_READ);
-        reviewFor(shopId, ownerId);
+        reviewFor(shopId);
 
         var listed = reviews.listForShop(staffId, shopId, false);
 
@@ -349,7 +349,7 @@ class SellerPermissionEnforcementTest {
         var ownerId = mirroredUser();
         var shopId = approvedShop(ownerId, "perm-review-deny-" + UUID.randomUUID());
         var staffId = staffWith(ownerId, shopId, ShopPermission.ORDER_READ);
-        reviewFor(shopId, ownerId);
+        reviewFor(shopId);
 
         assertThatThrownBy(() -> reviews.listForShop(staffId, shopId, false))
             .isInstanceOf(ResponseStatusException.class)
@@ -361,7 +361,7 @@ class SellerPermissionEnforcementTest {
         var ownerId = mirroredUser();
         var shopId = approvedShop(ownerId, "perm-review-" + UUID.randomUUID());
         var staffId = staffWith(ownerId, shopId, ShopPermission.REVIEW_READ);
-        var reviewId = reviewFor(shopId, ownerId);
+        var reviewId = reviewFor(shopId);
 
         assertThatThrownBy(() -> reviews.reply(staffId, reviewId, new ReplyReviewRequest("Cam on ban")))
             .isInstanceOf(ResponseStatusException.class)

@@ -86,6 +86,8 @@ class ReturnRequestServiceUnitTest {
     private UploadRepository uploads;
 
     @Mock
+    // Inject qua reflection cho @InjectMocks — Error Prone không thấy lần đọc.
+    @SuppressWarnings("UnusedVariable")
     private S3UrlService s3Urls;
 
     @InjectMocks

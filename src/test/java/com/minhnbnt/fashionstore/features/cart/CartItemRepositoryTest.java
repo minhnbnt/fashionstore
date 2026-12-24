@@ -71,7 +71,7 @@ class CartItemRepositoryTest {
         for (var variantId : new UUID[]{variantA, variantB}) {
             var size = "M";
             var color = "Black";
-            if (variantId == variantB) {
+            if (variantId.equals(variantB)) {
                 size = "L";
                 color = "Blue";
             }
@@ -85,7 +85,7 @@ class CartItemRepositoryTest {
                 .param("sku", "SKU-" + variantId)
                 .param("size", size)
                 .param("color", color)
-                .param("isDefault", variantId == variantA)
+                .param("isDefault", variantId.equals(variantA))
                 .update();
         }
     }
