@@ -1,11 +1,12 @@
 import com.google.protobuf.gradle.id
+import io.spring.gradle.dependencymanagement.dsl.DependencyManagementExtension
 import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
     java
-    id("org.springframework.boot") version "4.2.0"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
-    id("net.ltgt.errorprone") version "5.1.1"
+    id("net.ltgt.errorprone") version "5.2.0"
     id("com.google.protobuf") version "0.10.1"
 }
 
@@ -23,8 +24,8 @@ repositories {
 dependencies {
 
     implementation("org.flywaydb:flyway-database-postgresql")
-    implementation("software.amazon.awssdk:s3:2.55.7")
-    implementation("org.apache.poi:poi-ooxml:5.3.0")
+    implementation("software.amazon.awssdk:s3:2.61.7")
+	implementation("org.apache.poi:poi-ooxml:6.0.1")
 
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
@@ -36,15 +37,15 @@ dependencies {
 
     developmentOnly("org.springframework.boot:spring-boot-devtools")
 
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.1")
     implementation("org.springframework.boot:spring-boot-starter-grpc-client")
     implementation("com.pgvector:pgvector:0.1.6")
 
     compileOnly("org.projectlombok:lombok")
     annotationProcessor("org.projectlombok:lombok")
 
-    errorprone("com.google.errorprone:error_prone_core:2.50.0")
-    errorprone("com.uber.nullaway:nullaway:0.14.2")
+    errorprone("com.google.errorprone:error_prone_core:2.54.0")
+    errorprone("com.uber.nullaway:nullaway:0.14.4")
 
     runtimeOnly("org.postgresql:postgresql")
 
@@ -61,11 +62,20 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+// protoc / protoc-gen-grpc-java là binary tool nên BOM không tự resolve giúp được —
+// nhưng version lấy từ BOM của Boot để codegen luôn khớp runtime (protobuf-java + grpc
+// đều do BOM quản). Lệch codegen/runtime là ProtobufRuntimeVersionException, hoặc
+// "cannot find symbol wrapAndThrowParseException" khi codegen mới hơn runtime.
+val managedVersions = the<DependencyManagementExtension>()
+    .getManagedVersionsForConfigurationHierarchy(configurations.getByName("runtimeClasspath"))
+
+fun bomVersion(artifact: String): String =
+    checkNotNull(managedVersions[artifact]) { "Boot BOM does not manage $artifact" }
+
 protobuf {
-    // Khớp protobuf-java do BOM của Boot quản (4.35.1), lệch là ProtobufRuntimeVersionException.
-    protoc { artifact = "com.google.protobuf:protoc:4.35.1" }
+    protoc { artifact = "com.google.protobuf:protoc:${bomVersion("com.google.protobuf:protobuf-java")}" }
     plugins {
-        create("grpc") { artifact = "io.grpc:protoc-gen-grpc-java:1.83.1" }
+        create("grpc") { artifact = "io.grpc:protoc-gen-grpc-java:${bomVersion("io.grpc:protoc-gen-grpc-java")}" }
     }
     generateProtoTasks {
         // all() chạy 2 lần cho cùng một task ở plugin 0.10.x nên phải tự chặn trùng.
