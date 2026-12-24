@@ -111,7 +111,7 @@ public class ProductStockService {
     @Transactional(readOnly = true)
     public Map<UUID, ProductDisplayInfo> findProductDisplayInfos(@NonNull Collection<UUID> productIds) {
         if (productIds.isEmpty()) {
-            return Map.of();
+            return new LinkedHashMap<>();
         }
         var productsById = new LinkedHashMap<UUID, Product>();
         var shopIds = new LinkedHashSet<UUID>();
@@ -120,7 +120,7 @@ public class ProductStockService {
             shopIds.add(product.getShopId());
         });
         if (productsById.isEmpty()) {
-            return Map.of();
+            return new LinkedHashMap<>();
         }
         var shopSummaries = shops.findShopSummariesByIds(shopIds);
         var genericDefault = new LinkedHashMap<UUID, UUID>();

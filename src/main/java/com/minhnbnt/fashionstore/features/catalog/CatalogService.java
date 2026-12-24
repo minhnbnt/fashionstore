@@ -690,8 +690,9 @@ public class CatalogService {
      * của getDetail).
      */
     @Transactional(readOnly = true)
-    public List<ProductResponse> getDetails(@NonNull List<UUID> productIds) {        if (productIds.isEmpty()) {
-            return List.of();
+    public List<ProductResponse> getDetails(@NonNull List<UUID> productIds) {
+        if (productIds.isEmpty()) {
+            return new ArrayList<>();
         }
 
         var productsById = new LinkedHashMap<UUID, Product>();
@@ -713,7 +714,7 @@ public class CatalogService {
             }
         }
         if (visibleProducts.isEmpty()) {
-            return List.of();
+            return new ArrayList<>();
         }
 
         var variantsByProduct = new HashMap<UUID, List<ProductVariant>>();
@@ -2244,7 +2245,7 @@ public class CatalogService {
     @Transactional(readOnly = true)
     public Map<UUID, ProductVariant> findVariantsByIds(@NonNull Collection<UUID> variantIds) {
         if (variantIds.isEmpty()) {
-            return Map.of();
+            return new LinkedHashMap<>();
         }
         var result = new LinkedHashMap<UUID, ProductVariant>();
         for (var variant : variants.findAllById(variantIds)) {

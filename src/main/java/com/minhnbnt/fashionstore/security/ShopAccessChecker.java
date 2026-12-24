@@ -77,11 +77,11 @@ public class ShopAccessChecker {
     public Set<ShopPermission> permissionsOf(UUID userId, UUID shopId) {
         var memberAccess = members.findAccess(shopId, userId).orElse(null);
         if (memberAccess == null) {
-            return Set.of();
+            return EnumSet.noneOf(ShopPermission.class);
         }
 
         if (!ACTIVE_STATUS.equals(memberAccess.status())) {
-            return Set.of();
+            return EnumSet.noneOf(ShopPermission.class);
         }
 
         if (memberAccess.role() == MemberRole.OWNER) {

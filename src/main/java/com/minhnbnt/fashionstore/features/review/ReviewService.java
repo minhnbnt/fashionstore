@@ -810,7 +810,7 @@ public class ReviewService {
     private Map<UUID, List<ReviewMedia>> mediaByReviewId(List<Review> list) {
 
         if (list.isEmpty()) {
-            return Map.of();
+            return new HashMap<>();
         }
         var ids = new ArrayList<UUID>(list.size());
         for (var review : list) {

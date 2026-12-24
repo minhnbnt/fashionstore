@@ -13,6 +13,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -54,7 +55,7 @@ public class ShopMemberRepository {
             .optional();
     }
 
-    public record MemberAccess(MemberRole role, @Nullable UUID roleId, String status, String[] permissions) {
+    public record MemberAccess(MemberRole role, @Nullable UUID roleId, String status, List<String> permissions) {
     }
 
     public Optional<MemberAccess> findAccess(UUID shopId, UUID userId) {
@@ -66,19 +67,12 @@ public class ShopMemberRepository {
             """)
             .param("shop", shopId)
             .param("user", userId)
-            .query((rs, rowNum) -> {
-                var permissionsArray = rs.getArray("permissions");
-                String[] permissions = new String[0];
-                if (permissionsArray != null) {
-                    permissions = (String[]) permissionsArray.getArray();
-                }
-                return new MemberAccess(
-                    MemberRole.valueOf(rs.getString("role")),
-                    rs.getObject("role_id", UUID.class),
-                    rs.getString("status"),
-                    permissions
-                );
-            })
+            .query((rs, rowNum) -> new MemberAccess(
+                MemberRole.valueOf(rs.getString("role")),
+                rs.getObject("role_id", UUID.class),
+                rs.getString("status"),
+                readPermissions(rs)
+            ))
             .optional();
     }
 
@@ -131,7 +125,7 @@ public class ShopMemberRepository {
         @Nullable String roleName,
         String memberStatus,
         Instant joinedAt,
-        String[] permissions
+        List<String> permissions
     ) {
     }
 
@@ -163,11 +157,6 @@ public class ShopMemberRepository {
             """)
             .param("user", userId)
             .query((rs, rowNum) -> {
-                var permissionsArray = rs.getArray("permissions");
-                String[] permissions = new String[0];
-                if (permissionsArray != null) {
-                    permissions = (String[]) permissionsArray.getArray();
-                }
                 var roleName = rs.getString("role_name");
                 var role = MemberRole.valueOf(rs.getString("role"));
                 if (role == MemberRole.OWNER && roleName == null) {
@@ -186,7 +175,7 @@ public class ShopMemberRepository {
                     roleName,
                     rs.getString("member_status"),
                     rs.getTimestamp("joined_at").toInstant(),
-                    permissions
+                    readPermissions(rs)
                 );
             })
             .list();
@@ -205,6 +194,17 @@ public class ShopMemberRepository {
             return null;
         }
         return s3Urls.publicUrl(s3Key);
+    }
+
+    /** Đọc cột {@code permissions} (text[]) thành List bất biến; NULL trong DB → rỗng. */
+    private static List<String> readPermissions(ResultSet rs) throws SQLException {
+
+        var permissionsArray = rs.getArray("permissions");
+        if (permissionsArray == null) {
+            return List.of();
+        }
+        var values = (String[]) permissionsArray.getArray();
+        return Arrays.stream(values).toList();
     }
 
     public List<UUID> findActiveUserIdsByShop(UUID shopId) {

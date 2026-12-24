@@ -59,7 +59,7 @@ public class ReviewHelpfulRepository {
      */
     public Set<UUID> findHelpfulReviewIds(UUID userId, Collection<UUID> reviewIds) {
         if (reviewIds.isEmpty()) {
-            return Set.of();
+            return new HashSet<>();
         }
         var params = new MapSqlParameterSource()
             .addValue("userId", userId)

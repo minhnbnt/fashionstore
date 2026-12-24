@@ -121,7 +121,7 @@ public class ShopService {
     @Transactional(readOnly = true)
     public Map<UUID, ShopSummary> findShopSummariesByIds(@NonNull Collection<UUID> ids) {
         if (ids.isEmpty()) {
-            return Map.of();
+            return new LinkedHashMap<>();
         }
         var statuses = currentStatuses.findCurrentStatuses(ids);
         var map = new LinkedHashMap<UUID, ShopSummary>();
@@ -368,6 +368,7 @@ public class ShopService {
                 var id = UUID.fromString(slug);
                 shop = shops.findById(id).orElse(null);
             } catch (IllegalArgumentException ignored) {
+                // slug không parse được thành UUID → coi như không tìm thấy shop theo id
             }
         }
         if (shop == null) {
@@ -615,6 +616,9 @@ public class ShopService {
                 HttpStatus.BAD_REQUEST, field + " upload not found"));
     }
 
+    // String.split("/") an toàn ở đây: "/" không phải regex metachar và S3 key
+    // không kết thúc bằng "/" nên hành vi bỏ segment rỗng cuối không xảy ra.
+    @SuppressWarnings("StringSplitter")
     private static void requireKycUpload(Upload upload, String field, UUID ownerId) {
 
         var key = upload.getS3Key();

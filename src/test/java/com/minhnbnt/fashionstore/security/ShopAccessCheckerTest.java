@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,7 +39,7 @@ class ShopAccessCheckerTest {
         String status,
         String... permissions
     ) {
-        return new ShopMemberRepository.MemberAccess(role, roleId, status, permissions);
+        return new ShopMemberRepository.MemberAccess(role, roleId, status, List.of(permissions));
     }
 
     private static void assertForbidden(Runnable call, String reason) {
