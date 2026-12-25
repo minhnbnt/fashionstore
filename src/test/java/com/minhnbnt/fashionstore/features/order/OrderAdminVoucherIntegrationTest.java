@@ -499,7 +499,7 @@ class OrderAdminVoucherIntegrationTest {
     }
 
     @Test
-    void refundWithoutAmountOnFullyPlatformFundedOrderCancelsSettlementWithoutRefund() {
+    void refundWithoutAmountOnFullyPlatformFundedOrderCancelsSettlementAndRefundsBuyerPaidTotal() {
         var d = placeFullyCoveredAndDelivered();
         var returnId = createReturn(d);
 
@@ -511,7 +511,9 @@ class OrderAdminVoucherIntegrationTest {
         var settlement = settlements.findByOrderId(d.order().id()).orElseThrow();
         assertThat(settlement.getStatus()).isEqualTo(SettlementStatus.CANCELLED);
         var session = paymentFlow.getSessionForViewer(d.f().buyerId(), false, d.txnRef());
-        assertThat(session.refundAmount()).isZero();
+        // Admin voucher phủ toàn bộ tiền hàng (250_000) — buyer chỉ tự trả 30_000 phí ship,
+        // refund mặc định = tổng đã trả nên hoàn đúng phần buyer đã trả.
+        assertThat(session.refundAmount()).isEqualTo(30_000L);
     }
 
     private record Shops(UUID owner1, UUID shop1, UUID variant1, UUID owner2, UUID shop2, UUID variant2) {
