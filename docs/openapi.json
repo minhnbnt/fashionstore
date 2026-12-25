@@ -13830,7 +13830,7 @@
       "patch" : {
         "tags" : [ "Seller Orders" ],
         "summary" : "Xác nhận giao hàng thành công",
-        "description" : "SHIPPING -> DELIVERED. Đơn COD chưa thanh toán được đánh dấu đã thu tiền (COLLECTED); đơn VietQR giữ nguyên trạng thái PAID.",
+        "description" : "SHIPPING -> DELIVERED. Chỉ chuyển trạng thái thanh toán UNPAID -> COLLECTED với đơn COD; các trạng thái khác (PAID, REFUND_PENDING, REFUNDED, v.v.) giữ nguyên.",
         "operationId" : "deliver",
         "parameters" : [ {
           "name" : "id",
@@ -34423,7 +34423,12 @@
           "refundAmount" : {
             "type" : "integer",
             "format" : "int64",
-            "description" : "Số tiền cần hoàn hoặc đã hoàn (VND)"
+            "description" : "Số tiền cần hoàn đang chờ xử lý (VND)"
+          },
+          "refundedAmount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số tiền đã hoàn thực tế lũy kế (VND)"
           },
           "refundReason" : {
             "type" : "string",

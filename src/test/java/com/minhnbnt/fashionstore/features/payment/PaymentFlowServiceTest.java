@@ -723,6 +723,14 @@ class PaymentFlowServiceTest {
             .query((rs, rowNum) -> rs.getString("source_type") + ":" + rs.getString("status") + ":" + rs.getLong("amount"))
             .list();
         assertThat(overpayRows).containsExactly("OVERPAYMENT:PENDING:20000");
+
+        var detail = orders.getDetail(buyerId, created.id());
+        assertThat(detail.status()).isEqualTo("PENDING");
+        assertThat(detail.paymentStatus()).isEqualTo("PAID");
+
+        var settlement = settlements.findByOrderId(created.id());
+        assertThat(settlement).isPresent();
+        assertThat(settlement.get().getStatus()).isEqualTo(SettlementStatus.HOLDING);
     }
 
     @Test
@@ -767,6 +775,7 @@ class PaymentFlowServiceTest {
         assertThat(sessionAfterSecond.refundAmount()).isZero();
         assertThat(sessionAfterSecond.refundedAmount()).isZero();
         assertThat(sessionAfterSecond.remainingAmount()).isZero();
+        assertThat(sessionAfterSecond.refundReason()).isNull();
 
         var refundRows = jdbc.sql("""
                 SELECT source_type, status, amount
@@ -777,6 +786,14 @@ class PaymentFlowServiceTest {
             .query((rs, rowNum) -> rs.getString("source_type") + ":" + rs.getString("status") + ":" + rs.getLong("amount"))
             .list();
         assertThat(refundRows).containsExactly("UNDERPAYMENT:CANCELLED:50000");
+
+        var detail = orders.getDetail(buyerId, created.id());
+        assertThat(detail.status()).isEqualTo("PENDING");
+        assertThat(detail.paymentStatus()).isEqualTo("PAID");
+
+        var settlement = settlements.findByOrderId(created.id());
+        assertThat(settlement).isPresent();
+        assertThat(settlement.get().getStatus()).isEqualTo(SettlementStatus.HOLDING);
     }
 
     @Test
@@ -831,7 +848,50 @@ class PaymentFlowServiceTest {
 
         var sessionAfterSecond = paymentFlow.getSessionForViewer(buyerId, false, txnRef);
         assertThat(sessionAfterSecond.status()).isEqualTo("UNDERPAID");
+        assertThat(sessionAfterSecond.receivedAmount()).isEqualTo(created.total());
+        assertThat(sessionAfterSecond.refundStatus()).isEqualTo("PENDING");
+        assertThat(sessionAfterSecond.refundAmount()).isEqualTo(created.total() - 50_000L);
         assertThat(sessionAfterSecond.refundedAmount()).isEqualTo(50_000L);
         assertThat(sessionAfterSecond.remainingAmount()).isEqualTo(50_000L);
+
+        var rowsAfterSecond = jdbc.sql("""
+                SELECT source_type, status, amount
+                FROM payment.refund_request
+                WHERE transaction_id = :txId
+                """)
+            .param("txId", sessionAfterSecond.transactionId())
+            .query((rs, rowNum) -> rs.getString("source_type") + ":" + rs.getString("status") + ":" + rs.getLong("amount"))
+            .list();
+        assertThat(rowsAfterSecond).containsExactlyInAnyOrder(
+            "UNDERPAYMENT:CREDITED_TO_WALLET:50000",
+            "UNDERPAYMENT:PENDING:" + (created.total() - 50_000L)
+        );
+
+        var third = paymentFlow.processIncomingTransfer("CK " + txnRef, 50_000L, "FT-RREM-3", "{}");
+        assertThat(third.outcome()).isEqualTo(TransferOutcome.SUCCESS);
+
+        var sessionAfterThird = paymentFlow.getSessionForViewer(buyerId, false, txnRef);
+        assertThat(sessionAfterThird.status()).isEqualTo("SUCCESS");
+        assertThat(sessionAfterThird.remainingAmount()).isZero();
+        assertThat(sessionAfterThird.refundStatus()).isEqualTo("REFUNDED");
+        assertThat(sessionAfterThird.refundedAmount()).isEqualTo(50_000L);
+        assertThat(sessionAfterThird.refundAmount()).isZero();
+
+        var detail = orders.getDetail(buyerId, created.id());
+        assertThat(detail.status()).isEqualTo("PENDING");
+        assertThat(detail.paymentStatus()).isEqualTo("PAID");
+
+        var rowsAfterThird = jdbc.sql("""
+                SELECT source_type, status, amount
+                FROM payment.refund_request
+                WHERE transaction_id = :txId
+                """)
+            .param("txId", sessionAfterThird.transactionId())
+            .query((rs, rowNum) -> rs.getString("source_type") + ":" + rs.getString("status") + ":" + rs.getLong("amount"))
+            .list();
+        assertThat(rowsAfterThird).containsExactlyInAnyOrder(
+            "UNDERPAYMENT:CREDITED_TO_WALLET:50000",
+            "UNDERPAYMENT:CANCELLED:" + (created.total() - 50_000L)
+        );
     }
 }

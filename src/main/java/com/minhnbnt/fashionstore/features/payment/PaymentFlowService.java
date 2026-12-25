@@ -295,6 +295,7 @@ public class PaymentFlowService {
             tx.getExpiresAt(),
             tx.getRefundStatus().name(),
             tx.getRefundAmount(),
+            tx.alreadyRefundedAmount(),
             tx.getRefundReason(),
             tx.getRefundedAt(),
             tx.getRefundNote(),

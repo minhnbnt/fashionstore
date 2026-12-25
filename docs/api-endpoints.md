@@ -74,7 +74,7 @@ Chi tiết luồng này xem `docs/catalog.md`.
 | [x] | 20 | GET | `/api/seller/orders` | Seller xem đơn mọi shop mình tham gia |
 | [x] | 21 | PATCH | `/api/seller/orders/{id}/confirm` | Confirm đơn hàng (`PENDING -> CONFIRMED`) |
 | [x] | 22 | PATCH | `/api/seller/orders/{id}/ship` | Chuyển sang `SHIPPING` (bàn giao ĐVVC; tùy chọn `{shippingCarrier, trackingCode}`, tạo mã `VN-...` nếu bỏ trống) |
-| [x] | 23 | PATCH | `/api/seller/orders/{id}/deliver` | `DELIVERED` = thu COD (`payment_status='COLLECTED'`), đặt `auto_complete_at` sau 7 ngày |
+| [x] | 23 | PATCH | `/api/seller/orders/{id}/deliver` | `SHIPPING -> DELIVERED`; chỉ chuyển `UNPAID -> COLLECTED` với đơn `COD` (các trạng thái khác giữ nguyên), đặt `auto_complete_at` sau 7 ngày |
 | [x] | 23b | PATCH | `/api/seller/orders/{id}/cancel` | Seller hủy đơn kèm lý do + ghi chú, tự động hoàn trả tồn kho nguyên tử |
 | [x] | 23c | POST | `/api/seller/orders/bulk-confirm` | Seller xác nhận hàng loạt đơn hàng PENDING → CONFIRMED, báo cáo chi tiết từng đơn (partial success) |
 | [x] | 23d | GET | `/api/seller/orders/{id}/timeline` | Seller xem dòng thời gian (timeline) chuyển trạng thái của đơn hàng |

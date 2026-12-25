@@ -60,6 +60,17 @@ class PaymentControllerTest {
     private OrderService orders;
 
     private static VietQrSessionResponse sampleSession(String txnRef, String status, long amount, long receivedAmount) {
+        return sampleSession(txnRef, status, amount, receivedAmount, 0L, Math.max(0L, amount - receivedAmount));
+    }
+
+    private static VietQrSessionResponse sampleSession(
+        String txnRef,
+        String status,
+        long amount,
+        long receivedAmount,
+        long refundedAmount,
+        long remainingAmount
+    ) {
         return new VietQrSessionResponse(
             UUID.randomUUID(),
             txnRef,
@@ -77,8 +88,8 @@ class PaymentControllerTest {
             true,
             "NONE",
             0L,
-            0L,
-            Math.max(0L, amount - receivedAmount),
+            refundedAmount,
+            remainingAmount,
             null,
             List.of(new VietQrOrderBrief(
                 UUID.randomUUID(),
@@ -129,6 +140,24 @@ class PaymentControllerTest {
             .andExpect(jsonPath("$.txnRef").value(txnRef))
             .andExpect(jsonPath("$.amount").value(360000))
             .andExpect(jsonPath("$.status").value("PENDING"));
+    }
+
+    @Test
+    void getVietQrSessionSerializesRefundedAndRemainingAmounts() throws Exception {
+        var buyerId = UUID.randomUUID();
+        var txnRef = "DHMQ1234567891";
+        when(paymentFlow.getSessionForViewer(buyerId, false, txnRef))
+            .thenReturn(sampleSession(txnRef, "UNDERPAID", 180_000L, 100_000L, 50_000L, 130_000L));
+
+        mockMvc.perform(get("/api/payments/vietqr/{txnRef}", txnRef)
+                .with(jwt().jwt(builder -> builder.subject(buyerId.toString()))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.txnRef").value(txnRef))
+            .andExpect(jsonPath("$.status").value("UNDERPAID"))
+            .andExpect(jsonPath("$.amount").value(180000))
+            .andExpect(jsonPath("$.receivedAmount").value(100000))
+            .andExpect(jsonPath("$.refundedAmount").value(50000))
+            .andExpect(jsonPath("$.remainingAmount").value(130000));
     }
 
     @Test
