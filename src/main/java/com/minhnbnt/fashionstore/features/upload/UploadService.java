@@ -8,7 +8,9 @@ import com.minhnbnt.fashionstore.infrastructure.S3Storage;
 import com.minhnbnt.fashionstore.model.Upload;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -29,6 +31,13 @@ public class UploadService {
     private final UploadRepository uploads;
 
     public PresignResponse presign(PresignRequest request, @Nullable UUID ownerId) {
+        if ("application/pdf".equalsIgnoreCase(request.contentType())
+            && request.purpose() != UploadPurpose.KYC) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "PDF uploads are only allowed for KYC documents"
+            );
+        }
         var signed = storage.presign(request.contentType(), prefixOf(request.purpose(), ownerId));
         var saved = uploads.save(Upload.create(signed.key(), request.contentType()));
 

@@ -71,6 +71,7 @@ class WishlistServiceTest {
         var adminId = user();
         var shop = shops.register(ownerId, ShopTestFixtures.createRequest(uploads, "Shop " + slug, slug));
         shops.approve(adminId, shop.id());
+        shops.setTrusted(adminId, shop.id(), true);
         return shop.id();
     }
 

@@ -185,6 +185,7 @@ public class DemoSeeder implements ApplicationRunner {
             )
         );
         shopService.approve(ownerId, shop.id());
+        shopService.setTrusted(ownerId, shop.id(), true);
         opsSeeder.seedProfile(ownerId, shop.id());
 
         var categoryIds = seedCategories();

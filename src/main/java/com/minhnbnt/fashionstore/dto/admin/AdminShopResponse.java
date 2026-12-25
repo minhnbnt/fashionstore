@@ -121,6 +121,9 @@ public record AdminShopResponse(
 
     @Schema(description = "Lý do từ chối định danh nếu có", nullable = true)
     @Nullable
-    String kycRejectionReason
+    String kycRejectionReason,
+
+    @Schema(description = "Cờ Shop uy tín — tự động duyệt sản phẩm ngay khi đăng bán", example = "false")
+    boolean isTrusted
 ) {
 }

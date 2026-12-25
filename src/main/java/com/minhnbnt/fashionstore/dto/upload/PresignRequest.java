@@ -6,9 +6,9 @@ import jakarta.validation.constraints.Pattern;
 import org.jspecify.annotations.Nullable;
 
 public record PresignRequest(
-    @Schema(description = "Chỉ nhận image/* hoặc video/*", example = "image/jpeg")
+    @Schema(description = "Nhận image/*, video/*, hoặc application/pdf (chỉ với purpose=kyc)", example = "image/jpeg")
     @NotBlank
-    @Pattern(regexp = "^(image|video)/[a-zA-Z0-9.+-]+$")
+    @Pattern(regexp = "^(image|video)/[a-zA-Z0-9.+-]+$|^application/pdf$")
     String contentType,
 
     @Schema(description = "Mục đích upload: MEDIA (mặc định) hoặc KYC cho giấy tờ")

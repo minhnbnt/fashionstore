@@ -110,6 +110,7 @@ class OrderVoucherIntegrationTest {
         var slug = slugPrefix + "-" + suffix;
         var shop = shopService.register(ownerId, ShopTestFixtures.createRequest(uploads, "Shop " + slug, slug));
         shopService.approve(adminId, shop.id());
+        shopService.setTrusted(adminId, shop.id(), true);
         return shop.id();
     }
 

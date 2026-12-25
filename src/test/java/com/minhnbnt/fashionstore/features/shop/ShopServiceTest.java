@@ -25,6 +25,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.UUID;
 
@@ -78,6 +81,30 @@ class ShopServiceTest {
         return uploads.save(Upload.create("kyc/" + UUID.randomUUID() + extension, contentType)).getId();
     }
 
+    private ResubmitShopRequest validResubmitRequest(String name) {
+        return new ResubmitShopRequest(
+            name,
+            "Mo ta cap nhat",
+            uploadOf("image/webp"),
+            uploadOf("image/webp"),
+            "0901234567",
+            "123 Pho Hue, Ha Noi",
+            "INDIVIDUAL",
+            "NGUYEN VAN A",
+            "001202001234",
+            "01/01/2021",
+            "Cuc QLHC",
+            null,
+            uploadOfKyc("image/webp"),
+            uploadOfKyc("image/webp"),
+            uploadOfKyc("image/webp"),
+            null,
+            "Vietcombank",
+            "0123456789",
+            "NGUYEN VAN A"
+        );
+    }
+
     @Test
     void registerCreatesPendingShopWithOwnerMember() {
         var ownerId = mirroredUser();
@@ -103,6 +130,7 @@ class ShopServiceTest {
         var approved = shops.approve(adminId, created.id());
 
         assertThat(approved.status()).isEqualTo("APPROVED");
+        assertThat(approved.isTrusted()).isFalse();
         assertThat(shops.getBySlug("shop-hai-appr").id()).isEqualTo(created.id());
     }
 
@@ -222,7 +250,7 @@ class ShopServiceTest {
         var created = shops.register(ownerId, ShopTestFixtures.createRequest(uploads, "Gui Lai", "gui-lai-ok"));
         shops.reject(adminId, created.id(), "Thiếu mô tả shop");
 
-        var resubmitted = shops.resubmit(ownerId, created.id());
+        var resubmitted = shops.resubmit(ownerId, created.id(), validResubmitRequest("Gui Lai"));
 
         assertThat(resubmitted.status()).isEqualTo("PENDING");
         assertThat(resubmitted.statusReason()).isNull();
@@ -235,7 +263,7 @@ class ShopServiceTest {
         var created = shops.register(ownerId, ShopTestFixtures.createRequest(uploads, "Gui Lai Kyc", "gui-lai-kyc"));
         shops.reject(adminId, created.id(), "Anh CCCD khong ro mat");
 
-        var resubmitted = shops.resubmit(ownerId, created.id());
+        var resubmitted = shops.resubmit(ownerId, created.id(), validResubmitRequest("Gui Lai Kyc"));
 
         assertThat(resubmitted.kycStatus()).isEqualTo("PENDING_REVIEW");
         assertThat(resubmitted.kycRejectionReason()).isNull();
@@ -248,7 +276,7 @@ class ShopServiceTest {
         var created = shops.register(ownerId, ShopTestFixtures.createRequest(uploads, "Gui Lai", "gui-lai-stranger"));
         shops.reject(adminId, created.id(), "Thiếu mô tả shop");
 
-        assertThatThrownBy(() -> shops.resubmit(mirroredUser(), created.id()))
+        assertThatThrownBy(() -> shops.resubmit(mirroredUser(), created.id(), validResubmitRequest("Gui Lai")))
             .isInstanceOf(ResponseStatusException.class);
     }
 
@@ -542,7 +570,7 @@ class ShopServiceTest {
             ownerId, ShopTestFixtures.createRequest(uploads, "Shop Gui Lai", "shop-guilai-pending"));
         shops.approve(mirroredUser(), created.id());
 
-        assertThatThrownBy(() -> shops.resubmit(ownerId, created.id()))
+        assertThatThrownBy(() -> shops.resubmit(ownerId, created.id(), validResubmitRequest("Shop Gui Lai")))
             .isInstanceOf(ResponseStatusException.class)
             .satisfies(e -> assertThat(((ResponseStatusException) e).getStatusCode())
                 .isEqualTo(HttpStatus.CONFLICT));
@@ -586,7 +614,7 @@ class ShopServiceTest {
             ownerId, ShopTestFixtures.createRequest(uploads, "Shop Resubmit", "shop-resubmit"));
         shops.reject(adminId, created.id(), "Thiếu mô tả");
 
-        var resubmitted = shops.resubmit(ownerId, created.id());
+        var resubmitted = shops.resubmit(ownerId, created.id(), validResubmitRequest("Shop Resubmit"));
 
         assertThat(resubmitted.status()).isEqualTo("PENDING");
         assertThat(resubmitted.statusReason()).isNull();
@@ -917,6 +945,121 @@ class ShopServiceTest {
         assertThatThrownBy(() -> shops.resubmit(staffId, created.id(), validPayload))
             .isInstanceOfSatisfying(ResponseStatusException.class,
                 e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void registerRejectsInvalidCalendarFutureAndBeforeBirthIdIssuedDates() {
+        var ownerId = mirroredUser();
+        var tomorrow = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))
+            .plusDays(1)
+            .format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+
+        var invalidCalendar = new CreateShopRequest(
+            "Shop Bad Cal", "shop-bad-cal", "Mo ta", uploadOf("image/webp"), uploadOf("image/webp"),
+            "0901234567", "Ha Noi", "INDIVIDUAL",
+            "NGUYEN VAN A", "001202001234", "31/02/2021", "Cuc QLHC", null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
+            "Vietcombank", "0123456789", "NGUYEN VAN A"
+        );
+        assertThatThrownBy(() -> shops.register(ownerId, invalidCalendar))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        var futureDate = new CreateShopRequest(
+            "Shop Future Date", "shop-future-date", "Mo ta", uploadOf("image/webp"), uploadOf("image/webp"),
+            "0901234567", "Ha Noi", "INDIVIDUAL",
+            "NGUYEN VAN A", "001202001234", tomorrow, "Cuc QLHC", null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
+            "Vietcombank", "0123456789", "NGUYEN VAN A"
+        );
+        assertThatThrownBy(() -> shops.register(ownerId, futureDate))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        var beforeBirth = new CreateShopRequest(
+            "Shop Before Birth", "shop-before-birth", "Mo ta", uploadOf("image/webp"), uploadOf("image/webp"),
+            "0901234567", "Ha Noi", "INDIVIDUAL",
+            "NGUYEN VAN A", "001202001234", "01/01/2001", "Cuc QLHC", null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
+            "Vietcombank", "0123456789", "NGUYEN VAN A"
+        );
+        assertThatThrownBy(() -> shops.register(ownerId, beforeBirth))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
+    void resubmitRejectsFutureIdIssuedDate() {
+        var ownerId = mirroredUser();
+        var adminId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Resubmit Date", "shop-resubmit-date"));
+        shops.reject(adminId, created.id(), "Sai ngay cap");
+
+        var tomorrow = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))
+            .plusDays(1)
+            .format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        var badResubmit = new ResubmitShopRequest(
+            "Shop Resubmit Date", "Mo ta", uploadOf("image/webp"), uploadOf("image/webp"),
+            "0901234567", "Ha Noi", "INDIVIDUAL",
+            "NGUYEN VAN A", "001202001234", tomorrow, "Cuc QLHC", null,
+            uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), uploadOfKyc("image/webp"), null,
+            "Vietcombank", "0123456789", "NGUYEN VAN A"
+        );
+        assertThatThrownBy(() -> shops.resubmit(ownerId, created.id(), badResubmit))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
+    void updateProfileVerifiesNapasWhenBankChanges() {
+        var ownerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Napas", "shop-napas-verify"));
+
+        // Invalid account number rejected by BankService (simulated 0000000000)
+        var invalidAccount = new UpdateShopProfileRequest(
+            null, null, null, null, "Techcombank", "0000000000", "NGUYEN VAN A", null, null
+        );
+        assertThatThrownBy(() -> shops.updateProfile(ownerId, created.id(), invalidAccount))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        // Unknown bank rejected when resolving BIN
+        var unknownBank = new UpdateShopProfileRequest(
+            null, null, null, null, "Ngan hang Khong Ton Tai", "1903999888", "NGUYEN VAN A", null, null
+        );
+        assertThatThrownBy(() -> shops.updateProfile(ownerId, created.id(), unknownBank))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        // Spoofed bankHolder matching legalName must still fail when Napas returns a different owner name
+        jdbc.sql("UPDATE shop.shop SET legal_name = 'TRAN THI KHAC' WHERE id = :id")
+            .param("id", created.id())
+            .update();
+        var spoofedHolder = new UpdateShopProfileRequest(
+            null, null, null, null, "Techcombank", "1903999888", "TRAN THI KHAC", null, null
+        );
+        assertThatThrownBy(() -> shops.updateProfile(ownerId, created.id(), spoofedHolder))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
+    void updateProfileSkipsNapasWhenBankFieldsAreUnchanged() {
+        var ownerId = mirroredUser();
+        var created = shops.register(
+            ownerId, ShopTestFixtures.createRequest(uploads, "Shop Same Bank", "shop-same-bank"));
+        jdbc.sql("UPDATE shop.shop SET legal_name = 'TRAN THI KHAC' WHERE id = :id")
+            .param("id", created.id())
+            .update();
+
+        var unchangedBank = new UpdateShopProfileRequest(
+            "0909111222", null, null, null,
+            created.bankName(), created.bankAccount(), created.bankHolder(), null, null
+        );
+        var updated = shops.updateProfile(ownerId, created.id(), unchangedBank);
+        assertThat(updated.phone()).isEqualTo("0909111222");
     }
 }
 

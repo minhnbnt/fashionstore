@@ -176,7 +176,7 @@ public class Shop implements Persistable<UUID> {
     }
 
     public boolean isTrusted() {
-        return isTrusted || "VERIFIED".equalsIgnoreCase(kycStatus);
+        return isTrusted;
     }
 
     public void setTrusted(boolean trusted) {

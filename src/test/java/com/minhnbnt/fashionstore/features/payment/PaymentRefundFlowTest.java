@@ -25,6 +25,8 @@ import com.minhnbnt.fashionstore.model.AdminCancelReason;
 import com.minhnbnt.fashionstore.model.ConfigAuditEntity;
 import com.minhnbnt.fashionstore.model.PaymentMethod;
 import com.minhnbnt.fashionstore.model.PaymentTransactionStatus;
+import com.minhnbnt.fashionstore.model.RefundRequestStatus;
+import com.minhnbnt.fashionstore.model.RefundSourceType;
 import com.minhnbnt.fashionstore.model.RefundStatus;
 import com.minhnbnt.fashionstore.model.SettlementStatus;
 import com.minhnbnt.fashionstore.test.ProductTestFixtures;
@@ -56,6 +58,15 @@ class PaymentRefundFlowTest {
 
     @Autowired
     private PaymentFlowService paymentFlow;
+
+    @Autowired
+    private PaymentTransactionService paymentTransactions;
+
+    @Autowired
+    private RefundRequestService refundRequests;
+
+    @Autowired
+    private BuyerWalletService buyerWallets;
 
     @Autowired
     private OrderService orders;
@@ -103,6 +114,7 @@ class PaymentRefundFlowTest {
         var adminId = mirroredUser();
         var shop = shops.register(ownerId, ShopTestFixtures.createRequest(uploads, "Shop " + slug, slug));
         shops.approve(adminId, shop.id());
+        shops.setTrusted(adminId, shop.id(), true);
         return shop.id();
     }
 
@@ -231,6 +243,17 @@ class PaymentRefundFlowTest {
         // All 4 cancelled orders restocked variant back to 20 and holding balance is 0
         assertThat(catalog.findVariantById(variantId).orElseThrow().getStockQuantity()).isEqualTo(20);
         assertThat(revenue.getSummary(ownerId, shopId).holdingBalance()).isZero();
+
+        // Each cancelled paid VietQR order enqueued exactly 1 PENDING ORDER_CANCEL refund request
+        for (var cancelledOrder : List.of(buyerOrder, sellerOrder, adminOrder, sysOrder)) {
+            var reqs = refundRequests.listByOrderId(cancelledOrder.id());
+            assertThat(reqs).hasSize(1);
+            var req = reqs.getFirst();
+            assertThat(req.sourceType()).isEqualTo(RefundSourceType.ORDER_CANCEL.name());
+            assertThat(req.status()).isEqualTo(RefundRequestStatus.PENDING.name());
+            assertThat(req.amount()).isEqualTo(cancelledOrder.total());
+            assertThat(req.transactionId()).isNotNull();
+        }
     }
 
     @Test
@@ -372,30 +395,43 @@ class PaymentRefundFlowTest {
         assertThat(pendingTx.refundStatus()).isEqualTo("PENDING");
         assertThat(pendingTx.refundAmount()).isEqualTo(order.total());
 
-        var note = "Đã chuyển khoản hoàn tiền qua MB Bank";
-        var refundedTx = paymentFlow.markTransactionRefunded(adminId, pendingTx.id(), note);
+        var pendingRequests = refundRequests.searchForAdmin(
+            RefundRequestStatus.PENDING,
+            RefundSourceType.ORDER_CANCEL,
+            order.code(),
+            0,
+            20
+        );
+        assertThat(pendingRequests.total()).isEqualTo(1L);
+        var pendingReq = pendingRequests.items().getFirst();
 
-        assertThat(refundedTx.refundStatus()).isEqualTo("REFUNDED");
-        assertThat(refundedTx.refundNote()).isEqualTo(note);
-        assertThat(refundedTx.refundedAt()).isNotNull();
-        assertThat(refundedTx.orders()).hasSize(1);
-        assertThat(refundedTx.orders().getFirst().paymentStatus()).isEqualTo("REFUNDED");
+        // Legacy direct refund endpoint MUST reject with 409 while a pending refund_request exists.
+        assertThatThrownBy(() -> paymentFlow.markTransactionRefunded(adminId, pendingTx.id(), "Thử hoàn tay cũ"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT));
+
+        var note = "Đã duyệt hoàn về ví khách hàng";
+        refundRequests.approveToWallet(adminId, pendingReq.id(), note);
+
+        var reloadedTx = paymentTransactions.findByTxnRef(txnRef).orElseThrow();
+        assertThat(reloadedTx.getRefundStatus()).isEqualTo(RefundStatus.REFUNDED);
+        assertThat(reloadedTx.getRefundNote()).isEqualTo(note);
+        assertThat(reloadedTx.getRefundedAt()).isNotNull();
 
         var reloadedOrder = orders.getDetail(buyerId, order.id());
         assertThat(reloadedOrder.paymentStatus()).isEqualTo("REFUNDED");
+        assertThat(buyerWallets.getWallet(buyerId).balance()).isEqualTo(order.total());
 
         var buyerNotifs = notifications.findPage(buyerId, null, 0, 10);
         assertThat(buyerNotifs)
-            .anySatisfy(n -> {
-                assertThat(n.type()).isEqualTo("ORDER_REFUNDED");
-                assertThat(n.body()).contains(note);
-            });
+            .anySatisfy(n -> assertThat(n.type()).isEqualTo("WALLET_REFUNDED"));
 
         var audits = configAudit.page(ConfigAuditEntity.PAYMENT_TRANSACTION, 0, 10);
         assertThat(audits.items())
             .anySatisfy(a -> {
-                assertThat(a.entityKey()).isEqualTo(txnRef);
-                assertThat(a.action()).isEqualTo("REFUND");
+                assertThat(a.entityKey()).isEqualTo(pendingReq.id().toString());
+                assertThat(a.action()).isEqualTo("BUYER_REFUND_APPROVE");
             });
 
         assertThatThrownBy(() -> paymentFlow.markTransactionRefunded(adminId, pendingTx.id(), "Hoàn tiền lần 2"))
@@ -483,18 +519,19 @@ class PaymentRefundFlowTest {
         var afterReturn = orders.getDetail(buyerId, codOrder.id());
         assertThat(afterReturn.paymentStatus()).isEqualTo("REFUND_PENDING");
 
-        var settled = adminOrders.settleRefund(adminId, codOrder.id(), "Đã chuyển khoản hoàn tiền COD cho khách");
-        assertThat(settled.paymentStatus()).isEqualTo("REFUNDED");
+        // Legacy direct order refund endpoint MUST reject with 409 while a pending refund_request exists.
+        assertThatThrownBy(() -> adminOrders.settleRefund(adminId, codOrder.id(), "Thử hoàn tay COD"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT));
+
+        var codReq = refundRequests.listByOrderId(codOrder.id()).getFirst();
+        assertThat(codReq.sourceType()).isEqualTo(RefundSourceType.RETURN_COD.name());
+        refundRequests.approveToWallet(adminId, codReq.id(), "Duyệt hoàn tiền COD về ví khách");
 
         var afterSettled = orders.getDetail(buyerId, codOrder.id());
         assertThat(afterSettled.paymentStatus()).isEqualTo("REFUNDED");
-
-        var audits = configAudit.page(ConfigAuditEntity.PAYMENT_TRANSACTION, 0, 10);
-        assertThat(audits.items())
-            .anySatisfy(a -> {
-                assertThat(a.entityKey()).isEqualTo(codOrder.code());
-                assertThat(a.action()).isEqualTo("ORDER_REFUND");
-            });
+        assertThat(buyerWallets.getWallet(buyerId).balance()).isEqualTo(codOrder.subtotal());
 
         assertThatThrownBy(() -> adminOrders.settleRefund(adminId, codOrder.id(), "Hoàn lần 2"))
             .isInstanceOf(ResponseStatusException.class)
@@ -570,5 +607,297 @@ class PaymentRefundFlowTest {
             assertThat(session.refundStatus()).isEqualTo("PENDING");
             assertThat(session.refundAmount()).isEqualTo(order.subtotal());
         }
+    }
+
+    @Test
+    void codReturnCompletionCreatesReturnCodRefundRequestAndAdminApprovesToWallet() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var adminId = mirroredUser();
+        var suffix = UUID.randomUUID().toString().substring(0, 8);
+        var shopId = approvedShop(ownerId, "refund-cod-wallet-" + suffix);
+        var variantId = variantInShop(ownerId, shopId, "ao-cw-" + suffix, "SKU-CW-" + suffix, 10);
+
+        var codOrder = orders.checkout(
+            buyerId,
+            new CheckoutRequest(
+                shopId,
+                List.of(new CheckoutItemRequest(variantId, 1)),
+                "An",
+                "0901234567",
+                "Ha Noi",
+                PaymentMethod.COD
+            )
+        );
+        orders.confirm(ownerId, codOrder.id());
+        orders.ship(ownerId, codOrder.id());
+        orders.deliver(ownerId, codOrder.id());
+
+        var createdRet = returnRequests.create(
+            buyerId,
+            codOrder.id(),
+            new CreateReturnRequest("DAMAGED", "Lỗi đường may COD", List.of())
+        );
+        returnRequests.approve(
+            ownerId,
+            createdRet.id(),
+            new ApproveReturnRequest("REFUND", codOrder.subtotal(), "Hoàn tiền COD vào ví")
+        );
+        returnRequests.complete(ownerId, createdRet.id(), "Shop đã nhận hàng COD");
+
+        var reqs = refundRequests.listByOrderId(codOrder.id());
+        assertThat(reqs).hasSize(1);
+        var req = reqs.getFirst();
+        assertThat(req.sourceType()).isEqualTo(RefundSourceType.RETURN_COD.name());
+        assertThat(req.status()).isEqualTo(RefundRequestStatus.PENDING.name());
+        assertThat(req.amount()).isEqualTo(codOrder.subtotal());
+        assertThat(req.transactionId()).isNull();
+
+        var approved = refundRequests.approveToWallet(adminId, req.id(), "Hoàn tiền đổi trả COD về ví");
+        assertThat(approved.status()).isEqualTo(RefundRequestStatus.CREDITED_TO_WALLET.name());
+
+        assertThat(buyerWallets.getWallet(buyerId).balance()).isEqualTo(codOrder.subtotal());
+        assertThat(orders.getDetail(buyerId, codOrder.id()).paymentStatus()).isEqualTo("REFUNDED");
+    }
+
+    @Test
+    void underpaidTransferCreatesRefundRequestWhichAutoCancelsOnTopUp() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var adminId = mirroredUser();
+        var suffix = UUID.randomUUID().toString().substring(0, 8);
+        var shopId = approvedShop(ownerId, "refund-underpay-" + suffix);
+        var variantId = variantInShop(ownerId, shopId, "ao-up-" + suffix, "SKU-UP-" + suffix, 10);
+
+        var created = orders.checkout(
+            buyerId,
+            new CheckoutRequest(
+                shopId,
+                List.of(new CheckoutItemRequest(variantId, 1)),
+                "An",
+                "0901234567",
+                "Ha Noi",
+                PaymentMethod.VIETQR
+            )
+        );
+        var txnRef = Objects.requireNonNull(created.paymentTxnRef());
+        assertThat(created.total()).isEqualTo(130_000L);
+
+        var first = paymentFlow.processIncomingTransfer("CK " + txnRef, 50_000L, "FT-UP1-" + txnRef, "{}");
+        assertThat(first.outcome()).isEqualTo(TransferOutcome.UNDERPAID);
+
+        var pendingUnderpays = refundRequests.searchForAdmin(
+            RefundRequestStatus.PENDING,
+            RefundSourceType.UNDERPAYMENT,
+            txnRef,
+            0,
+            20
+        );
+        assertThat(pendingUnderpays.total()).isEqualTo(1L);
+        var underpayReq = pendingUnderpays.items().getFirst();
+        assertThat(underpayReq.amount()).isEqualTo(50_000L);
+
+        var second = paymentFlow.processIncomingTransfer("CK " + txnRef, 80_000L, "FT-UP2-" + txnRef, "{}");
+        assertThat(second.outcome()).isEqualTo(TransferOutcome.SUCCESS);
+
+        var tx = paymentTransactions.findByTxnRef(txnRef).orElseThrow();
+        assertThat(tx.getStatus()).isEqualTo(PaymentTransactionStatus.SUCCESS);
+
+        var cancelledUnderpays = refundRequests.searchForAdmin(
+            RefundRequestStatus.CANCELLED,
+            RefundSourceType.UNDERPAYMENT,
+            txnRef,
+            0,
+            20
+        );
+        assertThat(cancelledUnderpays.total()).isEqualTo(1L);
+        assertThat(cancelledUnderpays.items().getFirst().id()).isEqualTo(underpayReq.id());
+
+        assertThatThrownBy(() -> refundRequests.approveToWallet(adminId, underpayReq.id(), "Thử duyệt lại"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT));
+    }
+
+    @Test
+    void multipleRefundsOnSingleVietQrTransactionSettleIndependently() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var adminId = mirroredUser();
+        var suffix = UUID.randomUUID().toString().substring(0, 8);
+        var shopId = approvedShop(ownerId, "refund-multi-" + suffix);
+        var variantId = variantInShop(ownerId, shopId, "ao-mr-" + suffix, "SKU-MR-" + suffix, 10);
+
+        var created = orders.checkout(
+            buyerId,
+            new CheckoutRequest(
+                shopId,
+                List.of(new CheckoutItemRequest(variantId, 1)),
+                "An",
+                "0901234567",
+                "Ha Noi",
+                PaymentMethod.VIETQR
+            )
+        );
+        var txnRef = Objects.requireNonNull(created.paymentTxnRef());
+        assertThat(created.total()).isEqualTo(130_000L);
+
+        var transfer = paymentFlow.processIncomingTransfer("CK " + txnRef, 160_000L, "FT-MR-" + txnRef, "{}");
+        assertThat(transfer.outcome()).isEqualTo(TransferOutcome.SUCCESS);
+
+        orders.cancel(buyerId, created.id(), new BuyerCancelOrderRequest("CHANGE_MIND", "Hủy đơn dư tiền"));
+
+        var pending = refundRequests.searchForAdmin(RefundRequestStatus.PENDING, null, txnRef, 0, 20);
+        assertThat(pending.total()).isEqualTo(2L);
+
+        var overpayReq = pending.items().stream()
+            .filter(r -> RefundSourceType.OVERPAYMENT.name().equals(r.sourceType()))
+            .findFirst()
+            .orElseThrow();
+        var cancelReq = pending.items().stream()
+            .filter(r -> RefundSourceType.ORDER_CANCEL.name().equals(r.sourceType()))
+            .findFirst()
+            .orElseThrow();
+        assertThat(overpayReq.amount()).isEqualTo(30_000L);
+        assertThat(cancelReq.amount()).isEqualTo(130_000L);
+
+        refundRequests.approveToWallet(adminId, overpayReq.id(), "Hoàn tiền chuyển dư 30k");
+        assertThat(buyerWallets.getWallet(buyerId).balance()).isEqualTo(30_000L);
+        var txAfterOverpay = paymentTransactions.findByTxnRef(txnRef).orElseThrow();
+        assertThat(txAfterOverpay.getRefundAmount()).isEqualTo(130_000L);
+        assertThat(txAfterOverpay.getRefundStatus()).isEqualTo(RefundStatus.PENDING);
+
+        refundRequests.approveToWallet(adminId, cancelReq.id(), "Hoàn tiền hủy đơn 130k");
+        assertThat(buyerWallets.getWallet(buyerId).balance()).isEqualTo(160_000L);
+        var txAfterCancel = paymentTransactions.findByTxnRef(txnRef).orElseThrow();
+        assertThat(txAfterCancel.getRefundStatus()).isEqualTo(RefundStatus.REFUNDED);
+        assertThat(orders.getDetail(buyerId, created.id()).paymentStatus()).isEqualTo("REFUNDED");
+    }
+
+    @Test
+    void rejectedUnderpaymentFollowedByPartialTransferDoesNotDriftTxRefundAmount() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var adminId = mirroredUser();
+        var suffix = UUID.randomUUID().toString().substring(0, 8);
+        var shopId = approvedShop(ownerId, "refund-undrift-" + suffix);
+        var variantId = variantInShop(ownerId, shopId, "ao-ud-" + suffix, "SKU-UD-" + suffix, 10);
+
+        var created = orders.checkout(
+            buyerId,
+            new CheckoutRequest(
+                shopId,
+                List.of(new CheckoutItemRequest(variantId, 1)),
+                "An",
+                "0901234567",
+                "Ha Noi",
+                PaymentMethod.VIETQR
+            )
+        );
+        var txnRef = Objects.requireNonNull(created.paymentTxnRef());
+
+        // Transfer #1: 50_000 (underpaid) -> reject rreq#1
+        paymentFlow.processIncomingTransfer("CK " + txnRef, 50_000L, "FT-UD1-" + txnRef, "{}");
+        var firstReq = refundRequests.searchForAdmin(
+            RefundRequestStatus.PENDING, RefundSourceType.UNDERPAYMENT, txnRef, 0, 20
+        ).items().getFirst();
+        refundRequests.reject(adminId, firstReq.id(), "Yêu cầu đầu bị từ chối kiểm tra");
+
+        // Transfer #2: 30_000 (still underpaid) -> tx.refundAmount must be ONLY 30_000, not 80_000
+        paymentFlow.processIncomingTransfer("CK " + txnRef, 30_000L, "FT-UD2-" + txnRef, "{}");
+        var txMid = paymentTransactions.findByTxnRef(txnRef).orElseThrow();
+        assertThat(txMid.getRefundAmount()).isEqualTo(30_000L);
+
+        var secondReq = refundRequests.searchForAdmin(
+            RefundRequestStatus.PENDING, RefundSourceType.UNDERPAYMENT, txnRef, 0, 20
+        ).items().getFirst();
+        assertThat(secondReq.amount()).isEqualTo(30_000L);
+
+        refundRequests.approveToWallet(adminId, secondReq.id(), "Duyệt hoàn khoản thứ 2");
+        var txAfter = paymentTransactions.findByTxnRef(txnRef).orElseThrow();
+        assertThat(txAfter.getRefundAmount()).isZero();
+        assertThat(txAfter.getRefundStatus()).isEqualTo(RefundStatus.REFUNDED);
+    }
+
+    @Test
+    void rejectingSoleCodReturnRefundRequestRevertsOrderPaymentStatusToCollected() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var adminId = mirroredUser();
+        var suffix = UUID.randomUUID().toString().substring(0, 8);
+        var shopId = approvedShop(ownerId, "refund-codrej-" + suffix);
+        var variantId = variantInShop(ownerId, shopId, "ao-crj-" + suffix, "SKU-CRJ-" + suffix, 10);
+
+        var codOrder = orders.checkout(
+            buyerId,
+            new CheckoutRequest(
+                shopId,
+                List.of(new CheckoutItemRequest(variantId, 1)),
+                "An",
+                "0901234567",
+                "Ha Noi",
+                PaymentMethod.COD
+            )
+        );
+        orders.confirm(ownerId, codOrder.id());
+        orders.ship(ownerId, codOrder.id());
+        orders.deliver(ownerId, codOrder.id());
+
+        var createdRet = returnRequests.create(
+            buyerId,
+            codOrder.id(),
+            new CreateReturnRequest("DAMAGED", "Lỗi vải", List.of())
+        );
+        returnRequests.approve(
+            ownerId,
+            createdRet.id(),
+            new ApproveReturnRequest("REFUND", codOrder.subtotal(), "Đồng ý hoàn tiền")
+        );
+        returnRequests.complete(ownerId, createdRet.id(), "Đã nhận hàng hoàn");
+        assertThat(orders.getDetail(buyerId, codOrder.id()).paymentStatus()).isEqualTo("REFUND_PENDING");
+
+        var req = refundRequests.listByOrderId(codOrder.id()).getFirst();
+        refundRequests.reject(adminId, req.id(), "Yêu cầu hoàn trùng lặp cần kiểm tra lại");
+
+        assertThat(orders.getDetail(buyerId, codOrder.id()).paymentStatus()).isEqualTo("COLLECTED");
+    }
+
+    @Test
+    void fullReturnRefundsTotalAmountPaidByBuyerIncludingShippingAndCancelsShopSettlement() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var adminId = mirroredUser();
+        var suffix = UUID.randomUUID().toString().substring(0, 8);
+        var shopId = approvedShop(ownerId, "refund-totpaid-" + suffix);
+        var variantId = variantInShop(ownerId, shopId, "ao-tp-" + suffix, "SKU-TP-" + suffix, 10);
+
+        // subtotal = 100_000, shippingFee = 30_000, total = 130_000
+        var order = createPaidVietQrOrder(buyerId, shopId, variantId, 1);
+        assertThat(order.total()).isEqualTo(130_000L);
+        orders.confirm(ownerId, order.id());
+        orders.ship(ownerId, order.id());
+        orders.deliver(ownerId, order.id());
+
+        var createdRet = returnRequests.create(
+            buyerId,
+            order.id(),
+            new CreateReturnRequest("DAMAGED", "Sản phẩm lỗi", List.of())
+        );
+        returnRequests.approve(
+            ownerId,
+            createdRet.id(),
+            new ApproveReturnRequest("REFUND", order.total(), "Hoàn đúng tổng tiền khách đã trả")
+        );
+        returnRequests.complete(ownerId, createdRet.id(), "Đã nhận lại hàng hoàn");
+
+        var settlement = settlements.findByOrderId(order.id()).orElseThrow();
+        assertThat(settlement.getStatus()).isEqualTo(SettlementStatus.CANCELLED);
+
+        var req = refundRequests.listByOrderId(order.id()).getFirst();
+        assertThat(req.amount()).isEqualTo(130_000L);
+
+        refundRequests.approveToWallet(adminId, req.id(), "Duyệt hoàn đủ 130k về ví khách");
+        assertThat(buyerWallets.getWallet(buyerId).balance()).isEqualTo(130_000L);
+        assertThat(orders.getDetail(buyerId, order.id()).paymentStatus()).isEqualTo("REFUNDED");
     }
 }

@@ -64,7 +64,8 @@ public class ShopAdminQueryRepository {
                s.phone, s.address, s.legal_name, s.id_number, s.id_issued_date, s.id_issued_place,
                s.tax_code, df.s3_key AS id_front_s3_key, db.s3_key AS id_back_s3_key,
                ds.s3_key AS id_selfie_s3_key, bc.s3_key AS business_cert_s3_key,
-               s.bank_name, s.bank_account, s.bank_holder, s.kyc_status, s.kyc_rejection_reason
+               s.bank_name, s.bank_account, s.bank_holder, s.kyc_status, s.kyc_rejection_reason,
+               s.is_trusted
         """ + BASE_FROM;
 
     private final JdbcClient jdbc;
@@ -262,7 +263,8 @@ public class ShopAdminQueryRepository {
             rs.getString("bank_account"),
             rs.getString("bank_holder"),
             kycStatus,
-            rs.getString("kyc_rejection_reason")
+            rs.getString("kyc_rejection_reason"),
+            rs.getBoolean("is_trusted")
         );
     }
 

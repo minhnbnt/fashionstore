@@ -109,6 +109,25 @@ public class BankService {
         return VietQrBanksData.DEFAULT_BANKS;
     }
 
+    public String resolveBin(@Nullable String bankNameOrBin) {
+        if (bankNameOrBin == null || bankNameOrBin.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bank name is required");
+        }
+        var normalized = bankNameOrBin.trim().toLowerCase(Locale.ROOT);
+        return listBanks().stream()
+            .filter(b ->
+                normalized.equals(b.bin().toLowerCase(Locale.ROOT))
+                    || normalized.equals(b.code().toLowerCase(Locale.ROOT))
+                    || normalized.equals(b.shortName().toLowerCase(Locale.ROOT))
+                    || normalized.equals(b.name().toLowerCase(Locale.ROOT)))
+            .map(BankResponse::bin)
+            .findFirst()
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Unsupported bank: " + bankNameOrBin.trim()
+            ));
+    }
+
     public LookupAccountResponse lookupAccount(String bin, String accountNumber) {
         if (bin == null || bin.isBlank() || !bin.matches("^[0-9]{6}$")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bank BIN must be 6 digits");

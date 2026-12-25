@@ -113,6 +113,7 @@ class CatalogServiceTest {
         var adminId = mirroredUser();
         var shop = shops.register(ownerId, ShopTestFixtures.createRequest(uploads, "Shop " + slug, slug));
         shops.approve(adminId, shop.id());
+        shops.setTrusted(adminId, shop.id(), true);
         return shop.id();
     }
 
@@ -465,7 +466,12 @@ class CatalogServiceTest {
         var shop = shops.register(ownerId, req);
         shops.approve(adminId, shop.id());
 
-        // Approved shop has kycStatus = VERIFIED, so it's trusted. Default status is ACTIVE
+        // Newly approved shop is NOT trusted by default -> product starts as PENDING
+        var pendingOnApprove = catalog.createProduct(ownerId, shop.id(), productRequest("ao-approved-untrusted"));
+        assertThat(pendingOnApprove.status()).isEqualTo("PENDING");
+
+        // Admin explicitly marks shop as trusted -> default status is ACTIVE
+        shops.setTrusted(adminId, shop.id(), true);
         var activeProd = catalog.createProduct(ownerId, shop.id(), productRequest("ao-trusted-active"));
         assertThat(activeProd.status()).isEqualTo("ACTIVE");
 
@@ -483,11 +489,8 @@ class CatalogServiceTest {
         var hiddenProd = catalog.createProduct(ownerId, shop.id(), hiddenReq);
         assertThat(hiddenProd.status()).isEqualTo("HIDDEN");
 
-        // Now set shop to untrusted (kyc_status = PENDING_REVIEW and is_trusted = false)
-        jdbc.sql("UPDATE shop.shop SET is_trusted = false, kyc_status = 'PENDING_REVIEW' WHERE id = :id")
-            .param("id", shop.id())
-            .update();
-
+        // Admin revokes trusted flag -> product starts as PENDING again
+        shops.setTrusted(adminId, shop.id(), false);
         var pendingProd = catalog.createProduct(ownerId, shop.id(), productRequest("ao-untrusted-pending"));
         assertThat(pendingProd.status()).isEqualTo("PENDING");
     }
@@ -577,11 +580,6 @@ class CatalogServiceTest {
         );
         var shop = shops.register(ownerId, req);
         shops.approve(adminId, shop.id());
-
-        // Make shop untrusted so products start as PENDING
-        jdbc.sql("UPDATE shop.shop SET is_trusted = false, kyc_status = 'PENDING_REVIEW' WHERE id = :id")
-            .param("id", shop.id())
-            .update();
 
         var prodToApprove = catalog.createProduct(ownerId, shop.id(), productRequest("ao-mod-approve"));
         assertThat(prodToApprove.status()).isEqualTo("PENDING");
