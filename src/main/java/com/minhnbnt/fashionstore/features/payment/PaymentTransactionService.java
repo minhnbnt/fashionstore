@@ -254,7 +254,9 @@ public class PaymentTransactionService {
 
         long refundedAmount = tx.alreadyRefundedAmount();
         long effectiveHeld = Math.max(0L, tx.getReceivedAmount() - refundedAmount);
-        long remainingAmount = Math.max(0L, tx.getAmount() - effectiveHeld);
+        boolean awaitingMorePayment = tx.getStatus() == PaymentTransactionStatus.PENDING
+            || tx.getStatus() == PaymentTransactionStatus.UNDERPAID;
+        long remainingAmount = awaitingMorePayment ? Math.max(0L, tx.getAmount() - effectiveHeld) : 0L;
 
         return new VietQrSessionResponse(
             tx.getId(),

@@ -64,4 +64,31 @@ class PaymentTransactionTest {
         assertThat(tx.getRefundAmount()).isZero();
         assertThat(tx.alreadyRefundedAmount()).isEqualTo(80_000L);
     }
+
+    @Test
+    void exactTopUpAfterPriorPartialRefundPreservesRefundedStatus() {
+        var now = Instant.now();
+        var tx = PaymentTransaction.create(
+            UUID.randomUUID(),
+            "DHMQPARTIAL1",
+            100_000L,
+            "970422",
+            "MB",
+            "0900123456789",
+            "SAN TMDT FASHIONSTORE",
+            "https://example.invalid/qr.png",
+            now.plusSeconds(900)
+        );
+
+        tx.markUnderpaid(40_000L, "FT-1", "CK DHMQPARTIAL1", "{}", now);
+        tx.settlePartialRefund(40_000L, UUID.randomUUID(), "Da hoan 40k vao vi", now.plusSeconds(5));
+        tx.markUnderpaid(30_000L, "FT-2", "CK DHMQPARTIAL1", "{}", now.plusSeconds(10));
+        tx.markSuccess(70_000L, "FT-3", "CK DHMQPARTIAL1", "{}", now.plusSeconds(15));
+
+        assertThat(tx.getStatus()).isEqualTo(PaymentTransactionStatus.SUCCESS);
+        assertThat(tx.getRefundStatus()).isEqualTo(RefundStatus.REFUNDED);
+        assertThat(tx.alreadyRefundedAmount()).isEqualTo(40_000L);
+        assertThat(tx.getRefundAmount()).isZero();
+        assertThat(tx.getRefundReason()).isNull();
+    }
 }

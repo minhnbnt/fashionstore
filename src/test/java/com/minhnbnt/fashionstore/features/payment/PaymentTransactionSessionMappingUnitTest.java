@@ -104,4 +104,25 @@ class PaymentTransactionSessionMappingUnitTest {
         assertThat(overpaidSession.refundedAmount()).isZero();
         assertThat(overpaidSession.remainingAmount()).isZero();
     }
+
+    @Test
+    void toSessionResponseReturnsZeroRemainingForRefundedSuccessAndExpiredSessions() {
+        var refundedSuccess = newTransaction(130_000L);
+        var expired = newTransaction(130_000L);
+        var now = Instant.parse("2026-12-25T00:01:00Z");
+        when(transactions.findOrderBriefsByTransactionId(refundedSuccess.getId())).thenReturn(List.of());
+        when(transactions.findOrderBriefsByTransactionId(expired.getId())).thenReturn(List.of());
+
+        refundedSuccess.markSuccess(130_000L, "FT-PAID", "CK " + refundedSuccess.getTxnRef(), "{}", now);
+        refundedSuccess.addRefund(130_000L, "Huy don sau thanh toan", now.plusSeconds(5));
+        refundedSuccess.settlePartialRefund(130_000L, UUID.randomUUID(), "Da hoan tien", now.plusSeconds(10));
+        var refundedSession = service.toSessionResponse(refundedSuccess);
+        assertThat(refundedSession.refundedAmount()).isEqualTo(130_000L);
+        assertThat(refundedSession.remainingAmount()).isZero();
+
+        expired.markExpired(now.plusSeconds(1000));
+        var expiredSession = service.toSessionResponse(expired);
+        assertThat(expiredSession.status()).isEqualTo("EXPIRED");
+        assertThat(expiredSession.remainingAmount()).isZero();
+    }
 }
