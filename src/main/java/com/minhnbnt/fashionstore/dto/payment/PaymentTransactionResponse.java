@@ -54,8 +54,11 @@ public record PaymentTransactionResponse(
     @Schema(description = "Trạng thái hoàn tiền: NONE, PENDING, REFUNDED")
     String refundStatus,
 
-    @Schema(description = "Số tiền cần hoàn hoặc đã hoàn (VND)")
+    @Schema(description = "Số tiền cần hoàn đang chờ xử lý (VND)")
     long refundAmount,
+
+    @Schema(description = "Số tiền đã hoàn thực tế lũy kế (VND)")
+    long refundedAmount,
 
     @Schema(description = "Lý do cần hoàn tiền")
     @Nullable String refundReason,

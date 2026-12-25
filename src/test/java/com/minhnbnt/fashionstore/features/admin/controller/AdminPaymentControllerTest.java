@@ -256,6 +256,7 @@ class AdminPaymentControllerTest {
             now.plusSeconds(900),
             "PENDING",
             230_000L,
+            0L,
             "Đơn hàng #ORD-1 bị hủy sau khi đã thanh toán",
             null,
             null,
@@ -278,6 +279,7 @@ class AdminPaymentControllerTest {
             now,
             now.plusSeconds(900),
             "REFUNDED",
+            0L,
             230_000L,
             "Đơn hàng #ORD-1 bị hủy sau khi đã thanh toán",
             now,
@@ -307,7 +309,9 @@ class AdminPaymentControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.items[0].id").value(txId.toString()))
             .andExpect(jsonPath("$.items[0].txnRef").value("DHMQ1122334455"))
-            .andExpect(jsonPath("$.items[0].refundStatus").value("PENDING"));
+            .andExpect(jsonPath("$.items[0].refundStatus").value("PENDING"))
+            .andExpect(jsonPath("$.items[0].refundAmount").value(230_000))
+            .andExpect(jsonPath("$.items[0].refundedAmount").value(0));
 
         mockMvc.perform(patch("/api/admin/payments/transactions/{id}/refunded", txId)
                 .with(admin(adminId))
@@ -319,6 +323,8 @@ class AdminPaymentControllerTest {
                     """))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.refundStatus").value("REFUNDED"))
+            .andExpect(jsonPath("$.refundAmount").value(0))
+            .andExpect(jsonPath("$.refundedAmount").value(230_000))
             .andExpect(jsonPath("$.refundNote").value("Đã chuyển khoản hoàn tiền qua MB Bank"));
 
         mockMvc.perform(patch("/api/admin/payments/transactions/{id}/refunded", txId)

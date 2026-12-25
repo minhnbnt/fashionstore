@@ -252,6 +252,12 @@ public class PaymentTransactionService {
             bankName = configuredBankName;
         }
 
+        long refundedAmount = tx.alreadyRefundedAmount();
+        long effectiveHeld = Math.max(0L, tx.getReceivedAmount() - refundedAmount);
+        boolean awaitingMorePayment = tx.getStatus() == PaymentTransactionStatus.PENDING
+            || tx.getStatus() == PaymentTransactionStatus.UNDERPAID;
+        long remainingAmount = awaitingMorePayment ? Math.max(0L, tx.getAmount() - effectiveHeld) : 0L;
+
         return new VietQrSessionResponse(
             tx.getId(),
             tx.getTxnRef(),
@@ -269,6 +275,8 @@ public class PaymentTransactionService {
             sandboxMode,
             tx.getRefundStatus().name(),
             tx.getRefundAmount(),
+            refundedAmount,
+            remainingAmount,
             tx.getRefundReason(),
             briefs
         );

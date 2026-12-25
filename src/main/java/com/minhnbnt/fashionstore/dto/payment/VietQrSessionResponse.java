@@ -53,8 +53,14 @@ public record VietQrSessionResponse(
     @Schema(description = "Trạng thái hoàn tiền", example = "NONE")
     String refundStatus,
 
-    @Schema(description = "Số tiền cần hoàn hoặc đã hoàn (VND)", example = "0")
+    @Schema(description = "Số tiền cần hoàn đang chờ xử lý (VND)", example = "0")
     long refundAmount,
+
+    @Schema(description = "Số tiền đã hoàn thực tế (VND)", example = "0")
+    long refundedAmount,
+
+    @Schema(description = "Số tiền còn thiếu cần chuyển bổ sung sau khi trừ phần đã hoàn (VND)", example = "0")
+    long remainingAmount,
 
     @Schema(description = "Lý do hoàn tiền")
     @Nullable String refundReason,

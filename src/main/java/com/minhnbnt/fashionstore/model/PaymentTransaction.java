@@ -145,7 +145,7 @@ public class PaymentTransaction implements Persistable<UUID> {
             this.refundAmount = effectiveHeld - this.amount;
             this.refundReason = "Khách chuyển dư tiền";
         } else if (this.refundStatus == RefundStatus.PENDING) {
-            this.refundStatus = RefundStatus.NONE;
+            this.refundStatus = this.refundedAmount > 0L ? RefundStatus.REFUNDED : RefundStatus.NONE;
             this.refundAmount = 0L;
             this.refundReason = null;
         }

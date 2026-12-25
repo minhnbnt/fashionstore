@@ -64,6 +64,39 @@ class OrderTest {
     }
 
     @Test
+    void deliverKeepsPaidVietQrAndDoesNotOverwriteRefundPending() {
+        var paidOrder = Order.createVietQr(
+            "ORD-VQR-DEL",
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            150_000L,
+            30_000L,
+            "An",
+            "0901234567",
+            "Ha Noi",
+            Instant.now().plus(15, ChronoUnit.MINUTES)
+        );
+        paidOrder.markPaid(Instant.now());
+        paidOrder.confirm();
+        paidOrder.ship();
+
+        paidOrder.deliver();
+
+        assertThat(paidOrder.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+        assertThat(paidOrder.getPaymentStatus()).isEqualTo(PaymentStatus.PAID);
+
+        var refundPendingOrder = pendingOrder();
+        refundPendingOrder.confirm();
+        refundPendingOrder.ship();
+        refundPendingOrder.markRefundPending();
+
+        refundPendingOrder.deliver();
+
+        assertThat(refundPendingOrder.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+        assertThat(refundPendingOrder.getPaymentStatus()).isEqualTo(PaymentStatus.REFUND_PENDING);
+    }
+
+    @Test
     void cancelOnlyFromPending() {
         var order = pendingOrder();
         order.confirm();
