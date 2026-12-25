@@ -36,6 +36,7 @@ import com.minhnbnt.fashionstore.features.order.repository.OrderTrackingEventRep
 import com.minhnbnt.fashionstore.features.order.repository.ReturnRequestRepository;
 import com.minhnbnt.fashionstore.features.payment.PaymentGatewayService;
 import com.minhnbnt.fashionstore.features.payment.PaymentTransactionService;
+import com.minhnbnt.fashionstore.features.payment.RefundRequestService;
 import com.minhnbnt.fashionstore.features.settings.SystemSettingsService;
 import com.minhnbnt.fashionstore.features.shipping.ShippingFeeService;
 import com.minhnbnt.fashionstore.features.shop.ShopAuditService;
@@ -54,6 +55,7 @@ import com.minhnbnt.fashionstore.model.OrderTrackingStatus;
 import com.minhnbnt.fashionstore.model.PaymentMethod;
 import com.minhnbnt.fashionstore.model.PaymentStatus;
 import com.minhnbnt.fashionstore.model.ProductStatus;
+import com.minhnbnt.fashionstore.model.RefundSourceType;
 import com.minhnbnt.fashionstore.model.ReturnStatus;
 import com.minhnbnt.fashionstore.model.ShopPermission;
 import com.minhnbnt.fashionstore.security.ShopAccessChecker;
@@ -129,6 +131,8 @@ public class OrderService {
     private final PaymentGatewayService paymentGateways;
 
     private final PaymentTransactionService paymentTransactions;
+
+    private final RefundRequestService refundRequests;
 
     private final VoucherService vouchers;
 
@@ -979,6 +983,12 @@ public class OrderService {
         if (order.getPaymentStatus() != PaymentStatus.REFUND_PENDING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order is not pending refund");
         }
+        if (refundRequests.hasPendingForOrder(orderId)) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Order has pending refund requests; process them in the refund-to-wallet queue"
+            );
+        }
         var trimmedNote = note.trim();
         settleOrderRefund(adminId, orderId, trimmedNote);
         return requireAdminOrder(orderId);
@@ -1015,10 +1025,22 @@ public class OrderService {
             return;
         }
         revenue.cancelSettlementForOrder(order.getId());
+        var reason = "Đơn hàng #" + order.getCode() + " bị hủy sau khi đã thanh toán";
         paymentTransactions.flagOrderRefund(
             order.getId(),
             order.getTotal(),
-            "Đơn hàng #" + order.getCode() + " bị hủy sau khi đã thanh toán"
+            reason
+        );
+        var txId = paymentTransactions.findSuccessTransactionIdForOrder(order.getId());
+        refundRequests.enqueue(
+            order.getBuyerId(),
+            RefundSourceType.ORDER_CANCEL,
+            order.getId(),
+            null,
+            txId,
+            order.getTotal(),
+            reason,
+            "rreq:cancel:" + order.getId()
         );
     }
 

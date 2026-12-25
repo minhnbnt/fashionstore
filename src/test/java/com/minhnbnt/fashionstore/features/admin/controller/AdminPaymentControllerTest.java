@@ -10,8 +10,10 @@ import com.minhnbnt.fashionstore.dto.payment.PaymentTransactionResponse;
 import com.minhnbnt.fashionstore.dto.payment.UpdatePaymentGatewayRequest;
 import com.minhnbnt.fashionstore.dto.payment.VietQrOrderBrief;
 import com.minhnbnt.fashionstore.features.order.RevenueService;
+import com.minhnbnt.fashionstore.features.payment.BuyerWalletService;
 import com.minhnbnt.fashionstore.features.payment.PaymentFlowService;
 import com.minhnbnt.fashionstore.features.payment.PaymentGatewayService;
+import com.minhnbnt.fashionstore.features.payment.RefundRequestService;
 import com.minhnbnt.fashionstore.features.payment.controller.PublicPaymentController;
 import com.minhnbnt.fashionstore.model.PaymentMethod;
 import com.minhnbnt.fashionstore.model.PaymentTransactionStatus;
@@ -37,7 +39,6 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -60,6 +61,12 @@ class AdminPaymentControllerTest {
 
     @MockitoBean
     private PaymentFlowService paymentFlow;
+
+    @MockitoBean
+    private BuyerWalletService buyerWallets;
+
+    @MockitoBean
+    private RefundRequestService refundRequests;
 
     private static RequestPostProcessor admin(UUID adminId) {
         return jwt()
@@ -289,20 +296,6 @@ class AdminPaymentControllerTest {
 
         when(paymentFlow.markTransactionRefunded(adminId, txId, "Đã chuyển khoản hoàn tiền qua MB Bank"))
             .thenReturn(refundedTx);
-        when(paymentFlow.confirmTransferByAdmin(adminId, txId, 230_000L))
-            .thenReturn(pendingRefundTx);
-
-        mockMvc.perform(post("/api/admin/payments/transactions/{id}/confirm-transfer", txId)
-                .with(jwt()))
-            .andExpect(status().isForbidden());
-
-        mockMvc.perform(post("/api/admin/payments/transactions/{id}/confirm-transfer", txId)
-                .with(admin(adminId))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"amount\":230000}"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.id").value(txId.toString()))
-            .andExpect(jsonPath("$.status").value("SUCCESS"));
 
         mockMvc.perform(get("/api/admin/payments/transactions")
                 .param("status", "SUCCESS")

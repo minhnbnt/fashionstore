@@ -166,7 +166,7 @@ public class PaymentTransaction implements Persistable<UUID> {
         this.transferContent = transferContent;
         this.rawPayload = rawPayload;
         this.refundStatus = RefundStatus.PENDING;
-        this.refundAmount = effectiveHeld;
+        this.refundAmount = this.refundAmount + transferAmount;
         this.refundReason = "Khách chuyển thiếu tiền (" + effectiveHeld + "/" + this.amount + "₫)";
         this.updatedAt = now;
     }
@@ -231,6 +231,37 @@ public class PaymentTransaction implements Persistable<UUID> {
         this.refundedAt = now;
         this.refundedBy = adminId;
         this.refundNote = note;
+        this.updatedAt = now;
+    }
+
+    public void settlePartialRefund(long settledAmount, UUID adminId, String note, Instant now) {
+        if (settledAmount <= 0L) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Settled refund amount must be positive");
+        }
+        if (this.refundStatus != RefundStatus.PENDING || settledAmount > this.refundAmount) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Transaction does not have sufficient pending refund amount"
+            );
+        }
+        this.refundedAmount = this.refundedAmount + settledAmount;
+        this.refundAmount = this.refundAmount - settledAmount;
+        this.refundStatus = this.refundAmount == 0L ? RefundStatus.REFUNDED : RefundStatus.PENDING;
+        this.refundedAt = now;
+        this.refundedBy = adminId;
+        this.refundNote = note;
+        this.updatedAt = now;
+    }
+
+    public void releasePendingRefund(long releasedAmount, Instant now) {
+        if (releasedAmount <= 0L) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Released refund amount must be positive");
+        }
+        long actualRelease = Math.min(releasedAmount, this.refundAmount);
+        this.refundAmount = this.refundAmount - actualRelease;
+        if (this.refundAmount == 0L) {
+            this.refundStatus = this.refundedAmount > 0L ? RefundStatus.REFUNDED : RefundStatus.NONE;
+        }
         this.updatedAt = now;
     }
 

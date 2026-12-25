@@ -393,6 +393,16 @@ public class Order implements Persistable<UUID> {
         updatedAt = Instant.now();
     }
 
+    public void revertPendingRefund() {
+        if (paymentStatus != PaymentStatus.REFUND_PENDING) {
+            return;
+        }
+        paymentStatus = PaymentMethod.COD.name().equalsIgnoreCase(paymentMethod)
+            ? PaymentStatus.COLLECTED
+            : PaymentStatus.PAID;
+        updatedAt = Instant.now();
+    }
+
     public void confirm() {
         if (status != OrderStatus.PENDING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending orders can be confirmed");
@@ -429,7 +439,7 @@ public class Order implements Persistable<UUID> {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only shipping orders can be delivered");
         }
         status = OrderStatus.DELIVERED;
-        if (paymentStatus != PaymentStatus.PAID) {
+        if ("COD".equals(paymentMethod) && paymentStatus == PaymentStatus.UNPAID) {
             paymentStatus = PaymentStatus.COLLECTED;
         }
         updatedAt = Instant.now();

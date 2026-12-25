@@ -4,16 +4,18 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Single source of truth for the 62 app tables and their domain schema —
+ * Single source of truth for the 67 app tables and their domain schema —
  * mirrors {@code docs/data.md}. Consumed by {@code DbSchemaQualificationTest}
  * (static source scan) and {@code DbDomainSchemaTest} (live-database invariant),
  * so the pin list cannot drift between the two guards.
  *
- * <p>History note: the inventory counts 62 because {@code product_review} was
+ * <p>History note: the inventory counts 67 because {@code product_review} was
  * dropped by V11 — CREATE TABLE scans of V1..V53 alone over-count by one —
- * and V65/V66 added payment_gateway, payment_transaction,
+ * V65/V66 added payment_gateway, payment_transaction,
  * payment_transaction_order, payment_transfer, shop_voucher and
- * shop_voucher_product; V68 added admin_voucher.
+ * shop_voucher_product; V67 added product_garment; V68 added admin_voucher;
+ * and V69 added buyer_wallet, buyer_wallet_transaction, buyer_withdrawal and
+ * refund_request.
  */
 public final class DomainSchemas {
 
@@ -24,6 +26,9 @@ public final class DomainSchemas {
         Map.entry("ai_conversation", "ai"),
         Map.entry("ai_message", "ai"),
         Map.entry("banned_keyword", "ai"),
+        Map.entry("buyer_wallet", "payment"),
+        Map.entry("buyer_wallet_transaction", "payment"),
+        Map.entry("buyer_withdrawal", "payment"),
         Map.entry("cart", "cart"),
         Map.entry("cart_item", "cart"),
         Map.entry("category", "catalog"),
@@ -51,6 +56,7 @@ public final class DomainSchemas {
         Map.entry("product_variant", "catalog"),
         Map.entry("province", "location"),
         Map.entry("public_holiday", "holiday"),
+        Map.entry("refund_request", "payment"),
         Map.entry("return_evidence", "orders"),
         Map.entry("return_request", "orders"),
         Map.entry("review", "review"),

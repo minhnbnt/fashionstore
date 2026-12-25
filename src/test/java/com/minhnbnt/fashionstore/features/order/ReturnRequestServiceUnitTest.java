@@ -11,6 +11,7 @@ import com.minhnbnt.fashionstore.features.order.repository.OrderRepository;
 import com.minhnbnt.fashionstore.features.order.repository.ReturnEvidenceRepository;
 import com.minhnbnt.fashionstore.features.order.repository.ReturnRequestRepository;
 import com.minhnbnt.fashionstore.features.payment.PaymentTransactionService;
+import com.minhnbnt.fashionstore.features.payment.RefundRequestService;
 import com.minhnbnt.fashionstore.features.shop.ShopAuditService;
 import com.minhnbnt.fashionstore.features.shop.ShopService;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
@@ -18,6 +19,7 @@ import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
 import com.minhnbnt.fashionstore.model.Order;
 import com.minhnbnt.fashionstore.model.OrderItem;
 import com.minhnbnt.fashionstore.model.PaymentStatus;
+import com.minhnbnt.fashionstore.model.RefundSourceType;
 import com.minhnbnt.fashionstore.model.ReturnRequest;
 import com.minhnbnt.fashionstore.model.ShopPermission;
 import com.minhnbnt.fashionstore.model.Upload;
@@ -66,6 +68,9 @@ class ReturnRequestServiceUnitTest {
 
     @Mock
     private PaymentTransactionService paymentTransactions;
+
+    @Mock
+    private RefundRequestService refundRequests;
 
     @Mock
     private ShopService shops;
@@ -393,10 +398,16 @@ class ReturnRequestServiceUnitTest {
         verify(productStock).recordStockMovement(variantId, 2, "ORDER_RETURN", order.getId());
         verify(revenue).adjustSettlementOnReturn(order.getId(), 200_000L);
         verify(orders).save(order);
-        verify(paymentTransactions).flagOrderRefund(
+        verify(paymentTransactions, never()).flagOrderRefund(any(), anyLong(), any());
+        verify(refundRequests).enqueue(
+            buyerId,
+            RefundSourceType.RETURN_COD,
             order.getId(),
+            req.getId(),
+            null,
             230_000L,
-            "Hoàn tiền đổi trả đơn #" + order.getCode()
+            "Hoàn tiền đổi trả đơn #" + order.getCode(),
+            "rreq:return:" + req.getId()
         );
     }
 
@@ -426,10 +437,16 @@ class ReturnRequestServiceUnitTest {
         verify(productStock, never()).incrementVariantStock(any(), anyInt());
         verify(revenue).adjustSettlementOnReturn(order.getId(), 50_000L);
         verify(orders).save(order);
-        verify(paymentTransactions).flagOrderRefund(
+        verify(paymentTransactions, never()).flagOrderRefund(any(), anyLong(), any());
+        verify(refundRequests).enqueue(
+            buyerId,
+            RefundSourceType.RETURN_COD,
             order.getId(),
+            req.getId(),
+            null,
             50_000L,
-            "Hoàn tiền đổi trả đơn #" + order.getCode()
+            "Hoàn tiền đổi trả đơn #" + order.getCode(),
+            "rreq:return:" + req.getId()
         );
     }
 
@@ -466,5 +483,71 @@ class ReturnRequestServiceUnitTest {
         verify(productStock).recordStockMovement(variantId, 1, "ORDER_RETURN", order.getId());
         verify(revenue).adjustSettlementOnReturn(order.getId(), 0L);
         verify(paymentTransactions, never()).flagOrderRefund(any(), anyLong(), anyString());
+    }
+
+    @Test
+    void approveAllowsFullOrderTotalPaidAndRejectsAmountAboveOrderTotal() {
+        var buyerId = UUID.randomUUID();
+        var sellerId = UUID.randomUUID();
+        var shopId = UUID.randomUUID();
+
+        // subtotal = 200_000, shippingFee = 30_000 -> total = 230_000
+        var order = Order.create("ORD-TOTAL-CAP", shopId, buyerId, 200_000L, 30_000L, "An", "090", "HN");
+        order.confirm();
+        order.ship();
+        order.deliver();
+
+        var req = ReturnRequest.create(order.getId(), "DAMAGED", "Loi hang");
+        when(returns.findById(req.getId())).thenReturn(Optional.of(req));
+        when(returns.save(any(ReturnRequest.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orders.findAllById(List.of(order.getId()))).thenReturn(List.of(order));
+
+        assertThatThrownBy(() -> returnService.approve(
+            sellerId, req.getId(), new ApproveReturnRequest("REFUND", 230_001L, "Vuot tong da tra")
+        ))
+            .isInstanceOf(ResponseStatusException.class)
+            .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+            .isEqualTo(HttpStatus.BAD_REQUEST);
+
+        var approved = returnService.approve(
+            sellerId, req.getId(), new ApproveReturnRequest("REFUND", 230_000L, "Hoan dung tong da tra")
+        );
+        assertThat(approved.status()).isEqualTo("APPROVED");
+        assertThat(approved.refundAmount()).isEqualTo(230_000L);
+    }
+
+    @Test
+    void completeFullRefundWithoutExplicitAmountUsesOrderTotalPaid() {
+        var buyerId = UUID.randomUUID();
+        var sellerId = UUID.randomUUID();
+        var shopId = UUID.randomUUID();
+
+        // subtotal = 200_000, shippingFee = 30_000 -> total = 230_000
+        var order = Order.create("ORD-FULL-TOTAL", shopId, buyerId, 200_000L, 30_000L, "An", "090", "HN");
+        order.confirm();
+        order.ship();
+        order.deliver();
+
+        var req = ReturnRequest.create(order.getId(), "DAMAGED", "Loi hang");
+        req.approve("REFUND", null, "Hoan toan bo");
+
+        when(returns.findById(req.getId())).thenReturn(Optional.of(req));
+        when(returns.save(any(ReturnRequest.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orders.findLockedById(order.getId())).thenReturn(Optional.of(order));
+        when(orders.findAllById(List.of(order.getId()))).thenReturn(List.of(order));
+
+        returnService.complete(sellerId, req.getId(), "Da nhan hang hoan");
+
+        verify(refundRequests).enqueue(
+            buyerId,
+            RefundSourceType.RETURN_COD,
+            order.getId(),
+            req.getId(),
+            null,
+            230_000L,
+            "Hoàn tiền đổi trả đơn #" + order.getCode(),
+            "rreq:return:" + req.getId()
+        );
+        verify(revenue).adjustSettlementOnReturn(order.getId(), 200_000L);
     }
 }
