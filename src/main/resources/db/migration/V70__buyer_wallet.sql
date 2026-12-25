@@ -1,4 +1,4 @@
--- V69__buyer_wallet.sql
+-- V70__buyer_wallet.sql
 -- Ví người mua (buyer wallet), sổ cái giao dịch ví, yêu cầu rút tiền và hàng đợi hoàn tiền.
 -- Schema-qualified theo quy ước domain schema (V54).
 -- Backfill idempotent: KHÔNG tự động cộng tiền vào ví, chỉ tạo yêu cầu refund_request ở trạng thái PENDING.

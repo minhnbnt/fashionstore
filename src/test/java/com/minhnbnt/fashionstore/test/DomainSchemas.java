@@ -14,7 +14,7 @@ import java.util.Set;
  * V65/V66 added payment_gateway, payment_transaction,
  * payment_transaction_order, payment_transfer, shop_voucher and
  * shop_voucher_product; V67 added product_garment; V68 added admin_voucher;
- * and V69 added buyer_wallet, buyer_wallet_transaction, buyer_withdrawal and
+ * and V70 added buyer_wallet, buyer_wallet_transaction, buyer_withdrawal and
  * refund_request.
  */
 public final class DomainSchemas {
