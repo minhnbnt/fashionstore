@@ -14,7 +14,7 @@ public record PaymentMethodsResponse(
     @Schema(description = "Tổng tiền đơn tối đa được phép dùng COD, VND; 0 = không giới hạn", example = "10000000")
     long codMaxTotal,
 
-    @Schema(description = "Số phút giữ đơn chờ thanh toán trực tuyến trước khi tự động hủy", example = "15")
-    int paymentHoldMinutes
+    @Schema(description = "Số giây giữ đơn chờ thanh toán trực tuyến trước khi tự động hủy", example = "900")
+    int paymentHoldSeconds
 ) {
 }

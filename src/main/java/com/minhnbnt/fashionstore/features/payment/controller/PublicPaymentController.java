@@ -43,7 +43,7 @@ public class PublicPaymentController {
     @Operation(
         operationId = "listPaymentMethods",
         summary = "Danh sách phương thức thanh toán khả dụng",
-        description = "Trả về các cổng thanh toán đang bật kèm hạn mức COD và số phút giữ đơn chờ thanh toán."
+        description = "Trả về các cổng thanh toán đang bật kèm hạn mức COD và số giây giữ đơn chờ thanh toán."
     )
     @ApiResponse(responseCode = "200", description = "Danh sách phương thức thanh toán")
     public PaymentMethodsResponse listPaymentMethods() {

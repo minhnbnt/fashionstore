@@ -23612,7 +23612,7 @@
       "get" : {
         "tags" : [ "Public - Payments" ],
         "summary" : "Danh sách phương thức thanh toán khả dụng",
-        "description" : "Trả về các cổng thanh toán đang bật kèm hạn mức COD và số phút giữ đơn chờ thanh toán.",
+        "description" : "Trả về các cổng thanh toán đang bật kèm hạn mức COD và số giây giữ đơn chờ thanh toán.",
         "operationId" : "listPaymentMethods",
         "responses" : {
           "200" : {
@@ -30190,13 +30190,11 @@
             "example" : 5000,
             "minimum" : 0
           },
-          "paymentHoldMinutes" : {
+          "paymentHoldSeconds" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "Số phút giữ đơn chờ thanh toán online (5-1440), bỏ trống = không đổi",
-            "example" : 15,
-            "maximum" : 1440,
-            "minimum" : 5
+            "description" : "Số giây giữ đơn chờ thanh toán online, bỏ trống = không đổi",
+            "example" : 900
           },
           "autoCompleteDays" : {
             "type" : "integer",
@@ -30264,11 +30262,11 @@
             "description" : "Phí cộng thêm mỗi món vượt số món cơ bản, VND",
             "example" : 5000
           },
-          "paymentHoldMinutes" : {
+          "paymentHoldSeconds" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "Số phút giữ đơn chờ thanh toán online",
-            "example" : 15
+            "description" : "Số giây giữ đơn chờ thanh toán online",
+            "example" : 900
           },
           "autoCompleteDays" : {
             "type" : "integer",
@@ -36871,11 +36869,11 @@
             "description" : "Tổng tiền đơn tối đa được phép dùng COD, VND; 0 = không giới hạn",
             "example" : 10000000
           },
-          "paymentHoldMinutes" : {
+          "paymentHoldSeconds" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "Số phút giữ đơn chờ thanh toán trực tuyến trước khi tự động hủy",
-            "example" : 15
+            "description" : "Số giây giữ đơn chờ thanh toán trực tuyến trước khi tự động hủy",
+            "example" : 900
           }
         }
       },

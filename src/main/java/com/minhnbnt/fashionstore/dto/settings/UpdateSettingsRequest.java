@@ -36,9 +36,8 @@ public record UpdateSettingsRequest(
     @Min(0)
     @Nullable Long shippingExtraItemFee,
 
-    @Schema(description = "Số phút giữ đơn chờ thanh toán online (5-1440), bỏ trống = không đổi", example = "15")
-    @Min(5) @Max(1440)
-    @Nullable Integer paymentHoldMinutes,
+    @Schema(description = "Số giây giữ đơn chờ thanh toán online, bỏ trống = không đổi", example = "900")
+    @Nullable Integer paymentHoldSeconds,
 
     @Schema(description = "Số ngày tự hoàn tất đơn sau khi giao (1-30), bỏ trống = không đổi", example = "7")
     @Min(1) @Max(30)

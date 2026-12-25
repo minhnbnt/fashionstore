@@ -16,7 +16,7 @@ class ShippingFeeServiceTest {
             baseItems,
             baseFee,
             extraItemFee,
-            15,
+            900,
             7,
             0,
             10000000

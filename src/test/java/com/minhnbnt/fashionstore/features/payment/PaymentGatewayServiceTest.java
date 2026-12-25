@@ -81,7 +81,7 @@ class PaymentGatewayServiceTest {
             """).update();
         jdbc.sql("UPDATE settings.system_setting SET value = '0' WHERE key = 'order.cod_min_total'").update();
         jdbc.sql("UPDATE settings.system_setting SET value = '10000000' WHERE key = 'order.cod_max_total'").update();
-        jdbc.sql("UPDATE settings.system_setting SET value = '15' WHERE key = 'order.payment_hold_minutes'").update();
+        jdbc.sql("UPDATE settings.system_setting SET value = '900' WHERE key = 'order.payment_hold_seconds'").update();
 
         adminId = UUID.randomUUID();
         users.upsert(adminId, new CreateUserRequest("admin-" + adminId + "@t.local", "Admin"));
@@ -212,6 +212,6 @@ class PaymentGatewayServiceTest {
             .extracting(PaymentMethodOption::code)
             .containsExactly("COD", "VIETQR");
         assertThat(publicView.codMaxTotal()).isEqualTo(10_000_000L);
-        assertThat(publicView.paymentHoldMinutes()).isEqualTo(15);
+        assertThat(publicView.paymentHoldSeconds()).isEqualTo(900);
     }
 }
