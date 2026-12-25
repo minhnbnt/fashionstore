@@ -77,6 +77,8 @@ class PaymentControllerTest {
             true,
             "NONE",
             0L,
+            0L,
+            Math.max(0L, amount - receivedAmount),
             null,
             List.of(new VietQrOrderBrief(
                 UUID.randomUUID(),

@@ -33020,7 +33020,19 @@
           "refundAmount" : {
             "type" : "integer",
             "format" : "int64",
-            "description" : "Số tiền cần hoàn hoặc đã hoàn (VND)",
+            "description" : "Số tiền cần hoàn đang chờ xử lý (VND)",
+            "example" : 0
+          },
+          "refundedAmount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số tiền đã hoàn thực tế (VND)",
+            "example" : 0
+          },
+          "remainingAmount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số tiền còn thiếu cần chuyển bổ sung sau khi trừ phần đã hoàn (VND)",
             "example" : 0
           },
           "refundReason" : {
