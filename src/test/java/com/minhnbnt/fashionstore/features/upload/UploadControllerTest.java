@@ -97,4 +97,22 @@ class UploadControllerTest {
 
         verify(uploads).presign(argThat(request -> request.purpose() == UploadPurpose.KYC), eq(subject));
     }
+
+    @Test
+    void presignAcceptsPdfForKycPurpose() throws Exception {
+        var subject = UUID.randomUUID();
+        when(uploads.presign(any(), any()))
+            .thenReturn(new PresignResponse(UUID.randomUUID(), "http://x", "http://x/pub", Instant.now()));
+
+        mockMvc.perform(post("/api/uploads/presign")
+                .with(jwt().jwt(builder -> builder.subject(subject.toString())))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"contentType\":\"application/pdf\",\"purpose\":\"kyc\"}"))
+            .andExpect(status().isOk());
+
+        verify(uploads).presign(
+            argThat(request -> "application/pdf".equals(request.contentType())
+                && request.purpose() == UploadPurpose.KYC),
+            eq(subject));
+    }
 }

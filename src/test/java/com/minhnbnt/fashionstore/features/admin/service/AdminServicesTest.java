@@ -236,6 +236,7 @@ class AdminServicesTest {
         var adminId = mirroredUser();
         var shopId = registerShop(ownerId, "admin-stats-orders");
         shops.approve(adminId, shopId);
+        shops.setTrusted(adminId, shopId, true);
 
         var product = catalog.createProduct(
             ownerId,
@@ -277,6 +278,7 @@ class AdminServicesTest {
         var adminId = mirroredUser();
         var shopId = registerShop(ownerId, "admin-stats-ranking");
         shops.approve(adminId, shopId);
+        shops.setTrusted(adminId, shopId, true);
 
         var product = catalog.createProduct(
             ownerId,

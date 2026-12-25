@@ -9,6 +9,7 @@ import com.minhnbnt.fashionstore.dto.shop.ShopRegistrationResponse;
 import com.minhnbnt.fashionstore.dto.shop.ShopResponse;
 import com.minhnbnt.fashionstore.dto.shop.UpdateShopProfileRequest;
 import com.minhnbnt.fashionstore.dto.shop.UpdateShopRequest;
+import com.minhnbnt.fashionstore.features.bank.BankService;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
 import com.minhnbnt.fashionstore.model.MemberRole;
@@ -32,6 +33,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -39,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -65,6 +69,8 @@ public class ShopService {
     private final UploadRepository uploads;
 
     private final S3UrlService s3Urls;
+
+    private final BankService bankService;
 
     @Transactional
     public ShopResponse register(@NonNull UUID ownerId, @NonNull CreateShopRequest request) {
@@ -95,7 +101,7 @@ public class ShopService {
             sellerType,
             request.legalName().trim(),
             request.idNumber().trim(),
-            parseIdIssuedDate(request.idIssuedDate()),
+            parseAndValidateIdIssuedDate(request.idIssuedDate(), request.idNumber()),
             request.idIssuedPlace().trim(),
             trimOrNull(request.taxCode()),
             request.idFrontUploadId(),
@@ -198,58 +204,51 @@ public class ShopService {
     }
 
     @Transactional
-    public ShopResponse resubmit(@NonNull UUID ownerId, @NonNull UUID id) {
-        return resubmit(ownerId, id, null);
-    }
-
-    @Transactional
     public ShopResponse resubmit(
         @NonNull UUID ownerId,
         @NonNull UUID id,
-        @Nullable ResubmitShopRequest request
+        @NonNull ResubmitShopRequest request
     ) {
         return transition(ownerId, id, "", (shop, from) -> {
             access.requireShopRole(ownerId, id, MemberRole.OWNER);
             requireState(from == ShopStatus.REJECTED, "Only rejected shops can be resubmitted");
 
-            if (request != null) {
-                requireBankHolderMatchesLegalName(request.bankHolder(), request.legalName());
+            requireBankHolderMatchesLegalName(request.bankHolder(), request.legalName());
 
-                validateImageUpload(request.logoUploadId(), "Shop logo");
-                validateImageUpload(request.bannerUploadId(), "Shop banner");
-                validateKycImageUpload(request.idFrontUploadId(), "ID front", ownerId);
-                validateKycImageUpload(request.idBackUploadId(), "ID back", ownerId);
-                validateKycImageUpload(request.idSelfieUploadId(), "ID selfie", ownerId);
-                if (request.businessCertUploadId() != null) {
-                    validateBusinessCertUpload(request.businessCertUploadId(), ownerId);
-                }
-
-                var sellerType = trimOrNull(request.sellerType());
-                if (sellerType == null) {
-                    sellerType = "INDIVIDUAL";
-                }
-                shop.updateRegistration(
-                    request.name().trim(),
-                    request.description().trim(),
-                    request.logoUploadId(),
-                    request.bannerUploadId(),
-                    request.phone().trim(),
-                    request.address().trim(),
-                    sellerType,
-                    request.legalName().trim(),
-                    request.idNumber().trim(),
-                    parseIdIssuedDate(request.idIssuedDate()),
-                    request.idIssuedPlace().trim(),
-                    trimOrNull(request.taxCode()),
-                    request.idFrontUploadId(),
-                    request.idBackUploadId(),
-                    request.idSelfieUploadId(),
-                    request.businessCertUploadId(),
-                    request.bankName().trim(),
-                    request.bankAccount().trim(),
-                    request.bankHolder().trim()
-                );
+            validateImageUpload(request.logoUploadId(), "Shop logo");
+            validateImageUpload(request.bannerUploadId(), "Shop banner");
+            validateKycImageUpload(request.idFrontUploadId(), "ID front", ownerId);
+            validateKycImageUpload(request.idBackUploadId(), "ID back", ownerId);
+            validateKycImageUpload(request.idSelfieUploadId(), "ID selfie", ownerId);
+            if (request.businessCertUploadId() != null) {
+                validateBusinessCertUpload(request.businessCertUploadId(), ownerId);
             }
+
+            var sellerType = trimOrNull(request.sellerType());
+            if (sellerType == null) {
+                sellerType = "INDIVIDUAL";
+            }
+            shop.updateRegistration(
+                request.name().trim(),
+                request.description().trim(),
+                request.logoUploadId(),
+                request.bannerUploadId(),
+                request.phone().trim(),
+                request.address().trim(),
+                sellerType,
+                request.legalName().trim(),
+                request.idNumber().trim(),
+                parseAndValidateIdIssuedDate(request.idIssuedDate(), request.idNumber()),
+                request.idIssuedPlace().trim(),
+                trimOrNull(request.taxCode()),
+                request.idFrontUploadId(),
+                request.idBackUploadId(),
+                request.idSelfieUploadId(),
+                request.businessCertUploadId(),
+                request.bankName().trim(),
+                request.bankAccount().trim(),
+                request.bankHolder().trim()
+            );
 
             shop.markResubmitted();
             return ShopStatus.PENDING;
@@ -307,8 +306,41 @@ public class ShopService {
         var shop = lockedShop(id);
         access.requireShopRole(userId, id, MemberRole.OWNER);
 
-        if (request.bankHolder() != null) {
-            requireBankHolderMatchesLegalName(request.bankHolder(), shop.getLegalName());
+        var bankNameChanged = request.bankName() != null
+            && !Objects.equals(trimOrNull(request.bankName()), trimOrNull(shop.getBankName()));
+        var bankAccountChanged = request.bankAccount() != null
+            && !Objects.equals(trimOrNull(request.bankAccount()), trimOrNull(shop.getBankAccount()));
+        var bankHolderChanged = request.bankHolder() != null
+            && !Objects.equals(trimOrNull(request.bankHolder()), trimOrNull(shop.getBankHolder()));
+        var bankChanged = bankNameChanged || bankAccountChanged || bankHolderChanged;
+
+        var bankHolderToSave = request.bankHolder();
+        if (bankChanged) {
+            if (request.bankHolder() != null) {
+                requireBankHolderMatchesLegalName(request.bankHolder(), shop.getLegalName());
+            }
+
+            var nextBankName = request.bankName() != null ? trimOrNull(request.bankName()) : trimOrNull(shop.getBankName());
+            var nextBankAccount = request.bankAccount() != null ? trimOrNull(request.bankAccount()) : trimOrNull(shop.getBankAccount());
+            if (nextBankName == null || nextBankAccount == null) {
+                throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Bank name and account number are required to verify bank account"
+                );
+            }
+            var bin = bankService.resolveBin(nextBankName);
+            var verified = bankService.lookupAccount(bin, nextBankAccount);
+            requireBankHolderMatchesLegalName(verified.accountName(), shop.getLegalName());
+            if (request.bankHolder() != null
+                && !normalizeName(request.bankHolder()).equalsIgnoreCase(normalizeName(verified.accountName()))) {
+                throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Bank account holder name must match Napas verified account name"
+                );
+            }
+            if (bankHolderToSave == null) {
+                bankHolderToSave = verified.accountName();
+            }
         }
 
         shop.updateProfile(
@@ -318,7 +350,7 @@ public class ShopService {
             request.processingDays(),
             request.bankName(),
             request.bankAccount(),
-            request.bankHolder(),
+            bankHolderToSave,
             request.autoReplyText(),
             request.workingHours()
         );
@@ -560,12 +592,52 @@ public class ShopService {
         return trimmed;
     }
 
+    private static final DateTimeFormatter STRICT_DMY =
+        DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+    private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
     /**
-     * DTO đã validate định dạng dd/MM/yyyy (@Pattern). Parse tại biên để entity giữ
-     * {@code LocalDate}, cột DB là {@code DATE} (V52) — format API vẫn dd/MM/yyyy.
+     * DTO đã validate định dạng dd/MM/yyyy (@Pattern). Parse STRICT để chặn ngày không tồn tại
+     * (vd 31/02/2021), ngày ở tương lai, và với CCCD 12 số thì kiểm tra ngày cấp không trước năm sinh.
      */
-    private static LocalDate parseIdIssuedDate(String value) {
-        return LocalDate.parse(value.trim(), DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    private static LocalDate parseAndValidateIdIssuedDate(String value, String idNumber) {
+        LocalDate issuedDate;
+        try {
+            issuedDate = LocalDate.parse(value.trim(), STRICT_DMY);
+        } catch (DateTimeParseException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ID issued date");
+        }
+
+        var today = LocalDate.now(VN_ZONE);
+        if (issuedDate.isAfter(today)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "ID issued date cannot be in the future"
+            );
+        }
+
+        var birthYear = extractCccdBirthYear(idNumber);
+        if (birthYear != null && issuedDate.getYear() < birthYear) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "ID issued date cannot be before birth year"
+            );
+        }
+        return issuedDate;
+    }
+
+    private static @Nullable Integer extractCccdBirthYear(@Nullable String idNumber) {
+        if (idNumber == null) {
+            return null;
+        }
+        var clean = idNumber.trim();
+        if (clean.length() != 12 || !clean.chars().allMatch(Character::isDigit)) {
+            return null;
+        }
+        int centuryGender = clean.charAt(3) - '0';
+        int century = 1900 + (centuryGender / 2) * 100;
+        int yy = Integer.parseInt(clean.substring(4, 6));
+        return century + yy;
     }
 
     /** Upload media: tồn tại, content-type ảnh hợp lệ và không nằm dưới prefix kyc/ riêng tư. */

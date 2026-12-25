@@ -79,7 +79,7 @@ class AdminControllerTest {
             "0901234567", "123 Pho Hue", "NGUYEN VAN A", "001202001234",
             "01/01/2021", "Cuc QLHC", null, "front.webp", "back.webp", "selfie.webp",
             null, "Vietcombank", "0123456789", "NGUYEN VAN A",
-            "PENDING_REVIEW", null
+            "PENDING_REVIEW", null, false
         );
     }
 
@@ -264,6 +264,23 @@ class AdminControllerTest {
             .andExpect(jsonPath("$.topCategories[0].revenue").value(800000));
 
         mockMvc.perform(get("/api/admin/stats").with(jwt()))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void toggleShopTrustCallsServiceAndRequiresAdmin() throws Exception {
+        var id = UUID.randomUUID();
+        when(adminShops.setTrusted(ADMIN_ID, id, true)).thenReturn(shop(id, "APPROVED", null));
+
+        mockMvc.perform(patch("/api/admin/shops/{id}/trust", id)
+                .param("trusted", "true")
+                .with(admin()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("APPROVED"));
+
+        mockMvc.perform(patch("/api/admin/shops/{id}/trust", id)
+                .param("trusted", "true")
+                .with(jwt()))
             .andExpect(status().isForbidden());
     }
 }

@@ -38,17 +38,18 @@
 - `V48__shipping_fee_settings.sql`: thêm key `shipping.base_fee` (30000) + `shipping.extra_item_fee` (0) vào `system_setting`. Từ đây `orders.shipping_fee` do server tính (`ShippingFeeService`, công thức ở `docs/cart.md` #85a), client không gửi phí ship nữa.
 - `V65__vietqr_escrow_payment.sql`: thêm schema `payment` với cấu hình cổng thanh toán `payment_gateway` (`COD`, `VIETQR`), phiên giao dịch `payment_transaction` + bảng liên kết `payment_transaction_order` hỗ trợ thanh toán gộp nhiều shop 1 mã VietQR, mở rộng `orders` (`AWAITING_PAYMENT`, `VIETQR`, `PAID`/`REFUND_PENDING`/`REFUNDED`, `payment_expires_at`, `placed_at`), và mở rộng `seller_settlement.status` thêm `CANCELLED` (cơ chế Escrow thu 5% phí sàn khi khách xác nhận nhận hàng). Unique `(order_id)` của `seller_settlement` đã có từ V49 của master (`uq_seller_settlement_order`) nên không tạo lại.
 - `V66__shop_vouchers.sql`: thêm `shop.shop_voucher` + `shop.shop_voucher_product` (mã giảm giá theo shop, PUBLIC/PRIVATE, giới hạn lượt dùng toàn cục/theo buyer), mở rộng `orders` (`voucher_id`, `voucher_code`, `discount_amount` + CHECK `orders_total_math_check`). Ghim ở `DbDomainSchemaTest`/`DbSchemaQualificationTest` (pin trong `DomainSchemas`).
+- `V70__buyer_wallet.sql`: thêm `payment.buyer_wallet`, `payment.refund_request`, `payment.buyer_wallet_transaction`, `payment.buyer_withdrawal` (ví người mua, sổ cái, rút tiền tối thiểu 50.000đ, hàng đợi hoàn tiền); backfill idempotent `refund_request` trạng thái `PENDING` từ giao dịch `refund_status = 'PENDING'` và đơn COD `REFUND_PENDING` có `return_request` `COMPLETED` (không tự động cộng tiền ví).
 - Repository Spring Data JDBC: derived query sắp nhiều cột (`OrderByAAscBAsc`) làm AOT repository sinh code không compile được → viết `@Query` SQL tay.
 
 ## Domain schemas (V54)
 
-61 bảng app nằm trong 17 schema theo domain, khớp 1:1 với packages `features/*` và `dto/*`. Bản đồ pin một nguồn ở `DomainSchemas` (test), guard bởi 2 test:
+67 bảng app nằm trong 17 schema theo domain, khớp 1:1 với packages `features/*` và `dto/*`. Bản đồ pin một nguồn ở `DomainSchemas` (test), guard bởi 2 test:
 
 | Schema | Bảng |
 |---|---|
 | identity | address, user_profile, user_status_history |
-| shop | shop, shop_decoration, shop_follower, shop_invitation, shop_member, shop_member_audit, shop_role, shop_status_history, shop_visit_log, seller_settlement, seller_withdrawal, shop_voucher, shop_voucher_product |
-| payment | payment_gateway, payment_transaction, payment_transaction_order, payment_transfer |
+| shop | shop, shop_decoration, shop_follower, shop_invitation, shop_member, shop_member_audit, shop_role, shop_status_history, shop_visit_log, seller_settlement, seller_withdrawal, shop_voucher, shop_voucher_product, admin_voucher |
+| payment | payment_gateway, payment_transaction, payment_transaction_order, payment_transfer, buyer_wallet, buyer_wallet_transaction, buyer_withdrawal, refund_request |
 | catalog | category, product, product_audit_log, product_embedding, product_image, product_moderation_history, product_variant, stock_movement |
 | orders | orders, order_item, order_status_history, order_tracking_event, return_request, return_evidence |
 | review | review, review_helpful, review_media, review_reply_template |

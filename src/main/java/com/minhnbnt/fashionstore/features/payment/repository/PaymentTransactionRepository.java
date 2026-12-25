@@ -105,6 +105,43 @@ public class PaymentTransactionRepository {
     }
 
     /**
+     * Ghi một khoản chuyển tiền vào ledger append-only. Trả về id dòng mới tạo,
+     * hoặc {@link Optional#empty()} khi {@code (transaction, provider, bankTransactionId)}
+     * đã tồn tại (webhook replay — kể cả không liên tiếp). Khoản không có mã giao dịch
+     * ngân hàng không dedupe được nên luôn ghi sổ và trả về id mới (chỉ để audit).
+     */
+    public Optional<UUID> recordTransferReturningId(
+        UUID transactionId,
+        String provider,
+        @Nullable String bankTransactionId,
+        long amount,
+        @Nullable String transferContent,
+        @Nullable String rawPayload
+    ) {
+        var transferId = UUID.randomUUID();
+        var hasBankTxId = bankTransactionId != null && !bankTransactionId.isBlank();
+        var sql = """
+            INSERT INTO payment.payment_transfer (
+                id, transaction_id, provider, bank_transaction_id, amount, transfer_content, raw_payload
+            ) VALUES (
+                :id, :transactionId, :provider, :bankTransactionId, :amount, :transferContent, :rawPayload
+            )
+            """ + (hasBankTxId
+                ? "ON CONFLICT (transaction_id, provider, bank_transaction_id) WHERE bank_transaction_id IS NOT NULL DO NOTHING"
+                : "");
+        var updated = jdbc.sql(sql)
+            .param("id", transferId)
+            .param("transactionId", transactionId)
+            .param("provider", provider)
+            .param("bankTransactionId", bankTransactionId)
+            .param("amount", amount)
+            .param("transferContent", transferContent)
+            .param("rawPayload", rawPayload)
+            .update();
+        return updated == 1 ? Optional.of(transferId) : Optional.empty();
+    }
+
+    /**
      * Ghi một khoản chuyển tiền vào ledger append-only. Trả về {@code false} khi
      * {@code (transaction, provider, bankTransactionId)} đã tồn tại (webhook replay — kể cả
      * không liên tiếp). Khoản không có mã giao dịch ngân hàng không dedupe được
@@ -118,26 +155,9 @@ public class PaymentTransactionRepository {
         @Nullable String transferContent,
         @Nullable String rawPayload
     ) {
-        var hasBankTxId = bankTransactionId != null && !bankTransactionId.isBlank();
-        var sql = """
-            INSERT INTO payment.payment_transfer (
-                id, transaction_id, provider, bank_transaction_id, amount, transfer_content, raw_payload
-            ) VALUES (
-                :id, :transactionId, :provider, :bankTransactionId, :amount, :transferContent, :rawPayload
-            )
-            """ + (hasBankTxId
-                ? "ON CONFLICT (transaction_id, provider, bank_transaction_id) WHERE bank_transaction_id IS NOT NULL DO NOTHING"
-                : "");
-        var updated = jdbc.sql(sql)
-            .param("id", UUID.randomUUID())
-            .param("transactionId", transactionId)
-            .param("provider", provider)
-            .param("bankTransactionId", bankTransactionId)
-            .param("amount", amount)
-            .param("transferContent", transferContent)
-            .param("rawPayload", rawPayload)
-            .update();
-        return updated == 1;
+        return recordTransferReturningId(
+            transactionId, provider, bankTransactionId, amount, transferContent, rawPayload
+        ).isPresent();
     }
 
     public void linkOrders(UUID transactionId, List<UUID> orderIds) {

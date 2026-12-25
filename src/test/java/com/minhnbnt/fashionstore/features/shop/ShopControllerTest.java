@@ -17,7 +17,6 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -175,15 +174,13 @@ class ShopControllerTest {
     }
 
     @Test
-    void resubmitUsesOwnerIdFromToken() throws Exception {
+    void resubmitWithoutBodyReturns400() throws Exception {
         var ownerId = UUID.randomUUID();
         var shopId = UUID.randomUUID();
-        when(shops.resubmit(eq(ownerId), eq(shopId), isNull())).thenReturn(response(shopId, "PENDING"));
 
         mockMvc.perform(post("/api/shops/{id}/resubmit", shopId)
                 .with(jwt().jwt(builder -> builder.subject(ownerId.toString()))))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.status").value("PENDING"));
+            .andExpect(status().isBadRequest());
     }
 
     @Test

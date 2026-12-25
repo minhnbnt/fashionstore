@@ -110,6 +110,7 @@ class OrderVoucherIntegrationTest {
         var slug = slugPrefix + "-" + suffix;
         var shop = shopService.register(ownerId, ShopTestFixtures.createRequest(uploads, "Shop " + slug, slug));
         shopService.approve(adminId, shop.id());
+        shopService.setTrusted(adminId, shop.id(), true);
         return shop.id();
     }
 
@@ -448,11 +449,11 @@ class OrderVoucherIntegrationTest {
             new CreateReturnRequest("DAMAGED", "Lỗi đường may", List.of())
         );
 
-        // Seller tries to approve refundAmount = 180_000 (> 160_000 net merchandise total) -> 400 BAD_REQUEST
+        // Seller tries to approve refundAmount = 200_000 (> 190_000 total paid: 160_000 net merchandise + 30_000 shipping) -> 400 BAD_REQUEST
         assertThatThrownBy(() -> returnRequestService.approve(
             ownerId,
             returnReq.id(),
-            new ApproveReturnRequest("REFUND", 180_000L, "Hoàn quá số tiền hàng thực trả")
+            new ApproveReturnRequest("REFUND", 200_000L, "Hoàn quá tổng đã trả")
         ))
             .isInstanceOf(ResponseStatusException.class)
             .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())

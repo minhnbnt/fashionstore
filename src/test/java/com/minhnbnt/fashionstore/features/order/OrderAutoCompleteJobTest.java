@@ -75,6 +75,7 @@ class OrderAutoCompleteJobTest {
         var suffix = UUID.randomUUID().toString().substring(0, 8);
         var shop = shops.register(ownerId, ShopTestFixtures.createRequest(uploads, "Shop AC " + suffix, "ac-" + suffix));
         shops.approve(adminId, shop.id());
+        shops.setTrusted(adminId, shop.id(), true);
 
         var product = catalog.createProduct(
             ownerId,

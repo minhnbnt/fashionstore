@@ -112,6 +112,20 @@ public class PaymentTransactionService {
     }
 
     @Transactional
+    public Optional<UUID> recordTransferReturningId(
+        UUID transactionId,
+        String provider,
+        @Nullable String bankTransactionId,
+        long amount,
+        @Nullable String transferContent,
+        @Nullable String rawPayload
+    ) {
+        return transactions.recordTransferReturningId(
+            transactionId, provider, bankTransactionId, amount, transferContent, rawPayload
+        );
+    }
+
+    @Transactional
     public boolean tryRecordTransfer(
         UUID transactionId,
         String provider,
@@ -177,6 +191,17 @@ public class PaymentTransactionService {
                 }
             }
         }
+    }
+
+    @Transactional(readOnly = true)
+    public @Nullable UUID findSuccessTransactionIdForOrder(UUID orderId) {
+        var list = transactions.findTransactionsByOrderId(orderId);
+        for (var tx : list) {
+            if (tx.getStatus() == PaymentTransactionStatus.SUCCESS) {
+                return tx.getId();
+            }
+        }
+        return null;
     }
 
     @Transactional

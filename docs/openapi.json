@@ -156,6 +156,9 @@
     "name" : "Seller - Returns",
     "description" : "Seller xử lý yêu cầu đổi trả của khách"
   }, {
+    "name" : "Buyer Wallet",
+    "description" : "Ví hoàn tiền của người mua: xem số dư, quản lý tài khoản ngân hàng, lịch sử biến động và yêu cầu rút tiền."
+  }, {
     "name" : "AI Chat",
     "description" : "Quản lý lịch sử và tin nhắn với trợ lý AI"
   }, {
@@ -172,6 +175,104 @@
     "description" : "Quản lý doanh thu, giải ngân và rút tiền"
   } ],
   "paths" : {
+    "/api/wallet/bank-account" : {
+      "put" : {
+        "tags" : [ "Buyer Wallet" ],
+        "summary" : "Cập nhật tài khoản ngân hàng nhận tiền",
+        "description" : "Xác minh và lưu tài khoản ngân hàng mặc định dùng cho các yêu cầu rút tiền.",
+        "operationId" : "updateWalletBankAccount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateWalletBankAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Thông tin ví sau khi cập nhật ngân hàng",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWalletResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Mã BIN hoặc số tài khoản không hợp lệ",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWalletResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWalletResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Tài khoản đang bị khóa",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWalletResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Resource not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/users/me/avatar" : {
       "put" : {
         "tags" : [ "Users" ],
@@ -4619,6 +4720,304 @@
         } ]
       }
     },
+    "/api/wallet/withdrawals" : {
+      "get" : {
+        "tags" : [ "Buyer Wallet" ],
+        "summary" : "Danh sách yêu cầu rút tiền của tôi",
+        "description" : "Phân trang danh sách các lệnh rút tiền từ ví của người mua hiện tại.",
+        "operationId" : "listBuyerWithdrawals",
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Số trang (bắt đầu từ 0)",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "Số phần tử mỗi trang",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Trang danh sách lệnh rút tiền",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseBuyerWithdrawalResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Resource not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      },
+      "post" : {
+        "tags" : [ "Buyer Wallet" ],
+        "summary" : "Tạo yêu cầu rút tiền từ ví",
+        "description" : "Tạm giữ số dư trong ví và tạo lệnh rút tiền về tài khoản ngân hàng đã lưu hoặc chỉ định.",
+        "operationId" : "createBuyerWithdrawal",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateBuyerWithdrawalRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Yêu cầu rút tiền đã được tạo",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWithdrawalResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Số tiền, số dư hoặc thông tin ngân hàng không hợp lệ",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Tài khoản đang bị khóa",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Resource not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/wallet/withdrawals/{id}/cancel" : {
+      "post" : {
+        "tags" : [ "Buyer Wallet" ],
+        "summary" : "Hủy yêu cầu rút tiền",
+        "description" : "Hủy lệnh rút tiền đang ở trạng thái REQUESTED và hoàn trả lại số dư khả dụng.",
+        "operationId" : "cancelBuyerWithdrawal",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "description" : "ID yêu cầu rút tiền",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Yêu cầu rút tiền đã được hủy",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWithdrawalResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Tài khoản đang bị khóa",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Không tìm thấy yêu cầu rút tiền",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Yêu cầu rút tiền không ở trạng thái REQUESTED",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/users" : {
       "post" : {
         "tags" : [ "Users" ],
@@ -5485,7 +5884,7 @@
       "post" : {
         "tags" : [ "Shops" ],
         "summary" : "Cập nhật và gửi duyệt lại shop bị từ chối",
-        "description" : "Chỉ OWNER. Khi gửi kèm body, cập nhật toàn bộ hồ sơ đăng ký & eKYC (giữ nguyên slug) và chuyển REJECTED → PENDING trong 1 giao dịch; không gửi body thì chỉ nộp lại trạng thái.",
+        "description" : "Chỉ OWNER. Bắt buộc gửi kèm hồ sơ đăng ký & eKYC đã cập nhật (giữ nguyên slug) và chuyển REJECTED → PENDING trong 1 giao dịch.",
         "operationId" : "resubmitShop",
         "parameters" : [ {
           "name" : "id",
@@ -5504,7 +5903,8 @@
                 "$ref" : "#/components/schemas/ResubmitShopRequest"
               }
             }
-          }
+          },
+          "required" : true
         },
         "responses" : {
           "200" : {
@@ -5518,7 +5918,7 @@
             }
           },
           "400" : {
-            "description" : "Dữ liệu hồ sơ không hợp lệ hoặc tên chủ TK không khớp CCCD",
+            "description" : "Thiếu body, dữ liệu hồ sơ không hợp lệ hoặc tên chủ TK không khớp CCCD",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -10782,123 +11182,6 @@
         } ]
       }
     },
-    "/api/admin/payments/transactions/{id}/confirm-transfer" : {
-      "post" : {
-        "tags" : [ "Admin - Payments" ],
-        "summary" : "Xác nhận hoặc giả lập đã nhận tiền chuyển khoản VietQR",
-        "description" : "Dành cho Admin đối soát thủ công sao kê ngân hàng hoặc giả lập biến động số dư (nhận đủ 100% hoặc chuyển thiếu). Tự động kích hoạt đơn hàng sang PENDING/PAID nếu nhận đủ tiền.",
-        "operationId" : "confirmPaymentTransfer",
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "description" : "ID giao dịch thanh toán",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/SimulateVietQrRequest"
-              }
-            }
-          }
-        },
-        "responses" : {
-          "200" : {
-            "description" : "Giao dịch sau khi xác nhận nhận tiền",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PaymentTransactionResponse"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Số tiền xác nhận không hợp lệ",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PaymentTransactionResponse"
-                }
-              },
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Thiếu hoặc sai JWT",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PaymentTransactionResponse"
-                }
-              },
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Không phải admin",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PaymentTransactionResponse"
-                }
-              },
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "404" : {
-            "description" : "Không tìm thấy giao dịch",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PaymentTransactionResponse"
-                }
-              },
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "409" : {
-            "description" : "Giao dịch đã được thanh toán trước đó",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PaymentTransactionResponse"
-                }
-              },
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          }
-        },
-        "security" : [ {
-          "bearerAuth" : [ ]
-        } ]
-      }
-    },
     "/api/admin/pages" : {
       "get" : {
         "tags" : [ "Admin - Pages" ],
@@ -13546,8 +13829,8 @@
     "/api/seller/orders/{id}/deliver" : {
       "patch" : {
         "tags" : [ "Seller Orders" ],
-        "summary" : "Hoàn tất đơn COD",
-        "description" : "SHIPPING -> DELIVERED, thu tiền COD.",
+        "summary" : "Xác nhận giao hàng thành công",
+        "description" : "SHIPPING -> DELIVERED. Đơn COD chưa thanh toán được đánh dấu đã thu tiền (COLLECTED); đơn VietQR giữ nguyên trạng thái PAID.",
         "operationId" : "deliver",
         "parameters" : [ {
           "name" : "id",
@@ -16092,6 +16375,478 @@
         } ]
       }
     },
+    "/api/admin/payments/refund-requests/{id}/reject" : {
+      "patch" : {
+        "tags" : [ "Admin - Payments" ],
+        "summary" : "Từ chối yêu cầu hoàn tiền",
+        "description" : "Từ chối yêu cầu hoàn tiền đang chờ và giải phóng số tiền hoàn chờ trên giao dịch.",
+        "operationId" : "rejectRefundRequest",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "description" : "ID yêu cầu hoàn tiền",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminRejectReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Yêu cầu hoàn tiền đã bị từ chối",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundRequestResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Lý do từ chối không hợp lệ (5-500 ký tự)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không phải admin",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Không tìm thấy yêu cầu hoàn tiền",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Yêu cầu hoàn tiền không ở trạng thái PENDING",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/admin/payments/refund-requests/{id}/approve" : {
+      "patch" : {
+        "tags" : [ "Admin - Payments" ],
+        "summary" : "Duyệt hoàn tiền vào ví người mua",
+        "description" : "Cộng tiền vào ví người mua và đánh dấu yêu cầu hoàn tiền đã hoàn tất.",
+        "operationId" : "approveRefundRequest",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "description" : "ID yêu cầu hoàn tiền",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminRefundNoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Yêu cầu hoàn tiền đã được duyệt",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundRequestResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Ghi chú không hợp lệ (5-500 ký tự)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không phải admin",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Không tìm thấy yêu cầu hoàn tiền",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Yêu cầu hoàn tiền không ở trạng thái PENDING",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/admin/payments/buyer-withdrawals/{id}/reject" : {
+      "patch" : {
+        "tags" : [ "Admin - Payments" ],
+        "summary" : "Từ chối lệnh rút tiền ví người mua",
+        "description" : "Từ chối lệnh rút tiền và hoàn trả lại số dư khả dụng vào ví người mua.",
+        "operationId" : "rejectBuyerWithdrawal",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "description" : "ID lệnh rút tiền",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminRejectReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Lệnh rút tiền đã bị từ chối",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Lý do từ chối không hợp lệ (5-500 ký tự)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không phải admin",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Không tìm thấy lệnh rút tiền",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Lệnh rút tiền không ở trạng thái REQUESTED",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/admin/payments/buyer-withdrawals/{id}/approve" : {
+      "patch" : {
+        "tags" : [ "Admin - Payments" ],
+        "summary" : "Duyệt lệnh rút tiền ví người mua",
+        "description" : "Xác nhận đã chuyển khoản và chuyển lệnh rút tiền của người mua sang COMPLETED.",
+        "operationId" : "approveBuyerWithdrawal",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "description" : "ID lệnh rút tiền",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminRefundNoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Lệnh rút tiền đã được duyệt",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Ghi chú không hợp lệ (5-500 ký tự)",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không phải admin",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Không tìm thấy lệnh rút tiền",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Lệnh rút tiền không ở trạng thái REQUESTED",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/admin/pages/{id}/unpublish" : {
       "patch" : {
         "tags" : [ "Admin - Pages" ],
@@ -16584,6 +17339,197 @@
           },
           "400" : {
             "description" : "Invalid request data",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Resource not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/wallet" : {
+      "get" : {
+        "tags" : [ "Buyer Wallet" ],
+        "summary" : "Xem thông tin ví của tôi",
+        "description" : "Trả về số dư khả dụng, số tiền đang chờ rút, tổng tiền đã hoàn và tài khoản ngân hàng đã xác minh.",
+        "operationId" : "getMyWallet",
+        "responses" : {
+          "200" : {
+            "description" : "Thông tin ví người mua",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWalletResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerWalletResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request data",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Resource not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/wallet/transactions" : {
+      "get" : {
+        "tags" : [ "Buyer Wallet" ],
+        "summary" : "Lịch sử giao dịch ví",
+        "description" : "Phân trang và lọc biến động sổ cái ví người mua theo loại giao dịch.",
+        "operationId" : "listWalletTransactions",
+        "parameters" : [ {
+          "name" : "type",
+          "in" : "query",
+          "description" : "Lọc theo loại giao dịch ví",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "REFUND_ORDER_CANCEL", "REFUND_RETURN", "REFUND_OVERPAYMENT", "REFUND_UNDERPAYMENT", "WITHDRAWAL_HOLD", "WITHDRAWAL_RELEASE" ]
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Số trang (bắt đầu từ 0)",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "Số phần tử mỗi trang",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Trang danh sách biến động ví",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseWalletTransactionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Loại giao dịch không hợp lệ",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseWalletTransactionResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseWalletTransactionResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Data or state conflict",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -25921,6 +26867,267 @@
         } ]
       }
     },
+    "/api/admin/payments/refund-requests" : {
+      "get" : {
+        "tags" : [ "Admin - Payments" ],
+        "summary" : "Danh sách yêu cầu hoàn tiền cho người mua",
+        "description" : "Phân trang, lọc theo trạng thái, nguồn hoàn tiền và tìm kiếm theo mã đơn/giao dịch.",
+        "operationId" : "listRefundRequests",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "description" : "Lọc theo trạng thái yêu cầu hoàn tiền",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "CREDITED_TO_WALLET", "REJECTED", "CANCELLED" ]
+          }
+        }, {
+          "name" : "sourceType",
+          "in" : "query",
+          "description" : "Lọc theo nguồn phát sinh hoàn tiền",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ORDER_CANCEL", "RETURN_VIETQR", "RETURN_COD", "OVERPAYMENT", "UNDERPAYMENT" ]
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "description" : "Tìm kiếm theo email, mã đơn hàng hoặc mã giao dịch",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Số trang (bắt đầu từ 0)",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "Số phần tử mỗi trang",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Trang danh sách yêu cầu hoàn tiền",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseRefundRequestResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Tham số lọc không hợp lệ",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseRefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseRefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không phải admin",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseRefundRequestResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Resource not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/api/admin/payments/buyer-withdrawals" : {
+      "get" : {
+        "tags" : [ "Admin - Payments" ],
+        "summary" : "Danh sách yêu cầu rút tiền ví người mua",
+        "description" : "Phân trang, lọc theo trạng thái và tìm kiếm yêu cầu rút tiền của người mua.",
+        "operationId" : "listAdminBuyerWithdrawals",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "description" : "Lọc theo trạng thái lệnh rút",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "REQUESTED", "COMPLETED", "REJECTED", "CANCELLED" ]
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "description" : "Tìm kiếm theo email, tên người mua hoặc số tài khoản",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Số trang (bắt đầu từ 0)",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "Số phần tử mỗi trang",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Trang danh sách lệnh rút tiền của người mua",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAdminBuyerWithdrawalResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Tham số lọc không hợp lệ",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Thiếu hoặc sai JWT",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Không phải admin",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAdminBuyerWithdrawalResponse"
+                }
+              },
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Data or state conflict",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Resource not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
     "/api/admin/payment-gateways" : {
       "get" : {
         "tags" : [ "Admin - Payments" ],
@@ -27242,6 +28449,78 @@
             "additionalProperties" : {
               "type" : "object"
             }
+          }
+        }
+      },
+      "UpdateWalletBankAccountRequest" : {
+        "type" : "object",
+        "description" : "Yêu cầu cập nhật tài khoản ngân hàng nhận tiền của ví người mua",
+        "properties" : {
+          "bankBin" : {
+            "type" : "string",
+            "description" : "Mã BIN 6 số của ngân hàng",
+            "example" : "970436",
+            "minLength" : 1,
+            "pattern" : "^[0-9]{6}$"
+          },
+          "bankAccount" : {
+            "type" : "string",
+            "description" : "Số tài khoản ngân hàng",
+            "example" : "0011001234567",
+            "maxLength" : 25,
+            "minLength" : 6
+          }
+        },
+        "required" : [ "bankAccount", "bankBin" ]
+      },
+      "BuyerWalletResponse" : {
+        "type" : "object",
+        "description" : "Thông tin ví hoàn tiền của người mua",
+        "properties" : {
+          "balance" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số dư khả dụng trong ví (VND)"
+          },
+          "pendingWithdrawalAmount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng số tiền đang chờ xử lý rút (VND)"
+          },
+          "totalRefunded" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng số tiền đã được hoàn vào ví (VND)"
+          },
+          "minWithdrawAmount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số tiền rút tối thiểu (VND)"
+          },
+          "bankBin" : {
+            "type" : "string",
+            "description" : "Mã BIN 6 số của ngân hàng"
+          },
+          "bankCode" : {
+            "type" : "string",
+            "description" : "Mã viết tắt ngân hàng"
+          },
+          "bankName" : {
+            "type" : "string",
+            "description" : "Tên ngân hàng"
+          },
+          "bankAccount" : {
+            "type" : "string",
+            "description" : "Số tài khoản ngân hàng"
+          },
+          "bankHolder" : {
+            "type" : "string",
+            "description" : "Tên chủ tài khoản đã xác minh"
+          },
+          "bankVerifiedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Thời điểm xác minh tài khoản ngân hàng"
           }
         }
       },
@@ -29637,6 +30916,90 @@
           }
         }
       },
+      "CreateBuyerWithdrawalRequest" : {
+        "type" : "object",
+        "description" : "Yêu cầu rút tiền từ ví người mua",
+        "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số tiền cần rút (tối thiểu 50.000 VND)",
+            "example" : 100000,
+            "minimum" : 50000
+          },
+          "bankBin" : {
+            "type" : "string",
+            "description" : "Mã BIN 6 số của ngân hàng (tùy chọn nếu đã lưu)",
+            "example" : "970436",
+            "pattern" : "^[0-9]{6}$"
+          },
+          "bankAccount" : {
+            "type" : "string",
+            "description" : "Số tài khoản ngân hàng (tùy chọn nếu đã lưu)",
+            "example" : "0011001234567",
+            "maxLength" : 25,
+            "minLength" : 6
+          }
+        }
+      },
+      "BuyerWithdrawalResponse" : {
+        "type" : "object",
+        "description" : "Thông tin lệnh rút tiền từ ví người mua",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID lệnh rút tiền"
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số tiền rút (VND)"
+          },
+          "bankBin" : {
+            "type" : "string",
+            "description" : "Mã BIN ngân hàng"
+          },
+          "bankCode" : {
+            "type" : "string",
+            "description" : "Mã viết tắt ngân hàng"
+          },
+          "bankName" : {
+            "type" : "string",
+            "description" : "Tên ngân hàng"
+          },
+          "bankAccount" : {
+            "type" : "string",
+            "description" : "Số tài khoản ngân hàng"
+          },
+          "bankHolder" : {
+            "type" : "string",
+            "description" : "Tên chủ tài khoản"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "Trạng thái lệnh rút: REQUESTED, COMPLETED, REJECTED, CANCELLED"
+          },
+          "adminNote" : {
+            "type" : "string",
+            "description" : "Ghi chú của quản trị viên"
+          },
+          "rejectReason" : {
+            "type" : "string",
+            "description" : "Lý do từ chối"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Thời điểm tạo yêu cầu"
+          },
+          "processedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Thời điểm xử lý yêu cầu"
+          }
+        }
+      },
       "CreateUserRequest" : {
         "type" : "object",
         "properties" : {
@@ -29663,10 +31026,10 @@
         "properties" : {
           "contentType" : {
             "type" : "string",
-            "description" : "Chỉ nhận image/* hoặc video/*",
+            "description" : "Nhận image/*, video/*, hoặc application/pdf (chỉ với purpose=kyc)",
             "example" : "image/jpeg",
             "minLength" : 1,
-            "pattern" : "^(image|video)/[a-zA-Z0-9.+-]+$"
+            "pattern" : "^(image|video)/[a-zA-Z0-9.+-]+$|^application/pdf$"
           },
           "purpose" : {
             "type" : "string",
@@ -32203,123 +33566,6 @@
         },
         "required" : [ "code", "discountType", "endsAt", "name", "startsAt", "visibility" ]
       },
-      "SimulateVietQrRequest" : {
-        "type" : "object",
-        "properties" : {
-          "amount" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "Số tiền giả lập chuyển khoản (VND). Để trống sẽ mặc định chuyển đủ 100% số tiền của phiên.",
-            "example" : 360000,
-            "exclusiveMinimum" : 0
-          }
-        }
-      },
-      "PaymentTransactionResponse" : {
-        "type" : "object",
-        "description" : "Thông tin giao dịch thanh toán VietQR và đối soát hoàn tiền trên trang quản trị",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid",
-            "description" : "ID giao dịch thanh toán"
-          },
-          "buyerId" : {
-            "type" : "string",
-            "format" : "uuid",
-            "description" : "ID người mua"
-          },
-          "buyerEmail" : {
-            "type" : "string",
-            "description" : "Email người mua"
-          },
-          "provider" : {
-            "type" : "string",
-            "description" : "Nhà cung cấp cổng thanh toán",
-            "example" : "VIETQR"
-          },
-          "txnRef" : {
-            "type" : "string",
-            "description" : "Mã tham chiếu giao dịch (nội dung chuyển khoản)",
-            "example" : "DHMQ4F9A1C8E2B"
-          },
-          "amount" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "Số tiền cần thanh toán (VND)"
-          },
-          "receivedAmount" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "Số tiền thực nhận từ ngân hàng (VND)"
-          },
-          "status" : {
-            "type" : "string",
-            "description" : "Trạng thái giao dịch: PENDING, SUCCESS, UNDERPAID, FAILED, EXPIRED"
-          },
-          "bankCode" : {
-            "type" : "string",
-            "description" : "Mã viết tắt ngân hàng nhận tiền",
-            "example" : "MB"
-          },
-          "accountNumber" : {
-            "type" : "string",
-            "description" : "Số tài khoản ngân hàng nhận tiền"
-          },
-          "bankTransactionId" : {
-            "type" : "string",
-            "description" : "Mã giao dịch phía ngân hàng"
-          },
-          "transferContent" : {
-            "type" : "string",
-            "description" : "Nội dung chuyển khoản thực tế từ ngân hàng"
-          },
-          "paidAt" : {
-            "type" : "string",
-            "format" : "date-time",
-            "description" : "Thời điểm thanh toán thành công"
-          },
-          "expiresAt" : {
-            "type" : "string",
-            "format" : "date-time",
-            "description" : "Thời điểm hết hạn phiên thanh toán"
-          },
-          "refundStatus" : {
-            "type" : "string",
-            "description" : "Trạng thái hoàn tiền: NONE, PENDING, REFUNDED"
-          },
-          "refundAmount" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "Số tiền cần hoàn hoặc đã hoàn (VND)"
-          },
-          "refundReason" : {
-            "type" : "string",
-            "description" : "Lý do cần hoàn tiền"
-          },
-          "refundedAt" : {
-            "type" : "string",
-            "format" : "date-time",
-            "description" : "Thời điểm Admin xác nhận đã hoàn tiền"
-          },
-          "refundNote" : {
-            "type" : "string",
-            "description" : "Ghi chú đối soát hoàn tiền của Admin"
-          },
-          "orders" : {
-            "type" : "array",
-            "description" : "Danh sách đơn hàng liên kết với giao dịch",
-            "items" : {
-              "$ref" : "#/components/schemas/VietQrOrderBrief"
-            }
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time",
-            "description" : "Thời điểm tạo giao dịch"
-          }
-        }
-      },
       "HolidaySyncResultResponse" : {
         "type" : "object",
         "properties" : {
@@ -33089,6 +34335,296 @@
         },
         "required" : [ "note" ]
       },
+      "PaymentTransactionResponse" : {
+        "type" : "object",
+        "description" : "Thông tin giao dịch thanh toán VietQR và đối soát hoàn tiền trên trang quản trị",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID giao dịch thanh toán"
+          },
+          "buyerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID người mua"
+          },
+          "buyerEmail" : {
+            "type" : "string",
+            "description" : "Email người mua"
+          },
+          "provider" : {
+            "type" : "string",
+            "description" : "Nhà cung cấp cổng thanh toán",
+            "example" : "VIETQR"
+          },
+          "txnRef" : {
+            "type" : "string",
+            "description" : "Mã tham chiếu giao dịch (nội dung chuyển khoản)",
+            "example" : "DHMQ4F9A1C8E2B"
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số tiền cần thanh toán (VND)"
+          },
+          "receivedAmount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số tiền thực nhận từ ngân hàng (VND)"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "Trạng thái giao dịch: PENDING, SUCCESS, UNDERPAID, FAILED, EXPIRED"
+          },
+          "bankCode" : {
+            "type" : "string",
+            "description" : "Mã viết tắt ngân hàng nhận tiền",
+            "example" : "MB"
+          },
+          "accountNumber" : {
+            "type" : "string",
+            "description" : "Số tài khoản ngân hàng nhận tiền"
+          },
+          "bankTransactionId" : {
+            "type" : "string",
+            "description" : "Mã giao dịch phía ngân hàng"
+          },
+          "transferContent" : {
+            "type" : "string",
+            "description" : "Nội dung chuyển khoản thực tế từ ngân hàng"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Thời điểm thanh toán thành công"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Thời điểm hết hạn phiên thanh toán"
+          },
+          "refundStatus" : {
+            "type" : "string",
+            "description" : "Trạng thái hoàn tiền: NONE, PENDING, REFUNDED"
+          },
+          "refundAmount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số tiền cần hoàn hoặc đã hoàn (VND)"
+          },
+          "refundReason" : {
+            "type" : "string",
+            "description" : "Lý do cần hoàn tiền"
+          },
+          "refundedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Thời điểm Admin xác nhận đã hoàn tiền"
+          },
+          "refundNote" : {
+            "type" : "string",
+            "description" : "Ghi chú đối soát hoàn tiền của Admin"
+          },
+          "orders" : {
+            "type" : "array",
+            "description" : "Danh sách đơn hàng liên kết với giao dịch",
+            "items" : {
+              "$ref" : "#/components/schemas/VietQrOrderBrief"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Thời điểm tạo giao dịch"
+          }
+        }
+      },
+      "AdminRejectReasonRequest" : {
+        "type" : "object",
+        "description" : "Lý do từ chối của quản trị viên",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "description" : "Lý do từ chối (5 đến 500 ký tự)",
+            "example" : "Không đủ điều kiện hoàn tiền theo chính sách",
+            "maxLength" : 500,
+            "minLength" : 5
+          }
+        },
+        "required" : [ "reason" ]
+      },
+      "RefundRequestResponse" : {
+        "type" : "object",
+        "description" : "Thông tin yêu cầu hoàn tiền trong hàng đợi quản trị",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID yêu cầu hoàn tiền"
+          },
+          "buyerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID người mua"
+          },
+          "buyerEmail" : {
+            "type" : "string",
+            "description" : "Email người mua"
+          },
+          "buyerName" : {
+            "type" : "string",
+            "description" : "Tên người mua"
+          },
+          "sourceType" : {
+            "type" : "string",
+            "description" : "Nguồn phát sinh hoàn tiền"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID đơn hàng liên quan"
+          },
+          "orderCode" : {
+            "type" : "string",
+            "description" : "Mã đơn hàng liên quan"
+          },
+          "returnRequestId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID yêu cầu trả hàng liên quan"
+          },
+          "transactionId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID giao dịch thanh toán liên quan"
+          },
+          "txnRef" : {
+            "type" : "string",
+            "description" : "Mã tham chiếu giao dịch thanh toán"
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số tiền hoàn (VND)"
+          },
+          "reason" : {
+            "type" : "string",
+            "description" : "Lý do hoàn tiền"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "Trạng thái yêu cầu hoàn tiền"
+          },
+          "adminNote" : {
+            "type" : "string",
+            "description" : "Ghi chú của quản trị viên"
+          },
+          "rejectReason" : {
+            "type" : "string",
+            "description" : "Lý do từ chối"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Thời điểm tạo yêu cầu"
+          },
+          "processedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Thời điểm xử lý yêu cầu"
+          }
+        }
+      },
+      "AdminRefundNoteRequest" : {
+        "type" : "object",
+        "description" : "Ghi chú xử lý của quản trị viên",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "description" : "Ghi chú đối soát (5 đến 500 ký tự)",
+            "example" : "Đã kiểm tra chứng từ và cộng vào ví",
+            "maxLength" : 500,
+            "minLength" : 5
+          }
+        },
+        "required" : [ "note" ]
+      },
+      "AdminBuyerWithdrawalResponse" : {
+        "type" : "object",
+        "description" : "Thông tin lệnh rút tiền từ ví người mua trên trang quản trị",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID lệnh rút tiền"
+          },
+          "buyerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID người mua"
+          },
+          "buyerEmail" : {
+            "type" : "string",
+            "description" : "Email người mua"
+          },
+          "buyerName" : {
+            "type" : "string",
+            "description" : "Tên người mua"
+          },
+          "buyerStatus" : {
+            "type" : "string",
+            "description" : "Trạng thái tài khoản người mua"
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số tiền rút (VND)"
+          },
+          "bankBin" : {
+            "type" : "string",
+            "description" : "Mã BIN ngân hàng"
+          },
+          "bankCode" : {
+            "type" : "string",
+            "description" : "Mã viết tắt ngân hàng"
+          },
+          "bankName" : {
+            "type" : "string",
+            "description" : "Tên ngân hàng"
+          },
+          "bankAccount" : {
+            "type" : "string",
+            "description" : "Số tài khoản ngân hàng"
+          },
+          "bankHolder" : {
+            "type" : "string",
+            "description" : "Tên chủ tài khoản"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "Trạng thái lệnh rút: REQUESTED, COMPLETED, REJECTED, CANCELLED"
+          },
+          "adminNote" : {
+            "type" : "string",
+            "description" : "Ghi chú của quản trị viên"
+          },
+          "rejectReason" : {
+            "type" : "string",
+            "description" : "Lý do từ chối"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Thời điểm tạo yêu cầu"
+          },
+          "processedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Thời điểm xử lý yêu cầu"
+          }
+        }
+      },
       "AdminOrderResponse" : {
         "type" : "object",
         "properties" : {
@@ -33232,6 +34768,103 @@
           "unavailableReason" : {
             "type" : [ "string", "null" ],
             "description" : "Ly do khi available = false, null khi mua duoc"
+          }
+        }
+      },
+      "PageResponseBuyerWithdrawalResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "description" : "Phần tử của trang hiện tại",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerWithdrawalResponse"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng số phần tử khớp bộ lọc, không tính phân trang"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Trang hiện tại, đếm từ 0"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Số phần tử mỗi trang"
+          }
+        }
+      },
+      "PageResponseWalletTransactionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "description" : "Phần tử của trang hiện tại",
+            "items" : {
+              "$ref" : "#/components/schemas/WalletTransactionResponse"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng số phần tử khớp bộ lọc, không tính phân trang"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Trang hiện tại, đếm từ 0"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Số phần tử mỗi trang"
+          }
+        }
+      },
+      "WalletTransactionResponse" : {
+        "type" : "object",
+        "description" : "Biến động sổ cái ví người mua",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID giao dịch ví"
+          },
+          "type" : {
+            "type" : "string",
+            "description" : "Loại giao dịch ví"
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số tiền biến động (VND)"
+          },
+          "balanceAfter" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Số dư sau giao dịch (VND)"
+          },
+          "referenceType" : {
+            "type" : "string",
+            "description" : "Loại chứng từ tham chiếu"
+          },
+          "referenceId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID chứng từ tham chiếu"
+          },
+          "description" : {
+            "type" : "string",
+            "description" : "Mô tả giao dịch"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Thời điểm tạo giao dịch"
           }
         }
       },
@@ -36212,6 +37845,11 @@
           "kycRejectionReason" : {
             "type" : [ "string", "null" ],
             "description" : "Lý do từ chối định danh nếu có"
+          },
+          "isTrusted" : {
+            "type" : "boolean",
+            "description" : "Cờ Shop uy tín — tự động duyệt sản phẩm ngay khi đăng bán",
+            "example" : false
           }
         }
       },
@@ -36487,6 +38125,60 @@
             "description" : "Phần tử của trang hiện tại",
             "items" : {
               "$ref" : "#/components/schemas/PaymentTransactionResponse"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng số phần tử khớp bộ lọc, không tính phân trang"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Trang hiện tại, đếm từ 0"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Số phần tử mỗi trang"
+          }
+        }
+      },
+      "PageResponseRefundRequestResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "description" : "Phần tử của trang hiện tại",
+            "items" : {
+              "$ref" : "#/components/schemas/RefundRequestResponse"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tổng số phần tử khớp bộ lọc, không tính phân trang"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Trang hiện tại, đếm từ 0"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Số phần tử mỗi trang"
+          }
+        }
+      },
+      "PageResponseAdminBuyerWithdrawalResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "description" : "Phần tử của trang hiện tại",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminBuyerWithdrawalResponse"
             }
           },
           "total" : {

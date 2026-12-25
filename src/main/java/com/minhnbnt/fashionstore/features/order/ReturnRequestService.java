@@ -13,12 +13,15 @@ import com.minhnbnt.fashionstore.features.order.repository.OrderRepository;
 import com.minhnbnt.fashionstore.features.order.repository.ReturnEvidenceRepository;
 import com.minhnbnt.fashionstore.features.order.repository.ReturnRequestRepository;
 import com.minhnbnt.fashionstore.features.payment.PaymentTransactionService;
+import com.minhnbnt.fashionstore.features.payment.RefundRequestService;
 import com.minhnbnt.fashionstore.features.shop.ShopAuditService;
 import com.minhnbnt.fashionstore.features.shop.ShopService;
 import com.minhnbnt.fashionstore.features.upload.S3UrlService;
 import com.minhnbnt.fashionstore.features.upload.repository.UploadRepository;
 import com.minhnbnt.fashionstore.model.Order;
 import com.minhnbnt.fashionstore.model.OrderStatus;
+import com.minhnbnt.fashionstore.model.PaymentMethod;
+import com.minhnbnt.fashionstore.model.RefundSourceType;
 import com.minhnbnt.fashionstore.model.ReturnEvidence;
 import com.minhnbnt.fashionstore.model.ReturnRequest;
 import com.minhnbnt.fashionstore.model.ReturnStatus;
@@ -70,6 +73,8 @@ public class ReturnRequestService {
     private final RevenueService revenue;
 
     private final PaymentTransactionService paymentTransactions;
+
+    private final RefundRequestService refundRequests;
 
     private final ShopService shops;
 
@@ -196,10 +201,10 @@ public class ReturnRequestService {
         access.requireShopPermission(userId, order.getShopId(), ShopPermission.RETURN_PROCESS);
 
         var requestedRefund = request.refundAmount();
-        if (requestedRefund != null && requestedRefund > order.netMerchandiseTotalPaid()) {
+        if (requestedRefund != null && requestedRefund > order.getTotal()) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
-                "Refund amount cannot exceed net merchandise total"
+                "Refund amount cannot exceed total paid amount"
             );
         }
 
@@ -312,19 +317,37 @@ public class ReturnRequestService {
                 refundAmount = saved.getRefundAmount();
                 settlementDeduction = lockedOrder.settlementDeductionForRefund(refundAmount);
             } else if ("REFUND".equalsIgnoreCase(resolution)) {
-                refundAmount = lockedOrder.netMerchandiseTotalPaid();
+                refundAmount = lockedOrder.getTotal();
                 settlementDeduction = lockedOrder.netMerchandiseTotal();
             }
 
             revenue.adjustSettlementOnReturn(lockedOrder.getId(), settlementDeduction);
 
             if (refundAmount > 0) {
+                var refundReason = "Hoàn tiền đổi trả đơn #" + lockedOrder.getCode();
                 lockedOrder.markRefundPending();
                 orders.save(lockedOrder);
-                paymentTransactions.flagOrderRefund(
+                var sourceType = PaymentMethod.COD.name().equalsIgnoreCase(lockedOrder.getPaymentMethod())
+                    ? RefundSourceType.RETURN_COD
+                    : RefundSourceType.RETURN_VIETQR;
+                UUID txId = null;
+                if (sourceType == RefundSourceType.RETURN_VIETQR) {
+                    paymentTransactions.flagOrderRefund(
+                        lockedOrder.getId(),
+                        refundAmount,
+                        refundReason
+                    );
+                    txId = paymentTransactions.findSuccessTransactionIdForOrder(lockedOrder.getId());
+                }
+                refundRequests.enqueue(
+                    lockedOrder.getBuyerId(),
+                    sourceType,
                     lockedOrder.getId(),
+                    saved.getId(),
+                    txId,
                     refundAmount,
-                    "Hoàn tiền đổi trả đơn #" + lockedOrder.getCode()
+                    refundReason,
+                    "rreq:return:" + saved.getId()
                 );
             }
         }

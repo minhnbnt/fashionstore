@@ -13,7 +13,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -123,11 +122,11 @@ public class ShopController {
     @PostMapping("/{id}/resubmit")
     @Operation(
         operationId = "resubmitShop", summary = "Cập nhật và gửi duyệt lại shop bị từ chối",
-        description = "Chỉ OWNER. Khi gửi kèm body, cập nhật toàn bộ hồ sơ đăng ký & eKYC (giữ nguyên slug) "
-            + "và chuyển REJECTED → PENDING trong 1 giao dịch; không gửi body thì chỉ nộp lại trạng thái."
+        description = "Chỉ OWNER. Bắt buộc gửi kèm hồ sơ đăng ký & eKYC đã cập nhật (giữ nguyên slug) "
+            + "và chuyển REJECTED → PENDING trong 1 giao dịch."
     )
     @ApiResponse(responseCode = "200", description = "Shop đã quay về PENDING")
-    @ApiResponse(responseCode = "400", description = "Dữ liệu hồ sơ không hợp lệ hoặc tên chủ TK không khớp CCCD")
+    @ApiResponse(responseCode = "400", description = "Thiếu body, dữ liệu hồ sơ không hợp lệ hoặc tên chủ TK không khớp CCCD")
     @ApiResponse(responseCode = "401", description = "Thiếu hoặc sai JWT")
     @ApiResponse(responseCode = "403", description = "Không phải OWNER của shop")
     @ApiResponse(responseCode = "404", description = "Shop không tồn tại")
@@ -136,7 +135,7 @@ public class ShopController {
     public ShopResponse resubmit(
         @AuthenticationPrincipal Jwt jwt,
         @Parameter(description = "id shop") @PathVariable UUID id,
-        @RequestBody(required = false) @Valid @Nullable ResubmitShopRequest request
+        @Valid @RequestBody ResubmitShopRequest request
     ) {
         var subject = Objects.requireNonNull(jwt.getSubject());
         var ownerId = UUID.fromString(subject);

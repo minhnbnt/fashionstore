@@ -76,4 +76,25 @@ class BankServiceTest {
         assertThat(response.bankCode()).isEqualTo("MB");
         assertThat(response.accountName()).isEqualTo("NGUYEN HOANG HIEP");
     }
+
+    @Test
+    @DisplayName("resolveBin matches bank by bin, code, shortName, or name case-insensitively")
+    void resolveBinMatchesSupportedFormats() {
+        var service = new BankService();
+
+        assertThat(service.resolveBin("970436")).isEqualTo("970436");
+        assertThat(service.resolveBin("vcb")).isEqualTo("970436");
+        assertThat(service.resolveBin("Vietcombank")).isEqualTo("970436");
+        assertThat(service.resolveBin("techcombank")).isEqualTo("970407");
+    }
+
+    @Test
+    @DisplayName("resolveBin throws 400 when bank is unknown")
+    void resolveBinThrowsWhenUnknown() {
+        var service = new BankService();
+
+        assertThatThrownBy(() -> service.resolveBin("Khong Ton Tai"))
+            .isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
 }

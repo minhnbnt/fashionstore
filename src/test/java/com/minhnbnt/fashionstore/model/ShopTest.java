@@ -36,6 +36,19 @@ class ShopTest {
     }
 
     @Test
+    void markApprovedDoesNotSetTrusted() {
+        var shop = pending();
+
+        shop.markApproved();
+
+        assertThat(shop.isTrusted()).isFalse();
+
+        shop.setTrusted(true);
+
+        assertThat(shop.isTrusted()).isTrue();
+    }
+
+    @Test
     void markRejectedStoresKycRejectionReason() {
         var shop = pending();
 

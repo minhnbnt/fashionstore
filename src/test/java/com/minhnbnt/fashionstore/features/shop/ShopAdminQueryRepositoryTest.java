@@ -86,7 +86,14 @@ class ShopAdminQueryRepositoryTest {
 
     @Test
     void findByIdReturnsShopWithOwner() {
-        assertThat(shops.findById(shopId)).isPresent();
+        var found = shops.findById(shopId).orElseThrow();
+        assertThat(found.isTrusted()).isFalse();
+
+        jdbc.sql("UPDATE shop.shop SET is_trusted = true WHERE id = :id")
+            .param("id", shopId)
+            .update();
+        assertThat(shops.findById(shopId).orElseThrow().isTrusted()).isTrue();
+
         assertThat(shops.findById(UUID.randomUUID())).isEmpty();
     }
 

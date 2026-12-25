@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -36,6 +37,13 @@ public class AccountFilter extends OncePerRequestFilter {
         "detail":"Account is locked","code":"ACCOUNT_LOCKED"}""";
 
     private static final String OWN_PROFILE = "/api/users/me";
+
+    private static final Set<String> LOCKED_ALLOWED_GET_PATHS = Set.of(
+        OWN_PROFILE,
+        "/api/wallet",
+        "/api/wallet/transactions",
+        "/api/wallet/withdrawals"
+    );
 
     private static final String MY_SHOPS = "/api/shops/mine";
 
@@ -105,7 +113,7 @@ public class AccountFilter extends OncePerRequestFilter {
         if (!HttpMethod.GET.matches(request.getMethod())) {
             return false;
         }
-        if (OWN_PROFILE.equals(path)) {
+        if (LOCKED_ALLOWED_GET_PATHS.contains(path)) {
             return true;
         }
         if (MY_SHOPS.equals(path)) {

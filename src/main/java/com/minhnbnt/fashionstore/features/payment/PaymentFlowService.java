@@ -9,6 +9,7 @@ import com.minhnbnt.fashionstore.features.settings.ConfigAuditService;
 import com.minhnbnt.fashionstore.model.ConfigAuditEntity;
 import com.minhnbnt.fashionstore.model.PaymentTransaction;
 import com.minhnbnt.fashionstore.model.PaymentTransactionStatus;
+import com.minhnbnt.fashionstore.model.RefundSourceType;
 import com.minhnbnt.fashionstore.model.RefundStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +30,7 @@ public class PaymentFlowService {
 
     private final PaymentTransactionService paymentTransactions;
 
-    private final PaymentGatewayService paymentGateways;
+    private final RefundRequestService refundRequests;
 
     private final OrderService orderService;
 
@@ -76,10 +77,10 @@ public class PaymentFlowService {
 
         // Ledger append-only là nền idempotency: insert-first trong tx đã khóa order+transaction.
         // Replay (kể cả không liên tiếp) bị unique (provider, bank_transaction_id) chặn.
-        var isNewTransfer = paymentTransactions.tryRecordTransfer(
+        var transferIdOpt = paymentTransactions.recordTransferReturningId(
             txId, tx.getProvider(), bankTransactionId, transferAmount, transferContent, rawPayload
         );
-        if (!isNewTransfer) {
+        if (transferIdOpt.isEmpty()) {
             return new TransferProcessResult(
                 TransferOutcome.ALREADY_PROCESSED,
                 tx.getTxnRef(),
@@ -88,6 +89,8 @@ public class PaymentFlowService {
                 orderIds
             );
         }
+        var transferId = transferIdOpt.get();
+        var wasUnderpaid = tx.getStatus() == PaymentTransactionStatus.UNDERPAID;
 
         if (tx.getStatus() == PaymentTransactionStatus.SUCCESS) {
             // Khoản chuyển THẬT khác sau SUCCESS: ghi nhận tiền vào sổ và flag hoàn phần dư,
@@ -95,6 +98,16 @@ public class PaymentFlowService {
             tx.recordAdditionalReceived(transferAmount, bankTransactionId, transferContent, rawPayload, now);
             tx.addRefund(transferAmount, "Chuyển khoản thêm sau khi giao dịch đã thành công", now);
             paymentTransactions.save(tx);
+            refundRequests.enqueue(
+                tx.getBuyerId(),
+                RefundSourceType.OVERPAYMENT,
+                null,
+                null,
+                tx.getId(),
+                transferAmount,
+                "Chuyển khoản thêm sau khi giao dịch đã thành công",
+                "rreq:overpay:" + transferId
+            );
             return new TransferProcessResult(
                 TransferOutcome.SUCCESS,
                 tx.getTxnRef(),
@@ -107,6 +120,16 @@ public class PaymentFlowService {
         if (effectiveHeld < tx.getAmount()) {
             tx.markUnderpaid(transferAmount, bankTransactionId, transferContent, rawPayload, now);
             paymentTransactions.save(tx);
+            refundRequests.enqueue(
+                tx.getBuyerId(),
+                RefundSourceType.UNDERPAYMENT,
+                null,
+                null,
+                tx.getId(),
+                transferAmount,
+                "Chuyển khoản thiếu tiền (" + effectiveHeld + "/" + tx.getAmount() + "₫)",
+                "rreq:underpay:" + transferId
+            );
             return new TransferProcessResult(
                 TransferOutcome.UNDERPAID,
                 tx.getTxnRef(),
@@ -117,10 +140,39 @@ public class PaymentFlowService {
         }
 
         tx.markSuccess(transferAmount, bankTransactionId, transferContent, rawPayload, now);
+        if (wasUnderpaid) {
+            refundRequests.cancelPendingUnderpayments(
+                tx.getId(),
+                "Khách đã chuyển bù đủ tiền cho giao dịch " + tx.getTxnRef()
+            );
+        }
+        if (effectiveHeld > tx.getAmount()) {
+            long overpaid = effectiveHeld - tx.getAmount();
+            refundRequests.enqueue(
+                tx.getBuyerId(),
+                RefundSourceType.OVERPAYMENT,
+                null,
+                null,
+                tx.getId(),
+                overpaid,
+                "Khách chuyển dư tiền",
+                "rreq:overpay:" + transferId
+            );
+        }
         for (var orderId : orderIds) {
             var outcome = orderService.applyVietQrPaymentSuccess(orderId, tx.getTxnRef());
             if (outcome.refundRequired() && outcome.refundReason() != null) {
                 tx.addRefund(outcome.total(), outcome.refundReason(), now);
+                refundRequests.enqueue(
+                    tx.getBuyerId(),
+                    RefundSourceType.ORDER_CANCEL,
+                    orderId,
+                    null,
+                    tx.getId(),
+                    outcome.total(),
+                    outcome.refundReason(),
+                    "rreq:late:" + orderId + ":" + transferId
+                );
             }
         }
         paymentTransactions.save(tx);
@@ -132,72 +184,6 @@ public class PaymentFlowService {
             tx.getReceivedAmount(),
             orderIds
         );
-    }
-
-    @Transactional
-    public PaymentTransactionResponse confirmTransferByAdmin(
-        UUID adminId,
-        UUID transactionId,
-        @Nullable Long amount
-    ) {
-        var tx = paymentTransactions.findById(transactionId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment transaction not found"));
-
-        if (tx.getStatus() == PaymentTransactionStatus.SUCCESS) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment transaction is already paid");
-        }
-
-        // Confirm thủ công chỉ là mô phỏng/giả lập: tuyệt đối không mint tiền thật khi sandbox tắt.
-        // (sandboxMode trước đây chỉ được hiển thị, không đường nào enforce.)
-        var gateway = paymentGateways.requireActiveVietQrGateway();
-        if (!gateway.isSandboxMode()) {
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Admin transfer simulation is only available in sandbox mode"
-            );
-        }
-
-        var prevStatus = tx.getStatus().name();
-        long effectiveHeld = Math.max(0L, tx.getReceivedAmount() - tx.alreadyRefundedAmount());
-        var remaining = tx.getAmount() - effectiveHeld;
-        var transferDelta = Math.max(1L, remaining);
-        if (amount != null) {
-            if (amount <= 0) {
-                throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Confirmed transfer amount must be positive"
-                );
-            }
-            if (amount > remaining) {
-                throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Confirmed transfer amount exceeds remaining balance"
-                );
-            }
-            transferDelta = amount;
-        }
-
-        var bankTxId = "ADM-" + UUID.randomUUID().toString().substring(0, 8);
-        processIncomingTransfer(
-            "ADMIN_CONFIRM " + tx.getTxnRef(),
-            transferDelta,
-            bankTxId,
-            "{\"adminId\":\"" + adminId + "\"}"
-        );
-
-        var updated = paymentTransactions.findById(transactionId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment transaction not found"));
-
-        configAudit.record(
-            ConfigAuditEntity.PAYMENT_TRANSACTION,
-            updated.getTxnRef(),
-            "CONFIRM_TRANSFER",
-            prevStatus,
-            updated.getStatus().name() + ": " + updated.getReceivedAmount(),
-            adminId
-        );
-
-        return toTransactionResponse(updated);
     }
 
     @Transactional(noRollbackFor = ResponseStatusException.class)
@@ -257,6 +243,13 @@ public class PaymentFlowService {
 
         var tx = paymentTransactions.findLockedById(transactionId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment transaction not found"));
+
+        if (refundRequests.hasPendingForTransaction(transactionId)) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Transaction has pending refund requests; process them in the refund-to-wallet queue"
+            );
+        }
 
         var trimmedNote = note.trim();
         tx.markRefunded(adminId, trimmedNote, clock.instant());
