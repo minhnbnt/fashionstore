@@ -11,7 +11,7 @@ public record SystemSettings(
     int baseItems,
     long shippingBaseFee,
     long shippingExtraItemFee,
-    int paymentHoldMinutes,
+    int paymentHoldSeconds,
     int autoCompleteDays,
     long codMinTotal,
     long codMaxTotal

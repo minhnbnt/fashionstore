@@ -29,7 +29,7 @@ class SystemSettingsServiceTest {
 
     private static final SystemSettings DEFAULTS =
         new SystemSettings(
-            "nét", "1900 0000", "support@fashionstore.local", 500000, 2, 30000, 0, 15, 7, 0, 10000000
+            "nét", "1900 0000", "support@fashionstore.local", 500000, 2, 30000, 0, 900, 7, 0, 10000000
         );
 
     private static final Map<String, String> DEFAULT_ROWS = Map.ofEntries(
@@ -40,7 +40,7 @@ class SystemSettingsServiceTest {
         Map.entry("shipping.base_items", "2"),
         Map.entry("shipping.base_fee", "30000"),
         Map.entry("shipping.extra_item_fee", "0"),
-        Map.entry("order.payment_hold_minutes", "15"),
+        Map.entry("order.payment_hold_seconds", "900"),
         Map.entry("order.auto_complete_days", "7"),
         Map.entry("order.cod_min_total", "0"),
         Map.entry("order.cod_max_total", "10000000")
@@ -97,6 +97,16 @@ class SystemSettingsServiceTest {
             .map(row -> row.entityKey())
             .toList();
         assertThat(keys).containsExactlyInAnyOrder("shipping.base_fee", "shipping.extra_item_fee");
+    }
+
+    @Test
+    void paymentHoldAcceptsAnyNumberOfSeconds() {
+        settings.update(
+            adminId,
+            new UpdateSettingsRequest(null, null, null, null, null, null, null, 45, null, null, null)
+        );
+
+        assertThat(settings.current().paymentHoldSeconds()).isEqualTo(45);
     }
 
     @Test

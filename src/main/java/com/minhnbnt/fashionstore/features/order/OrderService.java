@@ -159,8 +159,8 @@ public class OrderService {
     }
 
     public Instant nextPaymentExpiresAt() {
-        var holdMinutes = Math.max(1, systemSettings.current().paymentHoldMinutes());
-        return clock.instant().plus(holdMinutes, ChronoUnit.MINUTES);
+        var holdSeconds = Math.max(1, systemSettings.current().paymentHoldSeconds());
+        return clock.instant().plusSeconds(holdSeconds);
     }
 
     @Transactional

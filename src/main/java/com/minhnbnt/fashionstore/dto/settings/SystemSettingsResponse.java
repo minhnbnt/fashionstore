@@ -24,8 +24,8 @@ public record SystemSettingsResponse(
     @Schema(description = "Phí cộng thêm mỗi món vượt số món cơ bản, VND", example = "5000")
     long shippingExtraItemFee,
 
-    @Schema(description = "Số phút giữ đơn chờ thanh toán online", example = "15")
-    int paymentHoldMinutes,
+    @Schema(description = "Số giây giữ đơn chờ thanh toán online", example = "900")
+    int paymentHoldSeconds,
 
     @Schema(description = "Số ngày tự hoàn tất đơn sau khi giao", example = "7")
     int autoCompleteDays,

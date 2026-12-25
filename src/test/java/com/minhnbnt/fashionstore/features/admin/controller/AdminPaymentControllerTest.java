@@ -151,7 +151,7 @@ class AdminPaymentControllerTest {
             ),
             0L,
             10_000_000L,
-            15
+            900
         ));
 
         mockMvc.perform(get("/api/public/payment-methods"))

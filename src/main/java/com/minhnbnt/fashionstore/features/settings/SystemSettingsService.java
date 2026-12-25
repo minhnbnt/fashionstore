@@ -29,7 +29,7 @@ public class SystemSettingsService {
     private static final String BASE_ITEMS = "shipping.base_items";
     private static final String BASE_FEE = "shipping.base_fee";
     private static final String EXTRA_ITEM_FEE = "shipping.extra_item_fee";
-    private static final String HOLD_MINUTES = "order.payment_hold_minutes";
+    private static final String HOLD_SECONDS = "order.payment_hold_seconds";
     private static final String AUTO_COMPLETE_DAYS = "order.auto_complete_days";
     private static final String COD_MIN = "order.cod_min_total";
     private static final String COD_MAX = "order.cod_max_total";
@@ -68,7 +68,7 @@ public class SystemSettingsService {
         put(changes, BASE_ITEMS, request.baseItems());
         put(changes, BASE_FEE, request.shippingBaseFee());
         put(changes, EXTRA_ITEM_FEE, request.shippingExtraItemFee());
-        put(changes, HOLD_MINUTES, request.paymentHoldMinutes());
+        put(changes, HOLD_SECONDS, request.paymentHoldSeconds());
         put(changes, AUTO_COMPLETE_DAYS, request.autoCompleteDays());
         put(changes, COD_MIN, request.codMinTotal());
         put(changes, COD_MAX, request.codMaxTotal());
@@ -106,7 +106,7 @@ public class SystemSettingsService {
             s.baseItems(),
             s.shippingBaseFee(),
             s.shippingExtraItemFee(),
-            s.paymentHoldMinutes(),
+            s.paymentHoldSeconds(),
             s.autoCompleteDays(),
             s.codMinTotal(),
             s.codMaxTotal()
@@ -128,7 +128,7 @@ public class SystemSettingsService {
             Integer.parseInt(require(rows, BASE_ITEMS)),
             Long.parseLong(require(rows, BASE_FEE)),
             Long.parseLong(require(rows, EXTRA_ITEM_FEE)),
-            Integer.parseInt(require(rows, HOLD_MINUTES)),
+            Integer.parseInt(require(rows, HOLD_SECONDS)),
             Integer.parseInt(require(rows, AUTO_COMPLETE_DAYS)),
             Long.parseLong(require(rows, COD_MIN)),
             Long.parseLong(require(rows, COD_MAX))
