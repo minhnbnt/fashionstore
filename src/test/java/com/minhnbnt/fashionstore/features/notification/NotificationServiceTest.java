@@ -12,6 +12,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -33,6 +35,9 @@ class NotificationServiceTest {
 
     @Autowired
     private UserService users;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @MockitoBean
     private NotificationRealtimePublisher publisher;
@@ -196,6 +201,50 @@ class NotificationServiceTest {
         );
 
         assertThat(notifications.unreadCount(recipient, null)).isEqualTo(1);
+    }
+
+    @Test
+    void createDefersRealtimePushUntilTransactionCommits() {
+        var recipient = user();
+        var tx = new TransactionTemplate(transactionManager);
+
+        tx.executeWithoutResult(status -> {
+            notifications.create(
+                Set.of(recipient),
+                NotificationCategory.ORDER,
+                "ORDER_CANCELLED",
+                "Đơn đã hủy",
+                "Quá hạn thanh toán",
+                "/account/orders/1",
+                null
+            );
+            verifyNoInteractions(publisher);
+        });
+
+        var captor = ArgumentCaptor.forClass(NotificationResponse.class);
+        verify(publisher).publish(eq(recipient), captor.capture());
+        assertThat(captor.getValue().type()).isEqualTo("ORDER_CANCELLED");
+    }
+
+    @Test
+    void createSkipsRealtimePushWhenTransactionRollsBack() {
+        var recipient = user();
+        var tx = new TransactionTemplate(transactionManager);
+
+        tx.executeWithoutResult(status -> {
+            notifications.create(
+                Set.of(recipient),
+                NotificationCategory.ORDER,
+                "ORDER_CANCELLED",
+                "Đơn đã hủy",
+                "Quá hạn thanh toán",
+                "/account/orders/1",
+                null
+            );
+            status.setRollbackOnly();
+        });
+
+        verifyNoInteractions(publisher);
     }
 
     private UUID user() {

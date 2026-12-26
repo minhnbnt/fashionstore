@@ -13,7 +13,7 @@ public class PaymentExpiryJob {
 
     private final PaymentFlowService paymentFlow;
 
-    @Scheduled(fixedDelay = 60_000)
+    @Scheduled(fixedDelayString = "${fashionstore.payment.expiry-check-interval-ms:15000}")
     public void expireOverduePayments() {
         var expiredCount = paymentFlow.expireOverdueOrders();
         if (expiredCount > 0) {
