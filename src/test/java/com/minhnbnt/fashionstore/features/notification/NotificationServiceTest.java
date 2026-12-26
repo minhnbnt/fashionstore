@@ -5,8 +5,10 @@ import com.minhnbnt.fashionstore.dto.identity.CreateUserRequest;
 import com.minhnbnt.fashionstore.dto.notification.NotificationResponse;
 import com.minhnbnt.fashionstore.features.identity.UserService;
 import com.minhnbnt.fashionstore.infrastructure.realtime.NotificationRealtimePublisher;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -41,6 +43,15 @@ class NotificationServiceTest {
 
     @MockitoBean
     private NotificationRealtimePublisher publisher;
+
+    @BeforeEach
+    void resetRealtimePublisher() {
+        // DemoSeeder vẫn chạy trong context test (app.demo-seed=true từ config/springboot.yml)
+        // và publish nền ~39 lần qua publishAfterCommit ngay lúc boot context — trước cả test
+        // method đầu tiên, nên @MockitoBean không reset được phần này. Reset ở đây để mỗi test
+        // chỉ thấy publish của chính nó, bất kể thứ tự chạy.
+        Mockito.reset(publisher);
+    }
 
     @Test
     void createPersistsPerRecipientAndPushes() {
