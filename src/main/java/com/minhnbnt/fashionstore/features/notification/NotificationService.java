@@ -9,6 +9,8 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Collection;
@@ -44,7 +46,7 @@ public class NotificationService {
 
         for (var recipientId : recipients) {
             var row = notifications.insert(recipientId, category, type, title, body, link, refId);
-            publisher.publish(recipientId, toResponse(row));
+            publishAfterCommit(recipientId, toResponse(row));
         }
     }
 
@@ -73,9 +75,22 @@ public class NotificationService {
                 refId
             );
             if (inserted.isPresent()) {
-                publisher.publish(recipientId, toResponse(inserted.get()));
+                publishAfterCommit(recipientId, toResponse(inserted.get()));
             }
         }
+    }
+
+    private void publishAfterCommit(UUID recipientId, NotificationResponse response) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    publisher.publish(recipientId, response);
+                }
+            });
+            return;
+        }
+        publisher.publish(recipientId, response);
     }
 
     @Transactional
