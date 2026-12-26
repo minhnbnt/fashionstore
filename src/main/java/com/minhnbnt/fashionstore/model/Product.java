@@ -205,6 +205,19 @@ public class Product implements Persistable<UUID> {
     }
 
     /**
+     * Nội dung thay đổi sau khi duyệt: đưa sản phẩm đang bán/đang ẩn về PENDING chờ duyệt lại.
+     * Trả false nếu trạng thái hiện tại không cần chuyển (đang chờ duyệt, bị gỡ, đã xóa).
+     */
+    public boolean returnToReview() {
+        if (status != ProductStatus.ACTIVE && status != ProductStatus.HIDDEN) {
+            return false;
+        }
+        status = ProductStatus.PENDING;
+        updatedAt = Instant.now();
+        return true;
+    }
+
+    /**
      * Admin từ chối phê duyệt sản phẩm mới.
      */
     public void reject(String reason) {

@@ -6,11 +6,9 @@ import com.minhnbnt.fashionstore.model.BannedKeyword;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 /**
  * Gắn cờ hệ thống cho sản phẩm có tên/mô tả chứa từ khóa cấm. Chỉ đưa vào hàng đợi cho admin xem,
@@ -54,20 +52,15 @@ public class KeywordScanner {
     }
 
     /**
-     * Khớp nguyên từ (không dính chữ/số hai bên), không phân biệt hoa thường, chuẩn hóa NFC để chữ Việt
-     * gõ kiểu tổ hợp vẫn khớp. Ký tự đặc biệt trong từ khóa được hiểu theo nghĩa đen.
+     * Khớp nguyên từ (không dính chữ/số hai bên), không phân biệt hoa thường. Bắt cả khi người bán bỏ dấu
+     * hoặc chèn ký tự để lách, luật chi tiết ở {@link KeywordPattern}.
      */
     public static List<BannedKeyword> matching(String text, List<BannedKeyword> candidates) {
-        var normalizedText = Normalizer.normalize(text, Normalizer.Form.NFC);
+        var foldedText = KeywordPattern.FoldedText.of(text);
         var matched = new ArrayList<BannedKeyword>();
 
         for (var candidate : candidates) {
-            var word = Normalizer.normalize(candidate.getKeyword(), Normalizer.Form.NFC);
-            var pattern = Pattern.compile(
-                "(?<![\\p{L}\\p{N}])" + Pattern.quote(word) + "(?![\\p{L}\\p{N}])",
-                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
-            );
-            if (pattern.matcher(normalizedText).find()) {
+            if (KeywordPattern.of(candidate.getKeyword()).matches(foldedText)) {
                 matched.add(candidate);
             }
         }

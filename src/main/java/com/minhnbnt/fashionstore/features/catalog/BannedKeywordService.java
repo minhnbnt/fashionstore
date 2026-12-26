@@ -27,6 +27,10 @@ public class BannedKeywordService {
 
     private static final String DUPLICATE_KEYWORD = "Keyword already exists";
 
+    private static final int SCAN_BATCH_SIZE = 500;
+
+    private static final UUID LOWEST_ID = new UUID(0L, 0L);
+
     private final BannedKeywordRepository keywords;
 
     private final ProductAdminQueryRepository adminQueries;
@@ -52,11 +56,15 @@ public class BannedKeywordService {
         }
 
         var flagged = 0;
-        for (var candidate : adminQueries.scanCandidates(keyword.getKeyword())) {
-            var text = candidate.name() + "\n" + candidate.description();
-            if (scanner.flagIfMatched(candidate.id(), text, List.of(keyword))) {
-                flagged++;
+        var batch = adminQueries.scanCandidates(LOWEST_ID, SCAN_BATCH_SIZE);
+        while (!batch.isEmpty()) {
+            for (var candidate : batch) {
+                var text = candidate.name() + "\n" + candidate.description();
+                if (scanner.flagIfMatched(candidate.id(), text, List.of(keyword))) {
+                    flagged++;
+                }
             }
+            batch = adminQueries.scanCandidates(batch.getLast().id(), SCAN_BATCH_SIZE);
         }
 
         var created = adminQueries.findKeyword(keyword.getId()).orElseThrow();

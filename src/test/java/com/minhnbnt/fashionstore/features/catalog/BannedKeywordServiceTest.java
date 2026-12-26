@@ -156,6 +156,23 @@ class BannedKeywordServiceTest {
     }
 
     @Test
+    void addingKeywordFindsExistingProductsThatDroppedAccentsOrInsertedSymbols() {
+        var ownerId = mirroredUser();
+        var shopId = approvedShop(ownerId, "kw-evasion");
+        var suffix = uniqueWord("x");
+        var unaccented = product(ownerId, shopId, "kw-evasion-plain", "Tui do nhai " + suffix, null);
+        var dotted = product(ownerId, shopId, "kw-evasion-dots", "Túi đ.ồ n.h.á.i " + suffix, null);
+        product(ownerId, shopId, "kw-evasion-clean", "Túi độ nhạy " + suffix, null);
+
+        var request = new CreateBannedKeywordRequest("đồ nhái " + suffix, ProductViolationType.COUNTERFEIT);
+        adminProducts.addKeyword(mirroredUser(), request);
+
+        var queue = adminProducts.search(null, shopId, null, true, 0, 20);
+        assertThat(queue.items()).extracting(item -> item.id())
+            .containsExactlyInAnyOrder(unaccented.id(), dotted.id());
+    }
+
+    @Test
     void keywordIsUniqueIgnoringCase() {
         var word = uniqueWord("dup");
         adminProducts.addKeyword(mirroredUser(), new CreateBannedKeywordRequest(word, ProductViolationType.SPAM));

@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record CreateBannedKeywordRequest(
-    @Schema(description = "Từ hoặc cụm từ, khớp nguyên từ, không phân biệt hoa thường", example = "replica")
+    @Schema(description = "Từ hoặc cụm từ, khớp nguyên từ, không phân biệt hoa thường, bắt cả khi bỏ dấu hoặc chèn ký tự", example = "replica")
     @NotBlank
     @Size(min = 2, max = 100)
     String keyword,

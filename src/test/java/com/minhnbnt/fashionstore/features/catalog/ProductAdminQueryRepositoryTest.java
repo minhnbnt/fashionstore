@@ -150,7 +150,7 @@ class ProductAdminQueryRepositoryTest {
 
     @Test
     void scanCandidatesMatchesProductByName() {
-        var candidates = adminProducts.scanCandidates("Ao Thun");
+        var candidates = adminProducts.scanCandidates(new UUID(0L, 0L), 10_000);
         assertThat(candidates).extracting("id").contains(productId);
     }
 }

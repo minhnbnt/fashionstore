@@ -825,7 +825,7 @@
       "put" : {
         "tags" : [ "Shop - Products" ],
         "summary" : "Sửa product",
-        "description" : "Id product phải thuộc đúng shop trên path, không là 404. Field null = giữ nguyên.",
+        "description" : "Id product phải thuộc đúng shop trên path, không là 404. Field null = giữ nguyên. Shop chưa uy tín đổi nội dung (tên, mô tả, danh mục, ảnh/video mới...) thì sản phẩm về PENDING chờ duyệt lại.",
         "operationId" : "update_1",
         "parameters" : [ {
           "name" : "shopId",
@@ -33610,7 +33610,7 @@
         "properties" : {
           "keyword" : {
             "type" : "string",
-            "description" : "Từ hoặc cụm từ, khớp nguyên từ, không phân biệt hoa thường",
+            "description" : "Từ hoặc cụm từ, khớp nguyên từ, không phân biệt hoa thường, bắt cả khi bỏ dấu hoặc chèn ký tự",
             "example" : "replica",
             "maxLength" : 100,
             "minLength" : 2

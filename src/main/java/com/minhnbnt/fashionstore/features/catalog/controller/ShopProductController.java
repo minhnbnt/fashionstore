@@ -130,7 +130,8 @@ public class ShopProductController {
     @PutMapping("/{id}")
     @Operation(
         summary = "Sửa product",
-        description = "Id product phải thuộc đúng shop trên path, không là 404. Field null = giữ nguyên."
+        description = "Id product phải thuộc đúng shop trên path, không là 404. Field null = giữ nguyên. "
+            + "Shop chưa uy tín đổi nội dung (tên, mô tả, danh mục, ảnh/video mới...) thì sản phẩm về PENDING chờ duyệt lại."
     )
     @ApiResponse(responseCode = "200", description = "Product sau update")
     @ApiResponse(responseCode = "400", description = "Body không hợp lệ")
