@@ -168,6 +168,82 @@ class CartServiceTest {
     }
 
     @Test
+    void addItemRejectsOutOfStockVariant() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var shopId = approvedShop(ownerId, "shop-cart-oos");
+        var variantId = variantInShop(ownerId, shopId, "ao-cart-oos", "SKU-CART-OOS", 0);
+
+        assertThatThrownBy(() -> carts.addItem(buyerId, new CartItemRequest(variantId, 1)))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(e -> assertStatus((ResponseStatusException) e, HttpStatus.CONFLICT));
+
+        assertThat(carts.getCart(buyerId).items()).isEmpty();
+    }
+
+    @Test
+    void addItemRejectsQuantityExceedingStock() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var shopId = approvedShop(ownerId, "shop-cart-over1");
+        var variantId = variantInShop(ownerId, shopId, "ao-cart-over1", "SKU-CART-OVER1", 3);
+
+        assertThatThrownBy(() -> carts.addItem(buyerId, new CartItemRequest(variantId, 4)))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(e -> assertStatus((ResponseStatusException) e, HttpStatus.CONFLICT));
+
+        assertThat(carts.getCart(buyerId).items()).isEmpty();
+    }
+
+    @Test
+    void addItemRejectsMergedQuantityExceedingStock() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var shopId = approvedShop(ownerId, "shop-cart-over2");
+        var variantId = variantInShop(ownerId, shopId, "ao-cart-over2", "SKU-CART-OVER2", 3);
+        carts.addItem(buyerId, new CartItemRequest(variantId, 2));
+
+        assertThatThrownBy(() -> carts.addItem(buyerId, new CartItemRequest(variantId, 2)))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(e -> assertStatus((ResponseStatusException) e, HttpStatus.CONFLICT));
+
+        var cart = carts.getCart(buyerId);
+        assertThat(cart.items()).hasSize(1);
+        assertThat(cart.items().get(0).quantity()).isEqualTo(2);
+    }
+
+    @Test
+    void updateQuantityRejectsQuantityExceedingStock() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var shopId = approvedShop(ownerId, "shop-cart-upd-over");
+        var variantId = variantInShop(ownerId, shopId, "ao-cart-upd-over", "SKU-CART-UPD-OVER", 3);
+        carts.addItem(buyerId, new CartItemRequest(variantId, 2));
+
+        assertThatThrownBy(() -> carts.updateQuantity(buyerId, variantId, 4))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(e -> assertStatus((ResponseStatusException) e, HttpStatus.CONFLICT));
+
+        assertThat(carts.getCart(buyerId).items().get(0).quantity()).isEqualTo(2);
+    }
+
+    @Test
+    void updateQuantityRejectsOutOfStockVariant() {
+        var ownerId = mirroredUser();
+        var buyerId = mirroredUser();
+        var shopId = approvedShop(ownerId, "shop-cart-upd-oos");
+        var variantId = variantInShop(ownerId, shopId, "ao-cart-upd-oos", "SKU-CART-UPD-OOS", 2);
+        carts.addItem(buyerId, new CartItemRequest(variantId, 2));
+        jdbc.sql("UPDATE catalog.product_variant SET stock_quantity = 0 WHERE id = :id")
+            .param("id", variantId)
+            .update();
+
+        assertThatThrownBy(() -> carts.updateQuantity(buyerId, variantId, 1))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(e -> assertStatus((ResponseStatusException) e, HttpStatus.CONFLICT));
+    }
+
+    @Test
     void addUnknownVariantFails() {
         var buyerId = mirroredUser();
 
@@ -297,10 +373,13 @@ class CartServiceTest {
         var ownerId = mirroredUser();
         var buyerId = mirroredUser();
         var shopId = approvedShop(ownerId, "shop-cart-d");
-        var soldOut = variantInShop(ownerId, shopId, "ao-cart-d1", "SKU-CART-D1", 0);
+        var soldOut = variantInShop(ownerId, shopId, "ao-cart-d1", "SKU-CART-D1", 1);
         var fine = variantInShop(ownerId, shopId, "ao-cart-d2", "SKU-CART-D2", 10);
         carts.addItem(buyerId, new CartItemRequest(soldOut, 1));
         carts.addItem(buyerId, new CartItemRequest(fine, 1));
+        jdbc.sql("UPDATE catalog.product_variant SET stock_quantity = 0 WHERE id = :id")
+            .param("id", soldOut)
+            .update();
 
         assertThatThrownBy(() -> carts.checkout(buyerId, shipping()))
             .isInstanceOf(CartCheckoutBlockedException.class)
@@ -375,12 +454,15 @@ class CartServiceTest {
         var ownerId = mirroredUser();
         var buyerId = mirroredUser();
         var shopId = approvedShop(ownerId, "shop-cart-j");
-        var soldOut = variantInShop(ownerId, shopId, "ao-cart-j1", "SKU-CART-J1", 0);
+        var soldOut = variantInShop(ownerId, shopId, "ao-cart-j1", "SKU-CART-J1", 1);
         var fine = variantInShop(ownerId, shopId, "ao-cart-j2", "SKU-CART-J2", 10);
         var leftOut = variantInShop(ownerId, shopId, "ao-cart-j3", "SKU-CART-J3", 10);
         carts.addItem(buyerId, new CartItemRequest(soldOut, 1));
         carts.addItem(buyerId, new CartItemRequest(fine, 1));
         carts.addItem(buyerId, new CartItemRequest(leftOut, 1));
+        jdbc.sql("UPDATE catalog.product_variant SET stock_quantity = 0 WHERE id = :id")
+            .param("id", soldOut)
+            .update();
 
         assertThatThrownBy(() -> carts.checkout(buyerId, shipping(List.of(soldOut, fine))))
             .isInstanceOf(CartCheckoutBlockedException.class)

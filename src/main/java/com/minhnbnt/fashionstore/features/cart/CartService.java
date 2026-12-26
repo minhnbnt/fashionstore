@@ -99,6 +99,7 @@ public class CartService {
         if (variant == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Variant not found");
         }
+        requireStockAvailable(variant.getStockQuantity(), request.quantity());
 
         var cart = getOrCreate(buyerId);
         cart.touch();
@@ -114,7 +115,16 @@ public class CartService {
             Instant.now()
         );
 
-        return toResponse(items.findByCartIdOrderByCreatedAtAsc(cart.getId()));
+        var cartLines = items.findByCartIdOrderByCreatedAtAsc(cart.getId());
+        for (var line : cartLines) {
+            if (request.variantId().equals(line.getVariantId())) {
+                // Nếu cộng dồn vượt tồn kho (kể cả khi tranh chấp song song), ném 409 để rollback toàn bộ transaction.
+                requireStockAvailable(variant.getStockQuantity(), line.getQuantity());
+                break;
+            }
+        }
+
+        return toResponse(cartLines);
     }
 
     @Transactional
@@ -124,6 +134,11 @@ public class CartService {
         if (item == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not in cart");
         }
+        var variant = catalog.findVariantById(variantId).orElse(null);
+        if (variant == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Variant not found");
+        }
+        requireStockAvailable(variant.getStockQuantity(), quantity);
 
         item.setQuantity(quantity);
         items.save(item);
@@ -131,6 +146,18 @@ public class CartService {
         carts.save(cart);
 
         return toResponse(items.findByCartIdOrderByCreatedAtAsc(cart.getId()));
+    }
+
+    private static void requireStockAvailable(int stock, int quantity) {
+        if (stock <= 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Product is out of stock");
+        }
+        if (quantity > stock) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Insufficient stock, available: " + stock
+            );
+        }
     }
 
     @Transactional
