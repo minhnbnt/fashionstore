@@ -62,6 +62,7 @@ public class CartController {
     @ApiResponse(responseCode = "400", description = "So luong nho hon 1")
     @ApiResponse(responseCode = "401", description = "Thieu hoac sai JWT")
     @ApiResponse(responseCode = "404", description = "Variant khong ton tai")
+    @ApiResponse(responseCode = "409", description = "Het hang hoac so luong vuot qua ton kho")
     @SecurityRequirement(name = "bearerAuth")
     public CartResponse addItem(
         @AuthenticationPrincipal Jwt jwt,
@@ -79,6 +80,7 @@ public class CartController {
     @ApiResponse(responseCode = "400", description = "So luong nho hon 1")
     @ApiResponse(responseCode = "401", description = "Thieu hoac sai JWT")
     @ApiResponse(responseCode = "404", description = "Variant khong co trong gio")
+    @ApiResponse(responseCode = "409", description = "Het hang hoac so luong vuot qua ton kho")
     @SecurityRequirement(name = "bearerAuth")
     public CartResponse updateQuantity(
         @AuthenticationPrincipal Jwt jwt,
