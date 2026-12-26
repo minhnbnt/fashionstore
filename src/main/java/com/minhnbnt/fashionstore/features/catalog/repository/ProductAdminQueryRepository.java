@@ -218,18 +218,21 @@ public class ProductAdminQueryRepository {
     }
 
     /**
-     * Ứng viên khi thêm từ khóa mới: hàng đang bán/đang ẩn có chứa chuỗi. ILIKE chỉ lọc thô,
-     * so khớp nguyên từ làm ở Java (KeywordScanner).
+     * Một lô hàng đang bán/đang ẩn để quét từ khóa mới, tiếp theo sau {@code afterId}. Không lọc theo từ khóa ở SQL:
+     * chữ bỏ dấu hoặc chèn ký tự chỉ so được ở Java (KeywordScanner).
      */
-    public List<ScanCandidate> scanCandidates(String keyword) {
+    public List<ScanCandidate> scanCandidates(UUID afterId, int limit) {
         var sql = """
             SELECT p.id, p.name, p.description
             FROM catalog.product p
-            WHERE p.status IN ('ACTIVE', 'HIDDEN') AND (p.name ILIKE :q OR p.description ILIKE :q)
+            WHERE p.status IN ('ACTIVE', 'HIDDEN') AND p.id > :after
+            ORDER BY p.id
+            LIMIT :limit
             """;
 
         return jdbc.sql(sql)
-            .param("q", SqlLike.contains(keyword))
+            .param("after", afterId)
+            .param("limit", limit)
             .query((rs, rowNum) -> new ScanCandidate(
                 rs.getObject("id", UUID.class),
                 rs.getString("name"),
