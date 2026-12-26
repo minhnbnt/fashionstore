@@ -140,6 +140,27 @@ class ProductTest {
     }
 
     @Test
+    void returnToReviewMovesActiveAndHiddenToPending() {
+        var active = product();
+        var hidden = product();
+        hidden.hide();
+
+        assertThat(active.returnToReview()).isTrue();
+        assertThat(hidden.returnToReview()).isTrue();
+        assertThat(active.getStatus()).isEqualTo(ProductStatus.PENDING);
+        assertThat(hidden.getStatus()).isEqualTo(ProductStatus.PENDING);
+    }
+
+    @Test
+    void returnToReviewKeepsBannedProductBanned() {
+        var product = product();
+        product.ban(ProductViolationType.COUNTERFEIT, "Hàng nhái");
+
+        assertThat(product.returnToReview()).isFalse();
+        assertThat(product.getStatus()).isEqualTo(ProductStatus.BANNED);
+    }
+
+    @Test
     void restoreNotBannedFails() {
         assertThatThrownBy(product()::restore)
             .isInstanceOf(ResponseStatusException.class);

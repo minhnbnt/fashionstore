@@ -7,6 +7,7 @@ import com.minhnbnt.fashionstore.dto.catalog.CategoryResponse;
 import com.minhnbnt.fashionstore.dto.catalog.CreateProductRequest;
 import com.minhnbnt.fashionstore.dto.catalog.CreateVariantRequest;
 import com.minhnbnt.fashionstore.dto.catalog.GarmentImageResponse;
+import com.minhnbnt.fashionstore.dto.catalog.ImageItemRequest;
 import com.minhnbnt.fashionstore.dto.catalog.ImageResponse;
 import com.minhnbnt.fashionstore.dto.catalog.ProductAuditLogResponse;
 import com.minhnbnt.fashionstore.dto.catalog.ProductResponse;
@@ -84,6 +85,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.StreamSupport;
@@ -517,6 +519,8 @@ public class CatalogService {
             newValues.put("status", request.status());
         }
 
+        var contentChanged = changesReviewedContent(product, request, effectiveGarmentIds);
+
         product.updateAll(
             request.name(),
             request.description(),
@@ -571,6 +575,10 @@ public class CatalogService {
             applyVariantUpdates(product, request.variants(), changes, oldValues, newValues);
         }
 
+        if (contentChanged && returnToReview(product, userId)) {
+            changes.add("Chuyển về chờ duyệt lại do thay đổi nội dung");
+        }
+
         var saved = products.save(product);
         keywordScanner.scan(saved.getId(), saved.getName(), saved.getDescription());
 
@@ -612,6 +620,11 @@ public class CatalogService {
                 requireVariantInProduct(product.getId(), item.variantId());
             }
             requireImageUpload(item.uploadId());
+        }
+
+        var attachedUploadIds = request.images().stream().map(ImageItemRequest::uploadId).toList();
+        if (addsNewUpload(imageUploadIdsOf(productId), attachedUploadIds) && returnToReview(product, userId)) {
+            products.save(product);
         }
 
         var created = request.images().stream()
@@ -961,6 +974,91 @@ public class CatalogService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
         }
         return product;
+    }
+
+    /**
+     * Nội dung admin đã duyệt có bị đổi không: chữ hiển thị cho người mua, danh mục, ảnh/video mới.
+     * Giá, tồn kho, biến thể, kích thước đóng gói, đổi thứ tự hoặc bớt ảnh không cần duyệt lại.
+     */
+    private boolean changesReviewedContent(
+        Product product,
+        UpdateProductRequest request,
+        List<UUID> garmentUploadIds
+    ) {
+        if (textChanged(request.name(), product.getName())
+            || textChanged(request.description(), product.getDescription())
+            || textChanged(request.material(), product.getMaterial())
+            || textChanged(request.origin(), product.getOrigin())
+            || textChanged(request.careInstructions(), product.getCareInstructions())
+            || textChanged(request.sizeGuide(), product.getSizeGuide())) {
+            return true;
+        }
+
+        if (request.categoryId() != null && !request.categoryId().equals(product.getCategoryId())) {
+            return true;
+        }
+
+        if (request.videoUploadId() != null && !request.videoUploadId().equals(product.getVideoUploadId())) {
+            return true;
+        }
+
+        var currentGarmentIds = new HashSet<UUID>();
+        for (var garment : garments.findByProductIdOrderBySortOrderAsc(product.getId())) {
+            currentGarmentIds.add(garment.getUploadId());
+        }
+        if (product.getGarmentUploadId() != null) {
+            currentGarmentIds.add(product.getGarmentUploadId());
+        }
+        if (addsNewUpload(currentGarmentIds, garmentUploadIds)) {
+            return true;
+        }
+
+        if (request.images() == null) {
+            return false;
+        }
+        var requestedImageIds = request.images().stream().map(ImageItemRequest::uploadId).toList();
+        return addsNewUpload(imageUploadIdsOf(product.getId()), requestedImageIds);
+    }
+
+    /**
+     * null = giữ nguyên. Form gửi chuỗi rỗng cho trường chưa có và cắt khoảng trắng nên hai trường hợp đó không tính.
+     */
+    private static boolean textChanged(@Nullable String requested, @Nullable String current) {
+        if (requested == null) {
+            return false;
+        }
+        return !requested.strip().equals(Objects.requireNonNullElse(current, "").strip());
+    }
+
+    private static boolean addsNewUpload(Collection<UUID> currentIds, List<UUID> requestedIds) {
+        return requestedIds.stream().anyMatch(id -> !currentIds.contains(id));
+    }
+
+    private Set<UUID> imageUploadIdsOf(UUID productId) {
+        var ids = new HashSet<UUID>();
+        for (var image : images.findByProductIdOrderBySortOrderAsc(productId)) {
+            ids.add(image.getUploadId());
+        }
+        return ids;
+    }
+
+    /**
+     * Shop uy tín được miễn duyệt nên giữ nguyên trạng thái. Caller tự save product.
+     */
+    private boolean returnToReview(Product product, UUID userId) {
+        if (shops.requireShop(product.getShopId()).isTrusted()) {
+            return false;
+        }
+
+        var from = product.getStatus();
+        if (!product.returnToReview()) {
+            return false;
+        }
+
+        moderationHistories.save(ProductModerationHistory.record(
+            product.getId(), from, product.getStatus(), null, userId, "Content edited, needs review again"
+        ));
+        return true;
     }
 
     private void applyStatus(Product product, String status) {
